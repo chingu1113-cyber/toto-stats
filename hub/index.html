@@ -878,7 +878,7 @@
           <tbody id="nb-tbody"></tbody>
         </table>
       </div>
-      <div class="note" style="margin:8px 0 0;">오버 O = 빨강 · 언더 U = 파랑 · 오버 저배당(≤1.68) = 주황 · 배구 3:0은 셧아웃(언더 U)</div>
+      <div class="note" style="margin:8px 0 0;">적중 배당 강조: 언더 U = 언더배당 파랑 · 오버 O = 오버배당 빨강</div>
     </div>
 
     <div class="card" id="nb-r5a-card" style="display:none;">
@@ -1710,7 +1710,7 @@
         <td class="nb-team" style="${a === focusTeam ? 'font-weight:800;' : ''}">${a}</td>
         <td class="nb-num">${ou === 'CHK' ? `<span style="color:#b45309;font-weight:800;">${line.toFixed(1)}?</span>` : line.toFixed(1)}</td>
         <td class="nb-num">${(ou === 'U' || ou === 'U3') ? `<span class="nb-hit-u">${uOdd.toFixed(2)}</span>` : uOdd.toFixed(2)}</td>
-        <td class="nb-num">${ou === 'O' ? `<span class="nb-hit-o">${oOdd.toFixed(2)}</span>` : `<span class="${oOdd <= 1.68 ? 'nb-hot-o' : ''}">${oOdd.toFixed(2)}</span>`}</td>
+        <td class="nb-num">${ou === 'O' ? `<span class="nb-hit-o">${oOdd.toFixed(2)}</span>` : oOdd.toFixed(2)}</td>
         <td class="nb-num">${scHtml}</td>
         <td><span class="nb-pill ${pillCls}">${pillTxt}</span></td>
       </tr>`;
