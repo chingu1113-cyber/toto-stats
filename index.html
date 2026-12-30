@@ -14,6 +14,16 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./styles.css">
+  <style>
+    .hub-link-row { display: flex; justify-content: flex-end; margin: 2px 0 8px; }
+    .hub-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+      font-size: 11px; font-weight: 700; line-height: 1.2; text-decoration: none;
+    }
+    .hub-link:active { transform: scale(0.97); }
+  </style>
 </head>
 <body>
   <div class="app">
@@ -34,6 +44,9 @@
     <main id="main">
       <!-- ── 홈 / 전체 비교 ───────────────────────────── -->
       <section class="view" id="view-home" aria-labelledby="homeTitle">
+        <div class="hub-link-row">
+          <a class="hub-link" href="./hub/" aria-label="4방 앱(로또·농배·주식) 열기">4방 앱(로또·농배·주식) →</a>
+        </div>
         <div class="hero">
           <div class="hero-top">
             <div class="hero-copy">

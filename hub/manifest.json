@@ -1,0 +1,29 @@
+{
+  "name": "로또 · 토토 · 농배 · 주식",
+  "short_name": "4방통계",
+  "description": "로또 · 토토 · 농배 · 주식 네 방을 한 화면에 모은 개인용 통계 PWA. 터치·체크·제외 상태는 이 폰에 저장됩니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F7F9",
+  "theme_color": "#F6F7F9",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

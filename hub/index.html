@@ -1,0 +1,2045 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>로또 · 토토 · 농배 · 주식</title>
+<meta name="description" content="로또 · 토토 · 농배 · 주식 네 방을 한 화면에 모은 개인용 통계 PWA.">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="4방통계">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --up: #D93025;
+    --down: #1A73E8;
+    --ok: #137333;
+    --warn: #B06000;
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --up: #FF6B61;
+      --down: #6CB4FF;
+      --ok: #5BD182;
+      --warn: #FFB84D;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--ground); color: var(--text); }
+  body {
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px 16px 0;
+  }
+  /* Sticky Top Tabs */
+  .tabs-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--ground);
+    padding: 10px 0 12px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: var(--card);
+    padding: 6px;
+    border-radius: 18px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 46px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+  }
+  .tab-btn img, .tab-btn svg { width: 24px; height: 24px; object-fit: contain; flex: 0 0 auto; }
+  .tab-btn svg { display: block; }
+  .tab-btn.active { background: var(--key); color: var(--on-key); }
+  .tab-btn:active { transform: scale(.97); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+  .hero {
+    background: linear-gradient(135deg, #14181F 0%, #2A3A52 55%, #14181F 100%);
+    color: #FFFFFF;
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .hero-label { font-size: 13px; color: rgb(255 255 255 / .74); margin-bottom: 6px; }
+  .hero-big { font-size: 32px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+  .hero-big .unit { font-size: 18px; font-weight: 600; color: rgb(255 255 255 / .78); margin-left: 4px; }
+  .hero-sub { font-size: 13px; color: rgb(255 255 255 / .78); margin-top: 8px; line-height: 1.45; }
+
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sec-title { font-size: 16px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .sec-meta { font-size: 12px; color: var(--quiet); }
+
+  /* Balls */
+  .balls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .ball {
+    width: 36px; height: 36px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; color: #FFFFFF;
+    background: #4B5563;
+  }
+  .ball.c1 { background: #E5A000; }
+  .ball.c2 { background: #2563EB; }
+  .ball.c3 { background: #DC2626; }
+  .ball.c4 { background: #475569; }
+  .ball.c5 { background: #16A34A; }
+  .ball-sm { width: 29px; height: 29px; font-size: 12px; }
+  .plus-sep { color: rgb(255 255 255 / .7); font-weight: 700; font-size: 15px; }
+
+  /* 7x7 Lotto Slip */
+  .slip-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .slip-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    width: 100%;
+    max-width: 340px;
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 140ms ease-out, background 140ms ease-out, color 140ms ease-out;
+  }
+  .cell.outer { opacity: .82; }
+  .cell.empty { background: transparent; }
+  .cell.hit {
+    background: var(--key);
+    color: var(--on-key);
+    font-weight: 800;
+    transform: scale(1.06);
+  }
+  .cell.hit.bonus { background: var(--up); color: #FFFFFF; }
+  .slip-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+  .stat-pill {
+    background: var(--fill);
+    border-radius: var(--radius-sm);
+    padding: 8px 4px;
+  }
+  .stat-k { font-size: 11px; color: var(--quiet); display: block; }
+  .stat-v { font-size: 13px; font-weight: 700; margin-top: 2px; display: block; }
+
+  /* Buttons */
+  .btn {
+    appearance: none; border: 0;
+    background: var(--key); color: var(--on-key);
+    font: inherit; font-size: 14px; font-weight: 700;
+    min-height: 46px; padding: 0 16px;
+    border-radius: var(--radius-sm);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; text-decoration: none;
+    transition: transform 120ms ease-out;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--fill); color: var(--text); }
+  .btn.sm { min-height: 40px; padding: 0 12px; font-size: 13px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-row .btn { flex: 1 1 auto; }
+
+  /* List rows */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 8px 4px;
+    cursor: pointer;
+    border-radius: 12px;
+    transition: background 120ms ease-out;
+  }
+  .row.selected { background: var(--fill); }
+  .row-main { flex: 1 1 auto; min-width: 0; }
+  .row-title { font-size: 14px; font-weight: 700; }
+  .row-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .tag {
+    font-size: 11px; font-weight: 700;
+    padding: 4px 8px; border-radius: 999px;
+    background: var(--fill); color: var(--quiet);
+    white-space: nowrap;
+  }
+  .tag.ok { color: var(--ok); }
+  .tag.bad { color: var(--up); }
+  .tag.wait { color: var(--warn); }
+
+  /* Checkbox */
+  .chk {
+    appearance: none;
+    width: 24px; height: 24px; min-width: 24px;
+    border-radius: 999px;
+    border: 1.5px solid var(--quiet);
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    margin: 0;
+  }
+  .chk:checked { background: var(--key); border-color: var(--key); }
+  .chk:checked::after {
+    content: "";
+    position: absolute;
+    left: 7px; top: 3px;
+    width: 6px; height: 11px;
+    border: solid var(--on-key);
+    border-width: 0 2.2px 2.2px 0;
+    transform: rotate(45deg);
+  }
+
+  /* Forms */
+  .field-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .field-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; color: var(--quiet); margin-bottom: 4px; }
+  .inp {
+    width: 100%;
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    outline: none;
+  }
+  .inp:focus { box-shadow: 0 0 0 2px var(--key); }
+  .inp::placeholder { color: var(--faint); font-weight: 400; }
+
+  /* Result bar */
+  .bar-row { margin-top: 8px; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-track { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--fill); }
+  .bar-w { background: var(--up); }
+  .bar-d { background: var(--quiet); }
+  .bar-l { background: var(--down); }
+
+  /* League strip */
+  .lg-strip {
+    display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 2px 0 8px; margin-bottom: 6px; min-width: 0;
+    scrollbar-width: none;
+  }
+  .lg-strip::-webkit-scrollbar { display: none; }
+  .lg-chip {
+    appearance: none; border: 0; flex: 0 0 auto;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 700;
+    min-height: 38px; padding: 0 13px; border-radius: 999px;
+    cursor: pointer; white-space: nowrap;
+    transition: transform 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+  }
+  .lg-chip.active { background: var(--key); color: var(--on-key); }
+  .lg-chip:active { transform: scale(.96); }
+  .lg-sel {
+    width: 100%; appearance: none; border: 0;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600;
+    min-height: 40px; padding: 0 12px; border-radius: var(--radius-sm);
+    margin-bottom: 12px; outline: none;
+  }
+  /* Pattern tap pills */
+  .pat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .pat-btn {
+    appearance: none; border: 0;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 15px; font-weight: 800;
+    min-height: 46px; border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: transform 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+  }
+  .pat-btn.active { background: var(--key); color: var(--on-key); }
+  .pat-btn:active { transform: scale(.96); }
+  .pat-sub { font-size: 11px; font-weight: 600; opacity: .75; display: block; margin-top: 1px; }
+  .combo-list { margin-top: 14px; }
+  .combo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 44px; padding: 7px 10px; border-radius: 10px; cursor: pointer;
+    font-size: 13px; margin-bottom: 4px; border: 1.5px solid transparent;
+  }
+  .combo-item.active { background: var(--fill); font-weight: 700; }
+  .combo-item.hot {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: #f59e0b;
+  }
+  .combo-item.hot.active {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: #d97706;
+  }
+  .combo-code { font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .combo-nums { color: var(--quiet); font-size: 12px; text-align: right; display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+  .hot-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 6px; border-radius: 999px;
+    background: #ea580c; color: #fff;
+    font-size: 10px; font-weight: 800; line-height: 1.2;
+  }
+  .hot-val {
+    display: inline-block; padding: 2px 6px; border-radius: 6px;
+    background: #f59e0b; color: #111827; font-weight: 800;
+  }
+  .hsign-pill {
+    display: inline-flex; align-items: center;
+    padding: 2px 6px; border-radius: 6px;
+    font-size: 11px; font-weight: 800; line-height: 1.2;
+  }
+  .hsign-m { background: rgba(37, 99, 235, 0.14); color: #2563eb; }
+  .hsign-p { background: rgba(16, 185, 129, 0.16); color: #059669; }
+  .hl-blue { color: #2563eb; font-weight: 800; }
+  .hl-val {
+    display: inline-block; padding: 2px 6px; border-radius: 6px;
+    background: #2563eb; color: #fff; font-weight: 800;
+  }
+  .hl-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 6px; border-radius: 999px;
+    background: #2563eb; color: #fff;
+    font-size: 10px; font-weight: 800; line-height: 1.2;
+  }
+  .combo-item.hl-hot {
+    background: rgba(37, 99, 235, 0.08);
+    border-color: #3b82f6;
+  }
+  .combo-item.hl-hot.active {
+    background: rgba(37, 99, 235, 0.16);
+    border-color: #2563eb;
+  }
+  .combo-row-wrap { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+  .combo-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .combo-sublines { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--quiet); }
+  .combo-subline { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .combo-tag { font-size: 11px; font-weight: 800; color: var(--quiet); min-width: 34px; }
+  .safe-note {
+    margin: 4px 0 6px; padding: 6px 9px; border-radius: 8px;
+    font-size: 12px; font-weight: 700;
+  }
+  .safe-note.blue { background: rgba(37, 99, 235, 0.10); color: #2563eb; }
+  .safe-note.green { background: rgba(16, 185, 129, 0.12); color: #059669; }
+
+
+  /* Nongbae U/O Table */
+  .nb-tbl-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .nb-tbl { width: 100%; border-collapse: collapse; min-width: 340px; font-size: 11.5px; }
+  .nb-tbl th {
+    background: #5c6c7c; color: #fff; font-weight: 800;
+    padding: 7px 3px; text-align: center; white-space: nowrap;
+  }
+  .nb-tbl th:first-child { border-radius: 8px 0 0 8px; }
+  .nb-tbl th:last-child { border-radius: 0 8px 8px 0; }
+  .nb-tbl td {
+    padding: 8px 3px; text-align: center;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+    vertical-align: middle; line-height: 1.25;
+  }
+  .nb-tbl tr:nth-child(even) td { background: rgba(128, 128, 128, 0.04); }
+  .nb-num { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .nb-hot-o { color: #ea580c; font-weight: 800; }
+  .nb-pill {
+    display: inline-block; padding: 3px 6px; border-radius: 6px;
+    font-size: 10.5px; font-weight: 800; color: #fff; white-space: nowrap;
+  }
+  .nb-pill.o { background: #dc2626; }
+  .nb-pill.u { background: #0d6ec9; }
+  .nb-pill.n { background: #64748b; }
+  .nb-pill.p { background: #7c3aed; }
+  .nb-pill.c { background: #b45309; }
+  .nb-sum-hero {
+    background: var(--key); color: var(--on-key);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px;
+  }
+  .nb-sum-label { font-size: 12px; opacity: .72; font-weight: 600; }
+  .nb-sum-big { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .nb-h2h-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .nb-h2h-row .lg-sel { margin-top: 0; flex: 1; }
+  .nb-h2h-chk {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 700; color: var(--fg);
+    white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  .nb-h2h-chk input { width: 15px; height: 15px; accent-color: var(--key); }
+  .nb-wl {
+    display: inline-block; padding: 2px 5px; border-radius: 99px;
+    font-size: 10px; font-weight: 800; color: #fff; margin-right: 2px;
+  }
+  .nb-wl.w { background: #1d4ed8; }
+  .nb-wl.l { background: #dc2626; }
+  .nb-sum-sub { font-size: 12px; opacity: .8; margin-top: 4px; }
+
+  /* Betting slip history */
+  .slip-item {
+    border-radius: var(--radius-sm);
+    background: var(--fill);
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  .slip-head {
+    width: 100%; appearance: none; border: 0; background: transparent;
+    color: var(--text); font: inherit;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 12px; min-height: 54px; cursor: pointer; text-align: left;
+  }
+  .slip-head:active { opacity: .75; }
+  .slip-left { min-width: 0; flex: 1 1 auto; }
+  .slip-title { font-size: 14px; font-weight: 800; }
+  .slip-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .slip-right { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .slip-chev { font-size: 12px; color: var(--quiet); transition: transform 150ms ease; }
+  .slip-item.open .slip-chev { transform: rotate(180deg); }
+  .slip-body {
+    display: none;
+    padding: 0 12px 10px;
+    border-top: 1px solid rgba(128, 128, 128, 0.16);
+  }
+  .slip-item.open .slip-body { display: block; }
+  .leg-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.10);
+  }
+  .leg-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .leg-main { min-width: 0; flex: 1 1 auto; }
+  .leg-match { font-size: 13px; font-weight: 700; }
+  .leg-pick { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .leg-mark {
+    width: 30px; height: 30px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900; flex: 0 0 auto;
+  }
+  .leg-mark.win { background: rgba(22, 163, 74, 0.16); color: #16a34a; }
+  .leg-mark.lose { background: rgba(220, 38, 38, 0.16); color: #dc2626; }
+  .leg-mark.wait { background: rgba(107, 114, 128, 0.16); color: var(--quiet); }
+  .slip-summary {
+    margin-top: 8px; padding-top: 8px;
+    border-top: 1px dashed rgba(128, 128, 128, 0.25);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; color: var(--quiet);
+  }
+  /* Betman-style receipt ticket */
+  .bt-row {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+  }
+  .bt-row:last-of-type { border-bottom: 0; }
+  .bt-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 3px;
+  }
+  .bt-match { font-size: 13px; font-weight: 800; }
+  .bt-score { font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .bt-type {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 700; color: var(--quiet);
+    margin-bottom: 7px;
+  }
+  .bt-h {
+    display: inline-block; padding: 1px 6px; border-radius: 4px;
+    background: rgba(13, 110, 201, 0.12); color: #0d6ec9;
+    font-size: 10.5px; font-weight: 800;
+  }
+  .bt-boxes { display: grid; gap: 6px; }
+  .bt-boxes.c3 { grid-template-columns: repeat(3, 1fr); }
+  .bt-boxes.c2 { grid-template-columns: repeat(2, 1fr); }
+  .bt-box {
+    position: relative;
+    min-height: 44px; padding: 5px 4px; border-radius: 6px;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    background: var(--card, #fff);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11.5px; color: var(--quiet); font-weight: 700; line-height: 1.25;
+  }
+  .bt-box .bt-odd { font-size: 11px; opacity: .75; margin-top: 1px; }
+  .bt-box.sel { border-color: transparent; color: #fff; }
+  .bt-box.sel.win { background: #0d6ec9; }
+  .bt-box.sel.lose { background: #dc2626; }
+  .bt-box.sel.wait { background: #475569; }
+  .bt-box.sel .bt-odd { opacity: .95; font-weight: 800; }
+  .bt-badge {
+    position: absolute; top: -5px; left: -5px;
+    width: 17px; height: 17px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 900; color: #fff;
+    border: 1.5px solid #fff;
+  }
+  .bt-box.sel.win .bt-badge { background: #0d6ec9; }
+  .bt-box.sel.lose .bt-badge { background: #dc2626; }
+  .bt-box.sel.wait .bt-badge { background: #64748b; }
+  .bt-foot {
+    margin-top: 10px; border-radius: 8px; overflow: hidden;
+    border: 1px solid rgba(100, 116, 139, 0.28);
+  }
+  .bt-foot-head {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    background: #5c6c7c; color: #fff;
+    font-size: 11px; font-weight: 700; text-align: center; padding: 6px 4px;
+  }
+  .bt-foot-val {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    align-items: center; text-align: center;
+    background: var(--card, #fff); padding: 9px 4px;
+    font-size: 13px; font-weight: 800;
+  }
+  .bt-res-pill {
+    display: inline-block; padding: 3px 10px; border-radius: 5px;
+    font-size: 12px; font-weight: 800; color: #fff;
+  }
+  .bt-res-pill.ok { background: #dc2626; }
+  .bt-res-pill.bad { background: #64748b; }
+  .bt-res-pill.wait { background: #0d6ec9; }
+
+  /* Expected analysis list */
+  .ana-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px; font-size: 12px; color: var(--quiet); font-weight: 700;
+  }
+  .ana-reset {
+    appearance: none; border: 0; background: var(--fill); color: var(--text);
+    font: inherit; font-size: 12px; font-weight: 700;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .ana-row {
+    width: 100%; appearance: none; border: 0; background: transparent;
+    color: var(--text); font: inherit;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 6px; border-radius: 10px; cursor: pointer; text-align: left;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.10);
+  }
+  .ana-row:active { background: var(--fill); }
+  .ana-row.cut { opacity: .45; }
+  .ana-row.cut .ana-match { text-decoration: line-through; }
+  .ana-num {
+    min-width: 24px; height: 24px; border-radius: 999px;
+    background: var(--fill); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; flex: 0 0 auto;
+  }
+  .ana-main { min-width: 0; flex: 1 1 auto; }
+  .ana-match { font-size: 13px; font-weight: 700; }
+  .ana-meta { font-size: 11.5px; color: var(--quiet); margin-top: 2px; }
+  .ana-pill {
+    font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 999px;
+    background: var(--fill); color: var(--quiet); flex: 0 0 auto;
+  }
+  .ana-row.cut .ana-pill { background: rgba(220, 38, 38, 0.14); color: #dc2626; }
+
+  /* Stock items */
+  .stock-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 0;
+  }
+  .stock-left { min-width: 0; flex: 1 1 auto; }
+  .stock-name { font-size: 15px; font-weight: 700; }
+  .stock-meta { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .stock-right { text-align: right; flex: 0 0 auto; }
+  .stock-val { font-size: 15px; font-weight: 700; }
+  .stock-pnl { font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .del-btn {
+    appearance: none; border: 0; background: var(--fill); color: var(--quiet);
+    width: 36px; height: 36px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    cursor: pointer; flex: 0 0 auto;
+  }
+  .prompt-link {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: var(--radius-sm);
+    background: var(--fill); color: var(--text);
+    text-decoration: none; font: inherit; font-size: 14px; font-weight: 700;
+    margin-top: 6px; cursor: pointer;
+  }
+  .prompt-link:active { transform: scale(.98); }
+  .legacy-link {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 42px; margin: 0 0 10px; padding: 0 12px;
+    border-radius: var(--radius-sm); border: 1px solid rgba(128, 128, 128, .22);
+    background: var(--card); color: var(--text); text-decoration: none;
+    font-size: 13px; font-weight: 700;
+  }
+  .legacy-link:active { background: var(--fill); }
+  .copy-toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    max-width: calc(100vw - 32px); padding: 10px 14px; border-radius: 12px;
+    background: #111214; color: #FFFFFF; font-size: 12.5px; font-weight: 600;
+    line-height: 1.4; text-align: center; z-index: 99;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+  .copy-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .note { font-size: 12px; color: var(--quiet); line-height: 1.5; margin-top: 8px; }
+  .empty { text-align: center; color: var(--quiet); font-size: 13px; padding: 18px 8px; }
+  @media (min-width: 680px) {
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabs-wrap">
+    <nav class="tabs" role="tablist" aria-label="방 선택">
+      <button class="tab-btn active" data-tab="lotto" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.2" cy="9.6" r="1.35" fill="currentColor"/><circle cx="14.8" cy="9.6" r="1.35" fill="currentColor"/><circle cx="12" cy="14.4" r="1.35" fill="currentColor"/></svg>로또
+      </button>
+      <button class="tab-btn" data-tab="toto" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><polygon points="12,8.2 15.3,10.6 14,14.4 10,14.4 8.7,10.6" fill="currentColor"/><path d="M12 8.2V4.3M15.3 10.6l4.2-.9M14 14.4l3.4 4M10 14.4l-3.4 4M8.7 10.6l-4.2-.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>토토
+      </button>
+      <button class="tab-btn" data-tab="nb" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5v17M6.5 5.2c3 2.8 3 10.8 0 13.6M17.5 5.2c-3 2.8-3 10.8 0 13.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>농배
+      </button>
+      <button class="tab-btn" data-tab="stock" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5V19h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m7 15 3.8-3.8 3 2.4 4.4-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.4 8.2h3v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>주식
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= 로또방 ================= -->
+  <section id="panel-lotto" class="panel active">
+    <div class="hero">
+      <div class="hero-label">1256회 당첨번호 · 2026.12.26</div>
+      <div class="balls" id="lotto-last-balls"></div>
+      <div class="hero-sub">보너스 28 반영 · 역대 1~1,256회 1·2·3등 중복 0건 + 황금 용지 모양 검증 완료</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title" id="slip-title">7×7 용지 미리보기 · 1256회 실제</h2>
+        <span class="sec-meta" id="slip-meta">번호 줄 탭해서 비교</span>
+      </div>
+      <div class="slip-wrap">
+        <div class="slip-grid" id="slip-grid"></div>
+        <div class="slip-stats" id="slip-stats"></div>
+      </div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn" id="btn-gen-lotto">황금모양 1게임 생성</button>
+        <button class="btn sub" id="btn-save-gen">생성번호 저장</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">1257회 추천 10게임</h2>
+        <span class="sec-meta" id="lotto-buy-count">구매 체크 0/10</span>
+      </div>
+      <div id="lotto-10-list"></div>
+      <div class="note">각 줄을 탭하면 위 7×7 용지에 바로 표시돼요. 동그라미 체크로 구매 여부를 남겨 둘 수 있어요.</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">내가 저장한 번호</h2>
+        <span class="sec-meta" id="lotto-saved-count">0개</span>
+      </div>
+      <div id="lotto-saved-list"></div>
+      <button type="button" class="prompt-link js-copy-prompt" data-prompt="이번 주 로또 번호 새로 분석해서 로또방에 반영해 줘">빅보스에게 로또 재분석 맡기기</button>
+    </div>
+  </section>
+
+  <!-- ================= 토토방 ================= -->
+  <section id="panel-toto" class="panel">
+    <a class="legacy-link" href="../">기존 전체 통계(토토 통계) 열기 →</a>
+    <div class="hero">
+      <div class="hero-label">빅보스 공식 전적 (폴더 단위)</div>
+      <div class="hero-big" id="toto-hero-rec">0<span class="unit">승</span> 1<span class="unit">패</span></div>
+      <div class="hero-sub">한 장에 묶인 경기 다 맞아야 적중 · 1개라도 틀리면 미적중!</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">배팅 내역</h2>
+        <span class="sec-meta" id="bet-slip-meta">눌러서 한 장씩 보기</span>
+      </div>
+      <div id="bet-slip-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">예상 분석</h2>
+        <span class="sec-meta">눌러서 방 열기</span>
+      </div>
+
+      <div class="slip-item" id="room-draw">
+        <button class="slip-head" id="room-draw-head" type="button">
+          <div class="slip-left">
+            <div class="slip-title">무 예상 20경기</div>
+            <div class="slip-sub" id="room-draw-sub">1/1~1/4 · 남은 20 / 20</div>
+          </div>
+          <div class="slip-right">
+            <span class="tag wait">1차 분석</span>
+            <span class="slip-chev">⌄</span>
+          </div>
+        </button>
+        <div class="slip-body">
+          <div class="note" style="margin:8px 0 8px;">터치해서 뺄 경기만 지우면서 고르세요. (156회차 국내 배당 미발매 · 순위·전적 기준 예상 유형)</div>
+          <div class="ana-bar">
+            <span id="ana-count">남은 경기 20 / 20</span>
+            <button class="ana-reset" id="ana-reset" type="button">제외 초기화</button>
+          </div>
+          <div id="ana-list"></div>
+        </div>
+      </div>
+
+      <div class="slip-item" id="room-fav">
+        <button class="slip-head" id="room-fav-head" type="button">
+          <div class="slip-left">
+            <div class="slip-title">정배 예상 · 본전용 방</div>
+            <div class="slip-sub" id="room-fav-sub">1/2~1/4 · 남은 10 / 10</div>
+          </div>
+          <div class="slip-right">
+            <span class="tag ok">본전용</span>
+            <span class="slip-chev">⌄</span>
+          </div>
+        </button>
+        <div class="slip-body">
+          <div class="note" style="margin:8px 0 8px;">70%↑ 철벽 공식 · 안전빵 정배 10경기예요. (156회차 배당 미발매 · 금 22:00 자동 확정 업데이트 예정)</div>
+          <div class="ana-bar">
+            <span id="fav-count">남은 경기 10 / 10</span>
+            <button class="ana-reset" id="fav-reset" type="button">제외 초기화</button>
+          </div>
+          <div id="fav-list"></div>
+        </div>
+      </div>
+
+      <button type="button" class="prompt-link js-copy-prompt" style="margin-top:10px;" data-prompt="토토방 예상 분석란을 최신 경기로 새로 업데이트해 줘">빅보스에게 최신 예상 분석 받기</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">자동 분석 시간표</h2>
+        <span class="sec-meta">자동 알림 중</span>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-title">국내 평일 (월~금)</div><div class="row-sub">19:00 주력 경기 기준</div></div>
+        <span class="tag">15:00 · 17:00</span>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-title">국내 주말 (토·일)</div><div class="row-sub">14:00 주력 경기 기준</div></div>
+        <span class="tag">09:00 · 12:00</span>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-title">해외축구 (매일)</div><div class="row-sub">23:00 마감 · 다음 날 아침 확인분만</div></div>
+        <span class="tag">21:00 · 22:00</span>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-title">금~일 본빵용 정배 한 장</div><div class="row-sub">매주 금요일 밤 별도 추가</div></div>
+        <span class="tag ok">금 22:00</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">국내 결합 패턴 통계</h2>
+        <span class="sec-meta">1=승 · 2=무 · 3=패</span>
+      </div>
+      <div class="note" style="margin:0 0 6px;">리그 선택</div>
+      <div class="lg-strip" id="lg-strip"></div>
+      <select class="lg-sel" id="lg-more" aria-label="전체 42개 리그 선택"></select>
+      <div class="note" style="margin:0 0 6px;">일반 패턴 선택</div>
+      <div class="pat-grid" id="pat-g">
+        <button class="pat-btn" data-p="123">123<span class="pat-sub">승무패</span></button>
+        <button class="pat-btn" data-p="132">132<span class="pat-sub">승패무</span></button>
+        <button class="pat-btn active" data-p="321">321<span class="pat-sub">패무승</span></button>
+        <button class="pat-btn" data-p="312">312<span class="pat-sub">패승무</span></button>
+      </div>
+      <div class="note" style="margin:0 0 6px;">핸디(±1.0) 패턴 선택</div>
+      <div class="pat-grid" id="pat-h">
+        <button class="pat-btn" data-p="123">123<span class="pat-sub">승무패</span></button>
+        <button class="pat-btn active" data-p="132">132<span class="pat-sub">승패무</span></button>
+        <button class="pat-btn" data-p="321">321<span class="pat-sub">패무승</span></button>
+        <button class="pat-btn" data-p="312">312<span class="pat-sub">패승무</span></button>
+      </div>
+      <div id="toto-calc-out"></div>
+      <div class="combo-list" id="toto-combo-list"></div>
+      <button type="button" class="prompt-link js-copy-prompt" data-prompt="오늘 토토 국내·해축 분석 새로 해서 토토방에 반영해 줘">빅보스에게 오늘 분석 바로 맡기기</button>
+    </div>
+  </section>
+
+  <!-- ================= 농배 ================= -->
+  <section id="panel-nb" class="panel">
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">홈 · 원정 선택 (상대전적 + 최근 5경기)</h2>
+        <span class="sec-meta">베트맨 공식</span>
+      </div>
+      <div class="note" style="margin:0 0 8px;">KOVO여·남 · KBL · WKBL · NBA(느바) · KBO · MLB(미야)</div>
+      <div class="lg-strip" id="nb-lg-strip"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--quiet);margin:0 0 3px 2px;">홈팀</div>
+          <select class="lg-sel" id="nb-team-sel" aria-label="홈팀 선택" style="margin-top:0;"></select>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--quiet);margin:0 0 3px 2px;">원정팀</div>
+          <select class="lg-sel" id="nb-opp-sel" aria-label="원정팀 선택" style="margin-top:0;"></select>
+        </div>
+      </div>
+      <div class="nb-h2h-row" style="justify-content:space-between;">
+        <label class="nb-h2h-chk"><input type="checkbox" id="nb-same-venue"> 홈/원정 동일 경기만</label>
+        <span class="note" style="margin:0;">팀 고르면 아래 3개 표 자동 표시</span>
+      </div>
+    </div>
+
+    <div class="nb-sum-hero">
+      <div class="nb-sum-label" id="nb-sum-label">KOVO여 · IBK기업 vs 정관장</div>
+      <div class="nb-sum-big" id="nb-sum-big">언더 0 · 오버 0</div>
+      <div class="nb-sum-sub" id="nb-sum-sub">평균 기준점 -</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title" id="nb-h2h-title">① 상대전적 &amp; 언오버 결과</h2>
+        <span class="sec-meta" id="nb-tbl-cnt">0경기</span>
+      </div>
+      <div class="nb-tbl-wrap">
+        <table class="nb-tbl">
+          <thead>
+            <tr>
+              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>언더</th><th>오버</th><th>결과</th><th>언오</th>
+            </tr>
+          </thead>
+          <tbody id="nb-tbody"></tbody>
+        </table>
+      </div>
+      <div class="note" style="margin:8px 0 0;">오버 O = 빨강 · 언더 U = 파랑 · 오버 저배당(≤1.68) = 주황 · 배구 3:0은 셧아웃(언더 U)</div>
+    </div>
+
+    <div class="card" id="nb-r5a-card" style="display:none;">
+      <div class="sec-head">
+        <h2 class="sec-title" id="nb-r5a-title">② 홈팀 최근 5경기 언오버</h2>
+        <span class="sec-meta" id="nb-r5a-sum">-</span>
+      </div>
+      <div class="nb-tbl-wrap">
+        <table class="nb-tbl">
+          <thead>
+            <tr>
+              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>언더</th><th>오버</th><th>결과</th><th>언오</th>
+            </tr>
+          </thead>
+          <tbody id="nb-r5a-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="nb-r5b-card" style="display:none;">
+      <div class="sec-head">
+        <h2 class="sec-title" id="nb-r5b-title">③ 원정팀 최근 5경기 언오버</h2>
+        <span class="sec-meta" id="nb-r5b-sum">-</span>
+      </div>
+      <div class="nb-tbl-wrap">
+        <table class="nb-tbl">
+          <thead>
+            <tr>
+              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>언더</th><th>오버</th><th>결과</th><th>언오</th>
+            </tr>
+          </thead>
+          <tbody id="nb-r5b-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 주식방 ================= -->
+  <section id="panel-stock" class="panel">
+    <div class="hero">
+      <div class="hero-label">내 워치리스트 총 손익</div>
+      <div class="hero-big" id="stock-total-pnl">0<span class="unit">원</span></div>
+      <div class="hero-sub" id="stock-total-sub">총 매입 0원 · 총 평가 0원 · 수익률 0.00%</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">관심 · 보유 종목 추가</h2>
+        <span class="sec-meta">직접 입력 · 자동 저장</span>
+      </div>
+      <div class="field-grid-2">
+        <div class="field"><label>종목명</label><input id="st-name" class="inp" type="text" placeholder="예: 삼성전자"></div>
+        <div class="field"><label>수량(주)</label><input id="st-qty" class="inp" type="number" step="1" placeholder="10"></div>
+      </div>
+      <div class="field-grid-2">
+        <div class="field"><label>매수가(원)</label><input id="st-buy" class="inp" type="number" step="1" placeholder="55000"></div>
+        <div class="field"><label>현재가(원)</label><input id="st-now" class="inp" type="number" step="1" placeholder="58000"></div>
+      </div>
+      <button class="btn" id="btn-add-stock" style="width:100%;">종목 추가하기</button>
+      <div class="note">실시간 시세는 네트워크가 막힌 미니앱 환경이라 직접 입력해 관리해요. 자동 시세 조회가 필요하면 말씀해 주세요!</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">내 종목 목록</h2>
+        <span class="sec-meta" id="stock-count">0종목</span>
+      </div>
+      <div id="stock-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">오늘의 매매 원칙 체크</h2>
+        <button class="btn sub sm" id="btn-reset-rules">초기화</button>
+      </div>
+      <div id="stock-rules"></div>
+      <button type="button" class="prompt-link js-copy-prompt" data-prompt="주식방에 관심 종목이나 전략 같이 정리해 줘">빅보스에게 주식 정리 맡기기</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  /* ---------------- Tabs ---------------- */
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const panels = {
+    lotto: document.getElementById('panel-lotto'),
+    toto: document.getElementById('panel-toto'),
+    nb: document.getElementById('panel-nb'),
+    stock: document.getElementById('panel-stock'),
+  };
+  function setTab(name) {
+    tabBtns.forEach(b => {
+      const on = b.dataset.tab === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.entries(panels).forEach(([k, el]) => el.classList.toggle('active', k === name));
+    try { sessionStorage.setItem('three_rooms_tab', name); } catch {}
+  }
+  tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  try {
+    const saved = sessionStorage.getItem('three_rooms_tab');
+    if (saved && panels[saved]) setTab(saved);
+  } catch {}
+
+  /* ---------------- 로또방 ---------------- */
+  const LAST_DRAW = [9, 10, 15, 21, 23, 40];
+  const LAST_BONUS = 28;
+  const REC_10 = [
+    [6, 15, 20, 25, 31, 44],
+    [10, 12, 15, 27, 37, 44],
+    [7, 10, 14, 25, 31, 40],
+    [2, 5, 19, 24, 35, 38],
+    [2, 15, 17, 24, 34, 43],
+    [3, 15, 18, 24, 37, 44],
+    [1, 17, 20, 29, 34, 44],
+    [1, 16, 20, 23, 38, 45],
+    [2, 10, 17, 29, 35, 40],
+    [5, 9, 14, 29, 38, 40],
+  ];
+  const MAX_MATCH = [4, 4, 4, 3, 3, 4, 4, 4, 4, 4];
+
+  function ballClass(n) {
+    if (n <= 10) return 'c1';
+    if (n <= 20) return 'c2';
+    if (n <= 30) return 'c3';
+    if (n <= 40) return 'c4';
+    return 'c5';
+  }
+  function makeBalls(nums, small = false, bonus = null) {
+    const frag = document.createDocumentFragment();
+    nums.forEach(n => {
+      const sp = document.createElement('span');
+      sp.className = `ball ${ballClass(n)}${small ? ' ball-sm' : ''}`;
+      sp.textContent = n;
+      frag.appendChild(sp);
+    });
+    if (bonus !== null) {
+      const p = document.createElement('span');
+      p.className = 'plus-sep';
+      p.textContent = '+';
+      frag.appendChild(p);
+      const b = document.createElement('span');
+      b.className = `ball ${ballClass(bonus)}${small ? ' ball-sm' : ''}`;
+      b.textContent = bonus;
+      frag.appendChild(b);
+    }
+    return frag;
+  }
+
+  document.getElementById('lotto-last-balls').appendChild(makeBalls(LAST_DRAW, false, LAST_BONUS));
+
+  let currentSlip = LAST_DRAW.slice();
+  function calcLottoStats(nums) {
+    const rows = new Set(nums.map(n => Math.floor((n - 1) / 7))).size;
+    const cols = new Set(nums.map(n => (n - 1) % 7)).size;
+    const odd = nums.filter(n => n % 2 === 1).length;
+    const low = nums.filter(n => n <= 22).length;
+    const sum = nums.reduce((a, b) => a + b, 0);
+    return { rows, cols, odd, even: 6 - odd, low, high: 6 - low, sum };
+  }
+  function renderSlip(nums, titleText, metaText, bonus = null) {
+    currentSlip = nums.slice();
+    document.getElementById('slip-title').textContent = titleText;
+    document.getElementById('slip-meta').textContent = metaText;
+    const grid = document.getElementById('slip-grid');
+    grid.innerHTML = '';
+    const s = new Set(nums);
+    for (let i = 1; i <= 49; i++) {
+      const d = document.createElement('div');
+      if (i > 45) { d.className = 'cell empty'; grid.appendChild(d); continue; }
+      const r = Math.floor((i - 1) / 7), c = (i - 1) % 7;
+      const isOuter = r === 0 || r === 6 || c === 0 || c === 6;
+      d.className = 'cell' + (isOuter ? ' outer' : '') + (s.has(i) ? ' hit' : '') + (bonus === i ? ' hit bonus' : '');
+      d.textContent = i;
+      grid.appendChild(d);
+    }
+    const st = calcLottoStats(nums);
+    document.getElementById('slip-stats').innerHTML = `
+      <div class="stat-pill"><span class="stat-k">합계</span><span class="stat-v">${st.sum}</span></div>
+      <div class="stat-pill"><span class="stat-k">홀짝</span><span class="stat-v">${st.odd}:${st.even}</span></div>
+      <div class="stat-pill"><span class="stat-k">저고</span><span class="stat-v">${st.low}:${st.high}</span></div>
+      <div class="stat-pill"><span class="stat-k">가로·세로</span><span class="stat-v">${st.rows}·${st.cols}줄</span></div>
+    `;
+  }
+  renderSlip(LAST_DRAW, '7×7 용지 미리보기 · 1256회 실제', '보너스 28 (빨강)', LAST_BONUS);
+
+  function renderLotto10() {
+    const list = document.getElementById('lotto-10-list');
+    list.innerHTML = '';
+    let bought = 0;
+    REC_10.forEach((nums, i) => {
+      const key = `lotto_buy_${i + 1}`;
+      const checked = localStorage.getItem(key) === '1';
+      if (checked) bought++;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'chk';
+      chk.checked = checked;
+      chk.addEventListener('click', e => {
+        e.stopPropagation();
+        localStorage.setItem(key, chk.checked ? '1' : '0');
+        updateBuyCount();
+      });
+      const main = document.createElement('div');
+      main.className = 'row-main';
+      const ballsWrap = document.createElement('div');
+      ballsWrap.className = 'balls';
+      ballsWrap.style.marginTop = '0';
+      ballsWrap.appendChild(makeBalls(nums, true));
+      const sub = document.createElement('div');
+      sub.className = 'row-sub';
+      sub.textContent = `${i + 1}번 · 합 ${nums.reduce((a,b)=>a+b,0)} · 역대 최대 ${MAX_MATCH[i]}개 일치`;
+      main.appendChild(ballsWrap);
+      main.appendChild(sub);
+      row.appendChild(chk);
+      row.appendChild(main);
+      row.addEventListener('click', () => {
+        list.querySelectorAll('.row').forEach(r => r.classList.remove('selected'));
+        row.classList.add('selected');
+        renderSlip(nums, `추천 ${i + 1}번 게임 용지`, `역대 최대 ${MAX_MATCH[i]}개 일치`);
+      });
+      list.appendChild(row);
+    });
+    document.getElementById('lotto-buy-count').textContent = `구매 체크 ${bought}/10`;
+  }
+  function updateBuyCount() {
+    let b = 0;
+    for (let i = 1; i <= 10; i++) if (localStorage.getItem(`lotto_buy_${i}`) === '1') b++;
+    document.getElementById('lotto-buy-count').textContent = `구매 체크 ${b}/10`;
+  }
+  renderLotto10();
+
+  /* Instant golden-shape generator */
+  function generateGolden() {
+    const zones = [[1,10],[11,20],[21,30],[31,40],[41,45]];
+    const okZones = new Set(['2-1-2-1-0', '2-1-1-2-0', '1-2-1-1-1']);
+    for (let t = 0; t < 20000; t++) {
+      const s = new Set();
+      while (s.size < 6) s.add(1 + Math.floor(Math.random() * 45));
+      const a = [...s].sort((x, y) => x - y);
+      let consec = false;
+      for (let i = 0; i < 5; i++) if (a[i + 1] === a[i] + 1) consec = true;
+      if (consec) continue;
+      const sum = a.reduce((x, y) => x + y, 0);
+      if (sum < 120 || sum > 159) continue;
+      const odd = a.filter(x => x % 2 === 1).length;
+      const low = a.filter(x => x <= 22).length;
+      if (odd !== 3 || low !== 3) continue;
+      const rm = {}, cm = {};
+      a.forEach(x => {
+        const r = Math.floor((x - 1) / 7), c = (x - 1) % 7;
+        rm[r] = (rm[r] || 0) + 1; cm[c] = (cm[c] || 0) + 1;
+      });
+      const rp = Object.values(rm).sort((x,y)=>y-x).join('');
+      const cp = Object.values(cm).sort((x,y)=>y-x).join('');
+      if ((rp !== '2211' && rp !== '21111') || (cp !== '2211' && cp !== '21111')) continue;
+      const z = zones.map(([lo,hi]) => a.filter(x => x >= lo && x <= hi).length).join('-');
+      if (!okZones.has(z)) continue;
+      return a;
+    }
+    return [3, 6, 19, 30, 37, 40];
+  }
+  let lastGen = null;
+  document.getElementById('btn-gen-lotto').addEventListener('click', () => {
+    lastGen = generateGolden();
+    renderSlip(lastGen, '방금 생성한 황금모양 게임', '홀짝 3:3 · 저고 3:3 · 연번 0');
+  });
+
+  function getSavedKeys() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('lotto_saved_')) out.push(k);
+    }
+    return out.sort().reverse();
+  }
+  function renderSavedLotto() {
+    const box = document.getElementById('lotto-saved-list');
+    const keys = getSavedKeys();
+    document.getElementById('lotto-saved-count').textContent = `${keys.length}개`;
+    if (!keys.length) {
+      box.innerHTML = '<div class="empty">아직 저장한 번호가 없어요. 위에서 생성 후 저장해 보세요!</div>';
+      return;
+    }
+    box.innerHTML = '';
+    keys.forEach(k => {
+      let nums = [];
+      try { nums = JSON.parse(localStorage.getItem(k) || '[]'); } catch {}
+      if (!nums.length) return;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const main = document.createElement('div');
+      main.className = 'row-main';
+      const bw = document.createElement('div');
+      bw.className = 'balls'; bw.style.marginTop = '0';
+      bw.appendChild(makeBalls(nums, true));
+      main.appendChild(bw);
+      main.addEventListener('click', () => renderSlip(nums, '내가 저장한 번호', `합 ${nums.reduce((a,b)=>a+b,0)}`));
+      const del = document.createElement('button');
+      del.className = 'del-btn'; del.textContent = '×'; del.ariaLabel = '삭제';
+      del.addEventListener('click', () => {
+        localStorage.removeItem(k);
+        renderSavedLotto();
+      });
+      row.appendChild(main); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  document.getElementById('btn-save-gen').addEventListener('click', () => {
+    const target = lastGen || currentSlip;
+    const key = `lotto_saved_${Date.now()}`;
+    localStorage.setItem(key, JSON.stringify(target));
+    renderSavedLotto();
+  });
+  renderSavedLotto();
+
+  /* ---------------- 배팅 내역 (베트맨 영수증 스타일 · 폴더 단위 자동 채점) ---------------- */
+  const BET_SLIPS = [
+    {
+      id: 'slip-155-epl',
+      title: '12/31 새벽 · 155회차 EPL 4폴더',
+      odds: '91.99배',
+      note: '07:36 최종 채점 예정',
+      legs: [
+        { match: '애스턴 빌라 vs 리버풀', lg: 'EPL', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.70', res: 'wait', score: '05:15 예정' },
+        { match: '입스위치 vs 첼시', lg: 'EPL', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.90', res: 'wait', score: '05:15 예정' },
+        { match: '코번트리 vs 브렌트퍼드', lg: 'EPL', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.75', res: 'wait', score: '진행 중' },
+        { match: '뉴캐슬 vs 노팅엄', lg: 'EPL', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.70', res: 'wait', score: '전반 2-0 진행 중' },
+      ],
+    },
+    {
+      id: 'slip-155-dom',
+      title: '12/30 · 155회차 국내 3폴더',
+      odds: '4.93배',
+      note: '농구·배구 혼합',
+      legs: [
+        { match: '현대모비스 vs 가스공사', lg: '남농', type: '농구 승패', h: '', opts: ['승','패'], sel: 1, odd: '1.60', res: 'win', score: '81-89' },
+        { match: 'IBK기업은행 vs 정관장', lg: '여배', type: '배구 언더오버', h: 'U/O 181.5', opts: ['언더','오버'], sel: 1, odd: '1.73', res: 'win', score: '3-1 (183점)' },
+        { match: '한국전력 vs OK저축은행', lg: '남배', type: '배구 언더오버', h: 'U/O 184.5', opts: ['언더','오버'], sel: 1, odd: '1.78', res: 'lose', score: '3-0 (140점)' },
+      ],
+    },
+  ];
+  let openSlipId = null;
+  try { openSlipId = sessionStorage.getItem('toto_open_slip'); } catch {}
+
+  function slipStatus(slip) {
+    const hasLose = slip.legs.some(l => l.res === 'lose');
+    const allWin = slip.legs.length > 0 && slip.legs.every(l => l.res === 'win');
+    if (hasLose) return { key: 'bad', label: '미적중' };
+    if (allWin) return { key: 'ok', label: '적중' };
+    return { key: 'wait', label: '진행 중' };
+  }
+
+  function renderBetSlips() {
+    const box = document.getElementById('bet-slip-list');
+    if (!box) return;
+    let wins = 0, losses = 0;
+    box.innerHTML = '';
+    BET_SLIPS.forEach(slip => {
+      const st = slipStatus(slip);
+      if (st.key === 'ok') wins++;
+      if (st.key === 'bad') losses++;
+      const wCnt = slip.legs.filter(l => l.res === 'win').length;
+      const lCnt = slip.legs.filter(l => l.res === 'lose').length;
+      const markLine = slip.legs.map(l => l.res === 'win' ? '○' : l.res === 'lose' ? '×' : '·').join(' ');
+
+      const wrap = document.createElement('div');
+      wrap.className = 'slip-item' + (openSlipId === slip.id ? ' open' : '');
+
+      const head = document.createElement('button');
+      head.type = 'button';
+      head.className = 'slip-head';
+      head.innerHTML = `
+        <div class="slip-left">
+          <div class="slip-title">${slip.title}</div>
+          <div class="slip-sub">${slip.odds} · ${markLine} (${wCnt}○ ${lCnt}×)</div>
+        </div>
+        <div class="slip-right">
+          <span class="bt-res-pill ${st.key}">${st.label}</span>
+          <span class="slip-chev">⌄</span>
+        </div>
+      `;
+      head.addEventListener('click', () => {
+        openSlipId = (openSlipId === slip.id) ? null : slip.id;
+        try {
+          if (openSlipId) sessionStorage.setItem('toto_open_slip', openSlipId);
+          else sessionStorage.removeItem('toto_open_slip');
+        } catch {}
+        renderBetSlips();
+      });
+
+      const body = document.createElement('div');
+      body.className = 'slip-body';
+      slip.legs.forEach(l => {
+        const opts = l.opts || ['승','무','패'];
+        const colsCls = opts.length === 2 ? 'c2' : 'c3';
+        const sym = l.res === 'win' ? '✓' : l.res === 'lose' ? '×' : '·';
+        const boxesHtml = opts.map((label, idx) => {
+          if (idx === l.sel) {
+            return `<div class="bt-box sel ${l.res}"><span class="bt-badge">${sym}</span><span>${label}</span><span class="bt-odd">${l.odd}</span></div>`;
+          }
+          return `<div class="bt-box"><span>${label}</span><span class="bt-odd">-</span></div>`;
+        }).join('');
+        const hTag = l.h ? `<span class="bt-h">${l.h}</span>` : '';
+        const row = document.createElement('div');
+        row.className = 'bt-row';
+        row.innerHTML = `
+          <div class="bt-top">
+            <span class="bt-match">${l.match}</span>
+            <span class="bt-score">${l.score}</span>
+          </div>
+          <div class="bt-type"><span>[${l.lg}] ${l.type}</span>${hTag}</div>
+          <div class="bt-boxes ${colsCls}">${boxesHtml}</div>
+        `;
+        body.appendChild(row);
+      });
+      const foot = document.createElement('div');
+      foot.className = 'bt-foot';
+      foot.innerHTML = `
+        <div class="bt-foot-head"><span>폴더수</span><span>예상배당률</span><span>적중결과</span></div>
+        <div class="bt-foot-val">
+          <span>${slip.legs.length}경기</span>
+          <span>${slip.odds}</span>
+          <span><span class="bt-res-pill ${st.key}">${st.label}</span></span>
+        </div>
+      `;
+      body.appendChild(foot);
+
+      wrap.appendChild(head);
+      wrap.appendChild(body);
+      box.appendChild(wrap);
+    });
+    const rec = document.getElementById('toto-hero-rec');
+    if (rec) rec.innerHTML = `${wins}<span class="unit">승</span> ${losses}<span class="unit">패</span>`;
+    const meta = document.getElementById('bet-slip-meta');
+    if (meta) meta.textContent = `총 ${BET_SLIPS.length}장 · 눌러서 펼치기`;
+  }
+  renderBetSlips();
+
+  /* ---------------- 예상 분석 (터치해서 제외/선택) ---------------- */
+  const ANALYSIS_ITEMS = [
+    { id: 1, lg: '라리가', dt: '1/4 04:00', m: '셀타 vs 데포르티보', info: '[일반무] 평균무 44.1% · 312·123 / 132·321' },
+    { id: 2, lg: 'EPL', dt: '1/3 00:00', m: '노팅엄 vs 풀럼', info: '[일반무] 38.2% · 132·321 → 🔵 핸패 안전빵' },
+    { id: 3, lg: 'EPL', dt: '1/2 05:00', m: '리즈 vs 에버턴', info: '[일반무] 36.1% · 132·312' },
+    { id: 4, lg: '챔피언십', dt: '1/2 00:00', m: '왓퍼드 vs QPR', info: '[일반무] 35.4% · 312·123 → H+1 핸승 커버' },
+    { id: 5, lg: '라리가', dt: '1/2 23:15', m: '레반테 vs 발렌시아', info: '[일반무] 35.3% · 312·123' },
+    { id: 6, lg: 'EPL', dt: '1/3 02:30', m: '본머스 vs 애스턴 빌라', info: '[일반무] 35.3% · 312·123' },
+    { id: 7, lg: 'EPL', dt: '1/3 00:00', m: '선덜랜드 vs 헐 시티', info: '[일반무] 34.2% · 132·321 → 🔵 핸패 안전빵' },
+    { id: 8, lg: '챔피언십', dt: '1/2 00:00', m: '더비 vs 블랙번', info: '[일반무] 29.2% · 312·123' },
+    { id: 9, lg: '챔피언십', dt: '1/2 00:00', m: '스완지 vs 찰턴', info: '[일반무] 29.2% · 132·312 → 🔵 핸패 안전빵' },
+    { id: 10, lg: '라리가', dt: '1/4 01:30', m: '라싱 vs 빌바오', info: '[일반무] 26.5% · 312·123' },
+    { id: 11, lg: '세리에A', dt: '1/3 23:00', m: '우디네세 vs 아탈란타', info: '[일반무] 25.0% · 312·123' },
+    { id: 12, lg: '라리가', dt: '1/3 21:00', m: '비야레알 vs 세비야', info: '[일반무] 23.5% · 순위차 2 · 132·321' },
+    { id: 13, lg: '챔피언십', dt: '1/2 00:00', m: '렉섬 vs 볼턴', info: '[일반무] 22.9% · 순위차 2 · 132·321' },
+    { id: 14, lg: '세리에A', dt: '1/4 04:45', m: '볼로냐 vs 유벤투스', info: '[일반무] 21.9% · 순위차 2 · 312·123' },
+    { id: 15, lg: 'EPL', dt: '1/3 00:00', m: '브렌트퍼드 vs 팰리스', info: '[핸디무] 123·321 예상 (홈 1골차 진땀승)' },
+    { id: 16, lg: '리그1', dt: '1/3 04:00', m: '툴루즈 vs 앙제', info: '[핸디무] 132·312 예상 (핸무 강세)' },
+    { id: 17, lg: '리그1', dt: '1/3 04:00', m: '로리앙 vs 오세르', info: '[핸디무] 123·312 예상' },
+    { id: 18, lg: '챔피언십', dt: '1/2 00:00', m: '버밍엄 vs 포츠머스', info: '[핸디무] 123·321 예상' },
+    { id: 19, lg: '챔피언십', dt: '1/2 00:00', m: '웨스트브로미치 vs 스토크', info: '[핸디무] 132·312 예상' },
+    { id: 20, lg: '챔피언십', dt: '1/1 21:30', m: '밀월 vs 울버햄프턴', info: '[핸디무] 123·312 예상 (발매 후 확정)' },
+  ];
+  const FAV_ITEMS = [
+    { id: 1, lg: 'EPL', dt: '1/3 00:00', m: '아스널 vs 입스위치', info: '아스널 승 (1위 vs 20위 · 순위차 19 · 123·123 예상)' },
+    { id: 2, lg: '라리가', dt: '1/3 05:00', m: '에스파뇰 vs 바르셀로나', info: '바르셀로나 승 (17승 1패 · 321·321 예상)' },
+    { id: 3, lg: '라리가', dt: '1/3 23:15', m: '레알 마드리드 vs 헤타페', info: '레알 승 (2위 vs 16위 · 순위차 14 · 123·123 예상)' },
+    { id: 4, lg: '세리에A', dt: '1/3 20:30', m: '인터 밀란 vs 사수올로', info: '인테르 승 (123·132 세리에A 85.7%)' },
+    { id: 5, lg: '리그1', dt: '1/4 01:15', m: '파리 FC vs 르아브르', info: '파리 FC 승 (3위 vs 18위 · 순위차 15 · 123·132 예상)' },
+    { id: 6, lg: 'EPL', dt: '1/3 00:00', m: '리버풀 vs 코번트리', info: '리버풀 승 (5위 vs 16위 · 순위차 11 · 123·132 예상)' },
+    { id: 7, lg: '세리에A', dt: '1/3 04:45', m: '몬차 vs AC 밀란', info: '밀란 승 (12위 vs 3위 · 321·312 예상)' },
+    { id: 8, lg: '세리에A', dt: '1/4 02:00', m: '파르마 vs 나폴리', info: '나폴리 승 (20위 vs 10위 · 순위차 10 · 321·312 예상)' },
+    { id: 9, lg: '리그1', dt: '1/3 00:00', m: '브레스트 vs 마르세유', info: '마르세유 승 (9승 5패 · 312·123 예상)' },
+    { id: 10, lg: 'EPL', dt: '1/3 02:30', m: '본머스 vs 애스턴 빌라', info: '안전빵: 본머스 H+1 핸승 (312·123 예상 · 홈 무패 커버)' },
+  ];
+  let openAnaRoom = null;
+  try { openAnaRoom = sessionStorage.getItem('toto_open_ana_room'); } catch {}
+  function syncAnaRooms() {
+    const d = document.getElementById('room-draw');
+    const f = document.getElementById('room-fav');
+    if (d) d.classList.toggle('open', openAnaRoom === 'draw');
+    if (f) f.classList.toggle('open', openAnaRoom === 'fav');
+  }
+  const drawHead = document.getElementById('room-draw-head');
+  if (drawHead) drawHead.addEventListener('click', () => {
+    openAnaRoom = (openAnaRoom === 'draw') ? null : 'draw';
+    try {
+      if (openAnaRoom) sessionStorage.setItem('toto_open_ana_room', openAnaRoom);
+      else sessionStorage.removeItem('toto_open_ana_room');
+    } catch {}
+    syncAnaRooms();
+  });
+  const favHead = document.getElementById('room-fav-head');
+  if (favHead) favHead.addEventListener('click', () => {
+    openAnaRoom = (openAnaRoom === 'fav') ? null : 'fav';
+    try {
+      if (openAnaRoom) sessionStorage.setItem('toto_open_ana_room', openAnaRoom);
+      else sessionStorage.removeItem('toto_open_ana_room');
+    } catch {}
+    syncAnaRooms();
+  });
+  function isAnaCut(id) {
+    return localStorage.getItem(`toto_ana_cut_${id}`) === '1';
+  }
+  function isFavCut(id) {
+    return localStorage.getItem(`toto_fav_cut_${id}`) === '1';
+  }
+  function renderAnalysisList() {
+    const box = document.getElementById('ana-list');
+    if (!box) return;
+    box.innerHTML = '';
+    let cutCnt = 0;
+    ANALYSIS_ITEMS.forEach(item => {
+      const cut = isAnaCut(item.id);
+      if (cut) cutCnt++;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ana-row' + (cut ? ' cut' : '');
+      btn.innerHTML = `
+        <span class="ana-num">${item.id}</span>
+        <div class="ana-main">
+          <div class="ana-match">[${item.lg}] ${item.m}</div>
+          <div class="ana-meta">${item.dt} · ${item.info}</div>
+        </div>
+        <span class="ana-pill">${cut ? '제외' : '유지'}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (isAnaCut(item.id)) localStorage.removeItem(`toto_ana_cut_${item.id}`);
+        else localStorage.setItem(`toto_ana_cut_${item.id}`, '1');
+        renderAnalysisList();
+      });
+      box.appendChild(btn);
+    });
+    const rem = ANALYSIS_ITEMS.length - cutCnt;
+    const cnt = document.getElementById('ana-count');
+    if (cnt) cnt.textContent = `남은 경기 ${rem} / ${ANALYSIS_ITEMS.length} (제외 ${cutCnt})`;
+    const sub = document.getElementById('room-draw-sub');
+    if (sub) sub.textContent = `1/1~1/4 · 남은 ${rem} / ${ANALYSIS_ITEMS.length}`;
+  }
+  function renderFavList() {
+    const box = document.getElementById('fav-list');
+    if (!box) return;
+    box.innerHTML = '';
+    let cutCnt = 0;
+    FAV_ITEMS.forEach(item => {
+      const cut = isFavCut(item.id);
+      if (cut) cutCnt++;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ana-row' + (cut ? ' cut' : '');
+      btn.innerHTML = `
+        <span class="ana-num">${item.id}</span>
+        <div class="ana-main">
+          <div class="ana-match">[${item.lg}] ${item.m}</div>
+          <div class="ana-meta">${item.dt} · ${item.info}</div>
+        </div>
+        <span class="ana-pill">${cut ? '제외' : '유지'}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (isFavCut(item.id)) localStorage.removeItem(`toto_fav_cut_${item.id}`);
+        else localStorage.setItem(`toto_fav_cut_${item.id}`, '1');
+        renderFavList();
+      });
+      box.appendChild(btn);
+    });
+    const rem = FAV_ITEMS.length - cutCnt;
+    const cnt = document.getElementById('fav-count');
+    if (cnt) cnt.textContent = `남은 경기 ${rem} / ${FAV_ITEMS.length} (제외 ${cutCnt})`;
+    const sub = document.getElementById('room-fav-sub');
+    if (sub) sub.textContent = `1/2~1/4 · 남은 ${rem} / ${FAV_ITEMS.length}`;
+  }
+  const anaReset = document.getElementById('ana-reset');
+  if (anaReset) {
+    anaReset.addEventListener('click', () => {
+      ANALYSIS_ITEMS.forEach(it => localStorage.removeItem(`toto_ana_cut_${it.id}`));
+      renderAnalysisList();
+    });
+  }
+  const favReset = document.getElementById('fav-reset');
+  if (favReset) {
+    favReset.addEventListener('click', () => {
+      FAV_ITEMS.forEach(it => localStorage.removeItem(`toto_fav_cut_${it.id}`));
+      renderFavList();
+    });
+  }
+  syncAnaRooms();
+  renderAnalysisList();
+  renderFavList();
+
+  /* ---------------- 토토방 ---------------- */
+  // Real verified 2026 round 105~154 counts (all 42 leagues, 2,844 matches): [n, gw, gd, gl, hw, hd, hl]
+  const LG_LIST = [[0,"EPL",153,1],[1,"챔피언십",240,1],[2,"라리가",135,1],[3,"세리에A",140,1],[4,"분데스리가",115,1],[5,"리그1",106,1],[6,"K리그1",80,1],[7,"K리그2",88,1],[8,"J1리그",176,1],[9,"미국 메이저리그사커",222,0],[10,"일본 J2리그",179,0],[11,"UEFA 네이션스리그",151,0],[12,"네덜란드 에레디비시",113,0],[13,"AFC 챔피언스리그 엘리트",111,0],[14,"UEFA 유로파리그",108,0],[15,"UEFA 컨퍼런스리그",105,0],[16,"UEFA 챔피언스리그",103,0],[17,"AFC 챔피언스리그2",82,0],[18,"남자축구 국제친선경기",71,0],[19,"호주 A리그",62,0],[20,"CONCACAF 네이션스리그",42,0],[21,"아시안게임 남자축구",40,0],[22,"중국 슈퍼리그",36,0],[23,"일본 FA컵",31,0],[24,"일본 리그컵",31,0],[25,"FIFA 아세안컵",21,0],[26,"잉글랜드 리그컵",21,0],[27,"아시안게임 여자축구",18,0],[28,"코파 리베르타도레스",17,0],[29,"아라비안 걸프컵",15,0],[30,"독일 FA컵",6,0],[31,"호주 FA컵",4,0],[32,"FIFA 인터컨티넨탈컵",3,0],[33,"K리그 승강플레이오프",3,0],[34,"네덜란드 FA컵",3,0],[35,"리그스컵",3,0],[36,"미국 FA컵",3,0],[37,"이탈리아 FA컵",3,0],[38,"여자축구 국제친선경기",1,0],[39,"이탈리아 슈퍼컵",1,0],[40,"캄페오네스컵",1,0],[41,"프랑스 FA컵",1,0]];
+  const DOM_BY_LG = {"all":{"321·132":[167,31,43,93,74,39,54],"123·132":[397,280,69,48,171,109,117],"132·312":[303,134,84,85,67,67,169],"321·123":[90,18,29,43,47,21,22],"321·312":[165,21,35,109,56,39,70],"312·123":[354,100,103,151,203,86,65],"123·321":[195,100,55,40,48,52,95],"123·312":[409,233,104,72,126,107,176],"312·132":[188,60,35,93,95,38,55],"132·321":[427,165,116,146,67,98,262],"123·123":[124,108,13,3,71,37,16],"321·321":[18,1,2,15,3,1,14],"132·132":[6,4,2,0,3,1,2],"312·312":[1,0,1,0,1,0,0]},"0":{"321·312":[5,1,2,2,3,0,2],"132·312":[22,9,7,6,6,3,13],"123·312":[23,12,7,4,6,6,11],"123·321":[7,4,2,1,3,1,3],"132·321":[21,7,7,7,4,3,14],"123·123":[4,3,1,0,0,3,1],"321·132":[18,4,7,7,11,1,6],"123·132":[18,13,3,2,8,5,5],"312·132":[13,3,3,7,6,4,3],"312·123":[19,6,6,7,12,3,4],"321·123":[3,0,3,0,3,0,0]},"1":{"321·132":[10,4,3,3,7,1,2],"132·321":[49,23,12,14,7,16,26],"123·321":[15,10,2,3,7,3,5],"312·123":[60,16,13,31,29,20,11],"123·312":[42,23,13,6,14,9,19],"123·132":[30,16,9,5,7,9,14],"132·312":[19,7,8,4,3,4,12],"312·132":[8,3,2,3,5,1,2],"321·123":[2,0,2,0,2,0,0],"123·123":[2,1,1,0,1,0,1],"321·312":[3,0,2,1,2,0,1]},"2":{"321·312":[14,1,1,12,2,2,10],"312·123":[16,1,8,7,9,4,3],"123·312":[21,13,4,4,5,8,8],"123·132":[20,12,4,4,7,5,8],"123·321":[21,9,8,4,3,6,12],"132·321":[16,5,6,5,2,3,11],"132·312":[5,2,0,3,2,0,3],"312·132":[4,2,0,2,2,1,1],"321·123":[7,2,4,1,6,0,1],"321·132":[5,0,0,5,0,3,2],"123·123":[6,6,0,0,4,2,0]},"3":{"321·123":[7,1,1,5,2,3,2],"123·321":[14,6,4,4,1,5,8],"123·312":[17,12,2,3,7,5,5],"132·321":[16,8,6,2,3,5,8],"312·123":[23,5,8,10,13,4,6],"321·132":[14,5,3,6,8,1,5],"123·123":[6,5,0,1,4,1,1],"321·312":[8,2,1,5,3,0,5],"123·132":[21,18,1,2,12,6,3],"132·312":[7,2,3,2,2,0,5],"312·132":[6,2,0,4,2,2,2],"312·312":[1,0,1,0,1,0,0]},"4":{"123·132":[24,20,2,2,14,6,4],"312·123":[5,1,0,4,1,3,1],"132·312":[31,13,9,9,5,8,18],"312·132":[23,9,5,9,14,6,3],"321·312":[8,0,4,4,4,2,2],"132·321":[11,6,1,4,2,4,5],"123·312":[9,5,3,1,2,3,4],"321·132":[3,0,0,3,0,2,1],"132·132":[1,1,0,0,1,0,0]},"5":{"123·132":[17,9,4,4,7,2,8],"132·321":[25,10,3,12,5,5,15],"123·312":[10,5,3,2,2,3,5],"312·123":[16,9,3,4,12,0,4],"321·132":[6,0,2,4,2,3,1],"132·312":[11,10,1,0,5,5,1],"312·132":[7,1,1,5,2,0,5],"321·312":[6,0,0,6,0,3,3],"123·321":[1,0,1,0,0,0,1],"321·123":[4,3,1,0,4,0,0],"123·123":[3,3,0,0,1,2,0]},"6":{"321·123":[6,0,1,5,1,3,2],"123·312":[9,5,4,0,0,5,4],"123·321":[15,11,3,1,8,3,4],"123·132":[6,3,3,0,0,3,3],"312·132":[1,1,0,0,1,0,0],"312·123":[14,2,10,2,12,1,1],"132·321":[23,9,5,9,2,7,14],"321·132":[4,3,0,1,3,1,0],"132·312":[2,1,0,1,1,0,1]},"7":{"321·132":[12,1,4,7,5,3,4],"123·132":[8,7,0,1,5,2,1],"321·123":[5,1,3,1,4,1,0],"312·132":[5,0,2,3,2,1,2],"312·123":[17,4,7,6,11,5,1],"123·312":[17,8,7,2,6,2,9],"123·321":[6,2,0,4,2,0,4],"132·321":[13,8,1,4,2,6,5],"123·123":[1,1,0,0,1,0,0],"132·312":[4,0,3,1,0,0,4]},"8":{"123·321":[12,9,3,0,6,3,3],"123·312":[40,21,14,5,12,9,19],"312·123":[33,16,9,8,25,6,2],"321·132":[13,1,4,8,5,4,4],"123·132":[15,7,4,4,5,2,8],"132·321":[35,13,12,10,7,6,22],"312·132":[5,1,0,4,1,2,2],"132·312":[8,3,1,4,1,2,5],"321·123":[10,4,0,6,4,3,3],"321·312":[5,2,1,2,3,0,2]},"9":{"312·123":[16,6,4,6,10,4,2],"132·321":[23,8,9,6,1,7,15],"132·312":[90,43,23,24,22,21,47],"123·132":[40,25,9,6,18,7,15],"321·132":[3,1,0,2,1,0,2],"123·312":[20,12,2,6,9,3,8],"312·132":[25,10,4,11,14,3,8],"321·312":[2,0,0,2,0,2,0],"132·132":[2,0,2,0,0,0,2],"123·321":[1,1,0,0,1,0,0]},"10":{"123·321":[19,8,7,4,2,6,11],"312·123":[34,9,9,16,18,8,8],"132·321":[47,21,15,11,9,12,26],"321·123":[12,2,2,8,4,7,1],"123·312":[36,22,6,8,11,11,14],"123·132":[6,5,0,1,3,2,1],"312·132":[5,0,2,3,2,1,2],"321·132":[11,4,1,6,5,2,4],"132·312":[8,2,2,4,0,2,6],"321·312":[1,0,0,1,0,0,1]},"11":{"321·123":[11,2,5,4,7,1,3],"123·123":[16,14,2,0,7,7,2],"132·321":[16,2,7,7,2,0,14],"123·312":[19,13,5,1,7,6,6],"123·132":[18,12,4,2,6,6,6],"123·321":[26,13,5,8,4,9,13],"321·321":[3,0,0,3,0,1,2],"321·312":[10,1,0,9,1,4,5],"321·132":[13,1,5,7,6,3,4],"312·132":[5,0,0,5,0,4,1],"312·123":[11,2,5,4,7,1,3],"132·312":[3,2,0,1,1,1,1]},"12":{"132·312":[26,4,13,9,2,2,22],"312·132":[23,7,4,12,11,5,7],"312·123":[6,0,2,4,2,3,1],"123·312":[8,3,4,1,1,2,5],"123·132":[17,14,2,1,9,5,3],"123·123":[8,4,3,1,3,1,4],"321·312":[11,2,3,6,5,2,4],"132·321":[13,4,1,8,1,3,9],"132·132":[1,1,0,0,0,1,0]},"13":{"123·312":[12,7,4,1,4,3,5],"321·132":[8,1,2,5,3,3,2],"123·321":[6,4,2,0,0,4,2],"123·132":[29,26,2,1,16,10,3],"321·123":[3,2,0,1,2,0,1],"312·123":[8,3,3,2,6,0,2],"312·132":[9,4,1,4,5,1,3],"123·123":[6,6,0,0,4,2,0],"321·312":[15,1,6,8,7,3,5],"132·321":[8,3,2,3,0,3,5],"132·312":[5,2,1,2,1,1,3],"321·321":[1,0,1,0,1,0,0],"132·132":[1,1,0,0,1,0,0]},"14":{"321·123":[2,1,0,1,1,1,0],"321·132":[7,1,2,4,3,2,2],"123·123":[9,7,2,0,6,1,2],"132·321":[10,1,4,5,0,1,9],"123·132":[25,15,4,6,8,7,10],"312·123":[12,1,0,11,1,6,5],"312·132":[7,2,2,3,4,1,2],"321·312":[12,2,2,8,4,2,6],"123·312":[14,8,3,3,3,5,6],"132·312":[8,5,2,1,3,2,3],"321·321":[1,0,0,1,0,0,1],"123·321":[1,1,0,0,0,1,0]},"15":{"123·312":[11,7,3,1,4,3,4],"123·123":[16,15,1,0,9,6,1],"132·321":[13,6,3,4,4,2,7],"321·312":[14,3,2,9,5,4,5],"312·123":[7,2,2,3,4,2,1],"123·321":[3,1,1,1,1,0,2],"321·132":[9,2,2,5,4,3,2],"123·132":[15,10,4,1,7,3,5],"312·132":[6,3,1,2,4,0,2],"321·321":[2,0,1,1,1,0,1],"132·312":[7,4,0,3,2,2,3],"321·123":[2,0,1,1,1,0,1]},"16":{"312·123":[7,1,3,3,4,3,0],"123·312":[11,10,1,0,4,6,1],"321·132":[4,0,0,4,0,1,3],"132·321":[10,3,2,5,1,2,7],"123·123":[7,6,0,1,6,0,1],"123·132":[23,13,6,4,9,4,10],"312·132":[15,5,3,7,8,3,4],"132·312":[16,11,2,3,5,6,5],"321·312":[9,2,0,7,2,4,3],"321·321":[1,0,0,1,0,0,1]},"17":{"312·123":[12,5,0,7,5,5,2],"321·132":[7,0,2,5,2,2,3],"132·321":[14,5,2,7,3,2,9],"123·132":[9,8,1,0,3,5,1],"312·132":[4,1,2,1,3,1,0],"123·312":[16,7,6,3,6,1,9],"123·321":[7,3,2,2,0,3,4],"132·312":[2,1,0,1,1,0,1],"321·312":[5,0,0,5,0,2,3],"123·123":[6,5,1,0,2,3,1]},"18":{"123·312":[17,8,3,6,4,4,9],"132·321":[6,1,2,3,1,0,5],"312·123":[4,2,0,2,2,0,2],"321·312":[7,0,4,3,4,1,2],"123·132":[13,10,3,0,7,3,3],"123·123":[9,9,0,0,8,1,0],"123·321":[8,2,2,4,2,0,6],"321·321":[1,0,0,1,0,0,1],"321·132":[2,2,0,0,2,0,0],"321·123":[3,0,1,2,1,0,2],"312·132":[1,1,0,0,1,0,0]},"19":{"132·321":[22,6,9,7,2,4,16],"132·312":[11,6,3,2,2,4,5],"312·132":[5,2,3,0,5,0,0],"312·123":[9,2,2,5,4,4,1],"123·312":[9,5,1,3,4,1,4],"123·321":[1,1,0,0,0,1,0],"123·132":[5,4,1,0,2,2,1]},"20":{"123·132":[4,4,0,0,2,2,0],"123·312":[9,6,0,3,1,5,3],"123·321":[6,3,2,1,2,1,3],"132·321":[5,3,0,2,3,0,2],"312·132":[1,0,0,1,0,0,1],"321·312":[4,0,1,3,1,1,2],"321·132":[4,1,0,3,1,2,1],"321·321":[2,1,0,1,1,0,1],"321·123":[2,0,1,1,1,0,1],"312·123":[2,0,2,0,2,0,0],"123·123":[3,3,0,0,1,2,0]},"21":{"123·312":[7,4,2,1,4,0,3],"321·321":[4,0,0,4,0,0,4],"321·123":[4,0,1,3,1,0,3],"132·321":[2,2,0,0,0,2,0],"123·321":[8,4,3,1,1,3,4],"321·312":[4,1,0,3,1,0,3],"123·132":[3,3,0,0,3,0,0],"123·123":[6,6,0,0,3,3,0],"321·132":[2,0,2,0,2,0,0]},"22":{"312·123":[3,0,2,1,2,0,1],"321·312":[3,0,1,2,1,0,2],"312·132":[6,1,0,5,1,1,4],"123·132":[7,7,0,0,4,3,0],"123·312":[5,1,1,3,1,0,4],"132·321":[3,0,2,1,0,0,3],"132·312":[6,3,1,2,2,1,3],"321·321":[1,0,0,1,0,0,1],"123·123":[1,1,0,0,1,0,0],"132·132":[1,1,0,0,1,0,0]},"23":{"123·123":[2,2,0,0,1,1,0],"123·132":[7,7,0,0,5,2,0],"123·312":[7,5,0,2,2,3,2],"123·321":[2,0,1,1,0,0,2],"132·321":[4,1,1,2,0,1,3],"312·123":[4,1,1,2,2,1,1],"132·312":[1,0,0,1,0,0,1],"321·312":[1,0,1,0,1,0,0],"321·132":[2,0,0,2,0,0,2],"312·132":[1,1,0,0,1,0,0]},"24":{"321·312":[6,2,0,4,2,4,0],"321·321":[1,0,0,1,0,0,1],"312·123":[7,2,1,4,3,2,2],"321·132":[3,0,1,2,1,0,2],"123·312":[3,1,2,0,1,0,2],"123·321":[2,2,0,0,1,1,0],"132·321":[7,0,3,4,0,0,7],"132·312":[2,2,0,0,0,2,0]},"25":{"321·312":[3,0,1,2,1,0,2],"123·123":[5,4,1,0,4,0,1],"321·321":[1,0,0,1,0,0,1],"123·132":[5,3,0,2,1,2,2],"123·312":[1,1,0,0,0,1,0],"321·132":[1,0,1,0,1,0,0],"132·321":[3,3,0,0,1,2,0],"123·321":[2,0,2,0,0,0,2]},"26":{"123·132":[3,3,0,0,2,1,0],"123·312":[3,3,0,0,2,1,0],"321·312":[3,0,0,3,0,1,2],"312·123":[3,1,0,2,1,1,1],"132·312":[5,1,2,2,1,0,4],"123·123":[1,1,0,0,1,0,0],"132·321":[2,2,0,0,2,0,0],"123·321":[1,1,0,0,0,1,0]},"27":{"123·321":[2,0,2,0,0,0,2],"312·123":[2,1,1,0,2,0,0],"321·123":[2,0,1,1,1,1,0],"321·312":[3,0,3,0,3,0,0],"123·123":[4,4,0,0,3,1,0],"123·132":[2,2,0,0,1,1,0],"321·132":[2,0,1,1,1,1,0],"312·132":[1,0,0,1,0,1,0]},"28":{"123·321":[4,2,1,1,1,1,2],"123·132":[3,1,2,0,0,1,2],"321·123":[5,0,2,3,2,1,2],"132·321":[2,2,0,0,0,2,0],"123·312":[2,0,1,1,0,0,2],"123·123":[1,0,1,0,0,0,1]},"29":{"123·321":[5,3,2,0,3,0,2],"123·132":[1,1,0,0,0,1,0],"123·123":[1,1,0,0,1,0,0],"321·132":[3,0,0,3,0,1,2],"321·312":[1,0,0,1,0,1,0],"123·312":[4,2,1,1,1,1,2]},"30":{"312·132":[2,1,0,1,1,0,1],"123·312":[1,1,0,0,1,0,0],"123·132":[1,1,0,0,0,1,0],"321·312":[1,0,0,1,0,1,0],"132·312":[1,0,1,0,0,0,1]},"31":{"132·321":[2,0,0,2,0,0,2],"123·312":[1,1,0,0,1,0,0],"321·132":[1,0,1,0,1,0,0]},"32":{"312·123":[1,1,0,0,1,0,0],"123·312":[1,1,0,0,0,1,0],"123·132":[1,0,1,0,0,0,1]},"33":{"132·321":[1,0,1,0,0,0,1],"312·123":[1,0,1,0,1,0,0],"123·312":[1,0,1,0,0,0,1]},"34":{"132·312":[1,0,1,0,0,0,1],"312·123":[1,0,1,0,1,0,0],"321·312":[1,1,0,0,1,0,0]},"35":{"312·123":[1,1,0,0,1,0,0],"132·321":[2,2,0,0,2,0,0]},"36":{"132·312":[2,1,1,0,0,1,1],"132·321":[1,0,0,1,0,0,1]},"37":{"123·123":[1,1,0,0,0,1,0],"123·132":[1,1,0,0,0,1,0],"123·312":[1,0,1,0,0,0,1]},"38":{"132·321":[1,0,0,1,0,0,1]},"39":{"123·312":[1,0,0,1,0,0,1]},"40":{"123·312":[1,1,0,0,1,0,0]},"41":{"132·321":[1,1,0,0,1,0,0]}};
+  const PAT_ORDER = ['123', '132', '321', '312'];
+  let selLg = 'all', selG = '321', selH = '132';
+  try {
+    const sl = sessionStorage.getItem('toto_sel_lg');
+    const sg = sessionStorage.getItem('toto_sel_g');
+    const sh = sessionStorage.getItem('toto_sel_h');
+    if (sl && DOM_BY_LG[sl]) selLg = sl;
+    if (PAT_ORDER.includes(sg)) selG = sg;
+    if (PAT_ORDER.includes(sh)) selH = sh;
+  } catch {}
+
+  function getLgLabel(key) {
+    if (key === 'all') return '전체 (42개 리그)';
+    const idx = parseInt(key, 10);
+    const hit = LG_LIST.find(x => x[0] === idx);
+    return hit ? `${hit[1]} (${hit[2]}G)` : '전체';
+  }
+
+  function renderLeagueControls() {
+    const strip = document.getElementById('lg-strip');
+    strip.innerHTML = '';
+    const chips = [['all', '전체'], ...LG_LIST.filter(x => x[3] === 1).map(x => [String(x[0]), x[1]])];
+    chips.forEach(([key, name]) => {
+      const btn = document.createElement('button');
+      btn.className = 'lg-chip' + (selLg === key ? ' active' : '');
+      btn.textContent = name;
+      btn.addEventListener('click', () => {
+        selLg = key;
+        try { sessionStorage.setItem('toto_sel_lg', selLg); } catch {}
+        renderLeagueControls();
+        renderTotoCombo();
+      });
+      strip.appendChild(btn);
+    });
+    const sel = document.getElementById('lg-more');
+    sel.innerHTML = '<option value="all">전체 42개 리그 합계 (2,844G)</option>';
+    LG_LIST.forEach(([idx, name, cnt, maj]) => {
+      const op = document.createElement('option');
+      op.value = String(idx);
+      op.textContent = `${maj ? '★ ' : ''}${name} (${cnt}G)`;
+      sel.appendChild(op);
+    });
+    sel.value = selLg;
+  }
+  document.getElementById('lg-more').addEventListener('change', (e) => {
+    selLg = e.target.value;
+    try { sessionStorage.setItem('toto_sel_lg', selLg); } catch {}
+    renderLeagueControls();
+    renderTotoCombo();
+  });
+
+  function fmtCounts(w, d, l, n) {
+    const seg = (label, c) => {
+      const hot = n > 0 && (c / n * 100) >= 70;
+      return hot ? `<span class="hot-val">${label} ${c}</span>` : `<span>${label} ${c}</span>`;
+    };
+    return `${seg('승', w)} · ${seg('무', d)} · ${seg('패', l)}`;
+  }
+  function hasHot(w, d, l, n) {
+    return n > 0 && ((w / n * 100) >= 70 || (d / n * 100) >= 70 || (l / n * 100) >= 70);
+  }
+  function hotLabel(w, d, l, n) {
+    if (!n) return '';
+    if (w / n * 100 >= 70) return '🔥 승 70%↑';
+    if (d / n * 100 >= 70) return '🔥 무 70%↑';
+    if (l / n * 100 >= 70) return '🔥 패 70%↑';
+    return '';
+  }
+  function getHSign(gp) {
+    // Verified across all 2,844 matches: 123/132 -> H -1.0, 312/321 -> H +1.0
+    return (gp === '123' || gp === '132') ? -1 : 1;
+  }
+  function fmtHandyCounts(w, d, l, n) {
+    const seg = (label, c) => {
+      const hot = n > 0 && (c / n * 100) >= 70;
+      return hot ? `<span class="hot-val">${label} ${c}</span>` : `<span>${label} ${c}</span>`;
+    };
+    const lPct = n > 0 ? (l / n * 100) : 0;
+    const lSpan = lPct >= 60
+      ? `<span class="hl-val">패 ${l}</span>`
+      : `<span class="hl-blue">패 ${l}</span>`;
+    return `${seg('승', w)} · ${seg('무', d)} · ${lSpan}`;
+  }
+  function renderTotoCombo() {
+    document.querySelectorAll('#pat-g .pat-btn').forEach(b => b.classList.toggle('active', b.dataset.p === selG));
+    document.querySelectorAll('#pat-h .pat-btn').forEach(b => b.classList.toggle('active', b.dataset.p === selH));
+    const lgMap = DOM_BY_LG[selLg] || {};
+    const key = `${selG}·${selH}`;
+    const out = document.getElementById('toto-calc-out');
+    const v = lgMap[key];
+    const lgName = getLgLabel(selLg);
+    const hs = getHSign(selG);
+    const hLabel = hs === -1 ? 'H -1.0' : 'H +1.0';
+    const hCls = hs === -1 ? 'hsign-m' : 'hsign-p';
+    if (!v) {
+      out.innerHTML = `<div class="note" style="padding:10px 0;"><strong>${lgName} · ${key} <span class="hsign-pill ${hCls}">${hLabel}</span></strong><br>2026년 105~154회차에는 아직 나오지 않은 조합이에요.</div>`;
+    } else {
+      const [n, gw, gd, gl, hw, hd, hl] = v;
+      const gHot = hotLabel(gw, gd, gl, n);
+      const hHot = hotLabel(hw, hd, hl, n);
+      const hlPct = n > 0 ? (hl / n * 100) : 0;
+      const hlBadge = hlPct >= 60 ? `<span class="hl-badge">🔵 핸패 ${Math.round(hlPct)}% 안전빵</span>` : '';
+      const safeNote = hs === -1
+        ? `<div class="safe-note blue">💡 H -1.0 · 일반 무·패면 핸디 패 확실 (안전빵 ${gd + gl}/${n}경기)</div>`
+        : `<div class="safe-note green">💡 H +1.0 · 일반 승·무면 핸디 승 확실 (안전빵 ${gw + gd}/${n}경기)</div>`;
+      out.innerHTML = `
+        <div style="font-size:14px;font-weight:700;color:var(--quiet);margin-bottom:2px;">${lgName}</div>
+        <div style="font-size:16px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">패턴 ${key} <span class="hsign-pill ${hCls}">${hLabel}</span> · 총 ${n}경기</div>
+        ${safeNote}
+        <div class="bar-row">
+          <div class="bar-head"><span>일반 결과 ${gHot ? `<span class="hot-badge">${gHot}</span>` : ''}</span><span style="display:inline-flex;align-items:center;gap:4px;">${fmtCounts(gw, gd, gl, n)}</span></div>
+          <div class="bar-track">
+            <div class="bar-w" style="width:${gw/n*100}%"></div>
+            <div class="bar-d" style="width:${gd/n*100}%"></div>
+            <div class="bar-l" style="width:${gl/n*100}%"></div>
+          </div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>핸디(${hs === -1 ? '-1.0' : '+1.0'}) 결과 ${hlBadge || (hHot ? `<span class="hot-badge">${hHot}</span>` : '')}</span><span style="display:inline-flex;align-items:center;gap:4px;">${fmtHandyCounts(hw, hd, hl, n)}</span></div>
+          <div class="bar-track">
+            <div class="bar-w" style="width:${hw/n*100}%"></div>
+            <div class="bar-d" style="width:${hd/n*100}%"></div>
+            <div class="bar-l" style="width:${hl/n*100}%;background:#2563eb;"></div>
+          </div>
+        </div>
+      `;
+    }
+    const list = document.getElementById('toto-combo-list');
+    list.innerHTML = `<div class="note" style="margin:0 0 6px;">${lgName} 전체 조합 · <span class="hsign-pill hsign-m">H-1</span>/<span class="hsign-pill hsign-p">H+1</span> · <span class="hl-badge" style="vertical-align:middle;">🔵 핸패</span> 파랑 강조 · <span class="hot-badge" style="vertical-align:middle;">🔥 70%↑</span></div>`;
+    let shown = 0;
+    PAT_ORDER.forEach(gp => {
+      PAT_ORDER.forEach(hp => {
+        const ck = `${gp}·${hp}`;
+        const cv = lgMap[ck];
+        if (!cv) return;
+        shown++;
+        const [n, gw, gd, gl, hw, hd, hl] = cv;
+        const ihs = getHSign(gp);
+        const ihTag = ihs === -1 ? '<span class="hsign-pill hsign-m">H -1</span>' : '<span class="hsign-pill hsign-p">H +1</span>';
+        const hot = hasHot(gw, gd, gl, n);
+        const hlPct = n > 0 ? (hl / n * 100) : 0;
+        const hlHot = hlPct >= 60;
+        const badge = hot ? '<span class="hot-badge">🔥 70%↑</span>' : '';
+        const hBadge = hlHot ? `<span class="hl-badge">🔵 핸패 ${Math.round(hlPct)}%</span>` : '';
+        const item = document.createElement('div');
+        item.className = 'combo-item' + (hot ? ' hot' : (hlHot ? ' hl-hot' : '')) + (ck === key ? ' active' : '');
+        item.innerHTML = `
+          <div class="combo-row-wrap">
+            <div class="combo-top">
+              <span class="combo-code">${gp}·${hp} ${ihTag} (${n}G)</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;">${badge}${hBadge}</span>
+            </div>
+            <div class="combo-sublines">
+              <div class="combo-subline"><span class="combo-tag">일반</span><span class="combo-nums">${fmtCounts(gw, gd, gl, n)}</span></div>
+              <div class="combo-subline"><span class="combo-tag" style="color:${ihs === -1 ? '#2563eb' : '#059669'};">${ihs === -1 ? '핸-1' : '핸+1'}</span><span class="combo-nums">${fmtHandyCounts(hw, hd, hl, n)}</span></div>
+            </div>
+          </div>
+        `;
+        item.addEventListener('click', () => {
+          selG = gp; selH = hp;
+          try { sessionStorage.setItem('toto_sel_g', selG); sessionStorage.setItem('toto_sel_h', selH); } catch {}
+          renderTotoCombo();
+        });
+        list.appendChild(item);
+      });
+    });
+    if (!shown) {
+      list.innerHTML += '<div class="empty">이 리그에는 기록된 결합 경기가 없어요.</div>';
+    }
+  }
+  document.querySelectorAll('#pat-g .pat-btn').forEach(b => b.addEventListener('click', () => {
+    selG = b.dataset.p;
+    try { sessionStorage.setItem('toto_sel_g', selG); } catch {}
+    renderTotoCombo();
+  }));
+  document.querySelectorAll('#pat-h .pat-btn').forEach(b => b.addEventListener('click', () => {
+    selH = b.dataset.p;
+    try { sessionStorage.setItem('toto_sel_h', selH); } catch {}
+    renderTotoCombo();
+  }));
+  renderLeagueControls();
+  renderTotoCombo();
+
+  /* ---------------- 농배 (U/O 팀별 기록) ---------------- */
+  const NB_DATA = {"KOVO여":[["12.30","IBK기업","정관장",181.5,1.89,1.68,"3:1",183,"O"],["12.29","GS칼텍스","흥국생명",178.5,1.83,1.73,"3:0",135,"U"],["12.27","SOOP","현대건설",179.5,1.78,1.78,"3:2",210,"O"],["12.26","도로공사","IBK기업",178.5,1.89,1.68,"3:0",134,"U"],["12.25","정관장","GS칼텍스",183.5,1.83,1.73,"0:3",121,"U"],["12.24","흥국생명","SOOP",179.5,1.83,1.73,"3:1",170,"U"],["12.23","현대건설","IBK기업",180.5,1.83,1.73,"3:1",193,"O"],["12.22","GS칼텍스","도로공사",183.5,1.87,1.66,"0:3",152,"U"],["12.20","SOOP","정관장",179.5,1.81,1.71,"2:3",221,"O"],["12.19","도로공사","흥국생명",181.5,1.87,1.66,"3:2",186,"O"],["12.18","IBK기업","현대건설",180.5,1.94,1.61,"3:0",141,"U"],["12.17","SOOP","GS칼텍스",173.5,1.87,1.66,"0:3",129,"U"],["12.16","정관장","흥국생명",184.5,1.81,1.71,"3:1",175,"U"],["12.15","도로공사","현대건설",180.5,2.0,1.54,"3:1",180,"U"],["12.13","정관장","GS칼텍스",176.5,1.69,1.79,"3:1",177,"O"],["12.12","IBK기업","SOOP",179.5,1.85,1.64,"3:1",178,"U"],["12.11","흥국생명","도로공사",180.5,1.85,1.64,"3:2",205,"O"],["12.10","GS칼텍스","현대건설",175.5,1.69,1.79,"0:3",143,"U"],["12.09","정관장","SOOP",182.5,1.79,1.69,"1:3",168,"U"],["12.08","흥국생명","IBK기업",184.5,1.79,1.69,"1:3",182,"U"],["12.06","도로공사","GS칼텍스",185.5,1.85,1.64,"1:3",188,"O"],["12.05","정관장","현대건설",184.5,1.79,1.69,"0:3",125,"U"],["12.04","SOOP","흥국생명",181.5,1.85,1.64,"0:3",153,"U"],["12.03","GS칼텍스","IBK기업",181.5,2.0,1.54,"3:2",210,"O"],["12.02","도로공사","정관장",179.5,1.74,1.74,"3:1",174,"U"],["12.01","흥국생명","현대건설",182.5,1.92,1.59,"3:1",189,"O"],["11.29","SOOP","도로공사",141.5,1.85,1.64,"3:0",141,"CHK"],["11.28","정관장","IBK기업",179.5,1.95,1.57,"0:3",121,"U"],["11.27","흥국생명","GS칼텍스",178.5,1.92,1.59,"0:3",151,"U"],["11.26","현대건설","SOOP",172.5,1.69,1.79,"3:1",188,"O"],["11.25","IBK기업","도로공사",182.5,1.92,1.59,"0:3",136,"U"],["11.24","정관장","GS칼텍스",175.5,1.79,1.69,"1:3",183,"O"],["11.22","현대건설","흥국생명",181.5,1.92,1.59,"3:0",140,"U"],["11.21","SOOP","정관장",174.5,1.74,1.74,"2:3",206,"O"],["11.20","도로공사","IBK기업",183.5,1.85,1.64,"3:1",184,"O"],["11.19","흥국생명","GS칼텍스",179.5,2.0,1.54,"1:3",180,"O"],["11.18","SOOP","현대건설",179.5,1.85,1.64,"1:3",171,"U"],["11.17","IBK기업","정관장",139.5,1.74,1.74,"1:3",187,"CHK"],["11.15","현대건설","도로공사",174.5,1.74,1.74,"0:3",132,"U"],["11.14","GS칼텍스","SOOP",130.5,1.74,1.74,"3:0",135,"CHK"],["11.13","IBK기업","흥국생명",177.5,2.07,1.5,"3:0",139,"U"],["11.12","정관장","도로공사",173.5,1.79,1.69,"0:3",133,"U"],["11.11","현대건설","GS칼텍스",182.5,1.74,1.74,"0:3",139,"U"],["11.10","SOOP","IBK기업",137.5,1.74,1.74,"1:3",188,"CHK"],["11.08","도로공사","흥국생명",185.5,1.79,1.69,"3:1",186,"O"],["11.07","정관장","현대건설",181.5,1.87,1.63,"3:1",186,"O"],["11.06","IBK기업","GS칼텍스",185.5,1.79,1.69,"3:1",196,"O"],["11.05","SOOP","도로공사",137.5,1.74,1.74,"1:3",177,"CHK"],["11.04","흥국생명","정관장",180.5,1.85,1.64,"3:0",145,"U"],["11.03","IBK기업","현대건설",182.5,1.82,1.67,"3:0",141,"U"],["11.01","흥국생명","SOOP",141.5,1.64,1.85,"3:0",137,"CHK"],["10.31","GS칼텍스","도로공사",183.5,2.0,1.54,"3:0",136,"U"]],"KOVO남":[["12.30","한국전력","OK저축",184.5,1.78,1.78,"3:0",140,"U"],["12.29","KB손해","대한항공",181.5,1.83,1.73,"3:1",188,"O"],["12.27","삼성화재","우리카드",186.5,1.78,1.78,"3:1",187,"O"],["12.26","현대캐피탈","한국전력",184.5,1.83,1.73,"1:3",173,"U"],["12.25","OK저축","대한항공",182.5,1.83,1.73,"1:3",186,"O"],["12.24","KB손해","삼성화재",186.5,1.78,1.78,"3:1",186,"U"],["12.23","우리카드","한국전력",186.5,1.83,1.73,"2:3",210,"O"],["12.22","대한항공","현대캐피탈",185.5,1.87,1.66,"3:1",198,"O"],["12.20","삼성화재","OK저축",186.5,1.87,1.66,"3:0",138,"U"],["12.19","현대캐피탈","KB손해",184.5,1.76,1.76,"3:1",192,"O"],["12.18","한국전력","우리카드",187.5,1.86,1.67,"3:0",146,"U"],["12.17","삼성화재","대한항공",186.5,1.87,1.66,"1:3",173,"U"],["12.16","OK저축","KB손해",185.5,1.81,1.71,"3:1",180,"U"],["12.15","현대캐피탈","우리카드",183.5,1.85,1.64,"1:3",180,"U"],["12.13","대한항공","OK저축",185.5,1.92,1.59,"3:0",138,"U"],["12.12","한국전력","삼성화재",186.5,1.85,1.64,"2:3",216,"O"],["12.11","KB손해","현대캐피탈",180.5,1.92,1.59,"1:3",197,"O"],["12.10","대한항공","우리카드",186.5,1.85,1.64,"3:0",152,"U"],["12.09","OK저축","삼성화재",186.5,1.79,1.69,"3:2",236,"O"],["12.08","KB손해","한국전력",187.5,1.74,1.74,"2:3",220,"O"],["12.06","현대캐피탈","대한항공",184.5,1.92,1.59,"3:0",140,"U"],["12.05","우리카드","OK저축",186.5,1.79,1.69,"3:2",204,"O"],["12.04","삼성화재","KB손해",181.5,1.85,1.64,"0:3",157,"U"],["12.03","대한항공","한국전력",186.5,1.85,1.64,"0:3",136,"U"],["12.02","현대캐피탈","OK저축",182.5,1.92,1.59,"3:2",215,"O"],["12.01","KB손해","우리카드",185.5,1.92,1.59,"1:3",188,"O"],["11.29","삼성화재","현대캐피탈",186.5,1.85,1.64,"3:2",215,"O"],["11.28","OK저축","한국전력",185.5,1.89,1.61,"3:1",190,"O"],["11.27","대한항공","KB손해",175.5,1.74,1.74,"3:1",210,"O"],["11.26","우리카드","삼성화재",184.5,1.69,1.79,"0:3",145,"U"],["11.25","한국전력","현대캐피탈",187.5,1.79,1.69,"2:3",203,"O"],["11.24","OK저축","대한항공",184.5,1.92,1.59,"2:3",231,"O"],["11.22","우리카드","KB손해",187.5,1.74,1.74,"2:3",210,"O"],["11.21","삼성화재","OK저축",186.5,1.79,1.69,"3:1",178,"U"],["11.20","현대캐피탈","한국전력",185.5,1.85,1.64,"1:3",188,"O"],["11.19","KB손해","대한항공",183.5,1.74,1.74,"1:3",188,"O"],["11.18","삼성화재","우리카드",183.5,1.92,1.59,"3:0",143,"U"],["11.17","한국전력","OK저축",185.5,1.74,1.74,"3:2",217,"O"],["11.15","우리카드","현대캐피탈",184.5,1.74,1.74,"0:3",145,"U"],["11.14","대한항공","삼성화재",177.5,1.85,1.64,"1:3",186,"O"],["11.13","한국전력","KB손해",183.5,1.85,1.64,"3:0",140,"U"],["11.12","OK저축","현대캐피탈",185.5,1.85,1.64,"1:3",180,"U"],["11.11","우리카드","대한항공",187.5,1.79,1.69,"3:2",205,"O"],["11.10","삼성화재","한국전력",183.5,2.0,1.54,"1:3",210,"O"],["11.08","현대캐피탈","KB손해",182.5,1.74,1.74,"3:1",193,"O"],["11.07","OK저축","우리카드",186.5,1.74,1.74,"1:3",184,"U"],["11.06","대한항공","한국전력",177.5,1.69,1.79,"1:3",193,"O"],["11.05","삼성화재","현대캐피탈",182.5,1.94,1.58,"1:3",185,"O"],["11.04","KB손해","OK저축",186.5,1.79,1.69,"1:3",184,"U"],["11.03","한국전력","우리카드",186.5,1.87,1.63,"0:3",138,"U"],["11.01","KB손해","삼성화재",183.5,1.85,1.64,"1:3",216,"O"],["10.31","대한항공","현대캐피탈",182.5,1.98,1.55,"3:0",142,"U"]],"KBL":[["12.30","현대모비스","가스공사",165.5,1.77,1.79,"81:89",170,"O"],["12.29","안양정관","창원LG",157.5,1.79,1.77,"76:74",150,"U"],["12.28","원주DB","수원KT",170.5,1.8,1.76,"75:104",179,"O"],["12.27","서울SK","현대모비스",162.5,1.79,1.77,"79:86",165,"O"],["12.27","가스공사","서울삼성",165.5,1.78,1.78,"75:63",138,"U"],["12.27","창원LG","고양소노",163.5,1.76,1.8,"66:80",146,"U"],["12.26","원주DB","안양정관",165.5,1.81,1.75,"71:76",147,"U"],["12.26","수원KT","부산KCC",176.5,1.75,1.81,"87:78",165,"U"],["12.25","고양소노","현대모비스",169.5,1.78,1.78,"80:73",153,"U"],["12.25","창원LG","가스공사",165.5,1.75,1.81,"72:77",149,"U"],["12.25","서울SK","서울삼성",160.5,1.83,1.73,"94:95",189,"O"],["12.24","부산KCC","원주DB",174.5,1.77,1.79,"101:84",185,"O"],["12.24","수원KT","안양정관",165.5,1.82,1.74,"70:85",155,"U"],["12.23","고양소노","가스공사",164.5,1.73,1.83,"105:99",204,"O"],["12.22","서울삼성","현대모비스",165.5,1.81,1.71,"99:96",195,"O"],["12.21","부산KCC","창원LG",170.5,1.77,1.75,"86:90",176,"O"],["12.20","안양정관","가스공사",155.5,1.78,1.74,"92:99",191,"O"],["12.20","고양소노","서울SK",162.5,1.75,1.77,"69:72",141,"U"],["12.20","서울삼성","수원KT",168.5,1.74,1.78,"82:76",158,"U"],["12.19","부산KCC","현대모비스",172.5,1.76,1.76,"80:96",176,"O"],["12.19","서울SK","원주DB",165.5,1.76,1.76,"85:83",168,"O"],["12.19","수원KT","창원LG",167.5,1.79,1.73,"90:101",191,"O"],["12.18","서울삼성","고양소노",166.5,1.75,1.77,"71:79",150,"U"],["12.17","현대모비스","원주DB",173.5,1.76,1.76,"67:70",137,"U"],["12.16","부산KCC","안양정관",167.5,1.79,1.73,"90:80",170,"O"],["12.15","서울SK","수원KT",166.5,1.76,1.72,"75:92",167,"O"],["12.14","창원LG","서울삼성",164.5,1.8,1.68,"83:69",152,"U"],["12.13","서울SK","안양정관",156.5,1.73,1.75,"69:64",133,"U"],["12.13","현대모비스","수원KT",169.5,1.72,1.76,"96:88",184,"O"],["12.13","부산KCC","가스공사",170.5,1.71,1.77,"79:100",179,"O"],["12.12","창원LG","현대모비스",165.5,1.74,1.74,"94:81",175,"O"],["12.12","안양정관","고양소노",165.5,1.7,1.78,"81:76",157,"U"],["12.12","서울삼성","원주DB",171.5,1.75,1.73,"73:92",165,"U"],["12.11","서울SK","부산KCC",167.5,1.74,1.74,"87:81",168,"O"],["12.10","가스공사","원주DB",166.5,1.77,1.71,"86:81",167,"O"],["12.09","서울삼성","부산KCC",175.5,1.78,1.7,"78:86",164,"U"],["12.08","안양정관","현대모비스",162.5,1.73,1.75,"86:70",156,"U"],["12.07","창원LG","서울SK",161.5,1.74,1.74,"85:61",146,"U"],["12.06","수원KT","부산KCC",174.5,1.75,1.73,"101:102",203,"O"],["12.06","가스공사","서울삼성",162.5,1.75,1.73,"82:69",151,"U"],["12.06","원주DB","현대모비스",175.5,1.7,1.78,"79:74",153,"U"],["12.05","고양소노","안양정관",165.5,1.76,1.72,"68:91",159,"U"],["12.05","창원LG","가스공사",162.5,1.76,1.72,"58:73",131,"U"],["12.05","원주DB","서울SK",168.5,1.75,1.73,"65:82",147,"U"],["12.04","부산KCC","서울삼성",172.5,1.7,1.78,"93:94",187,"O"],["12.04","수원KT","현대모비스",170.5,1.74,1.74,"85:69",154,"U"],["12.03","고양소노","서울SK",167.5,1.73,1.75,"81:73",154,"U"],["12.03","창원LG","안양정관",165.5,1.76,1.72,"82:79",161,"U"],["11.19","안양정관","부산KCC",169.5,1.75,1.73,"86:82",168,"U"],["11.19","수원KT","서울SK",165.5,1.77,1.71,"85:75",160,"U"],["11.18","서울삼성","창원LG",167.5,1.76,1.72,"94:88",182,"O"],["11.17","원주DB","안양정관",170.5,1.83,1.66,"77:82",159,"U"],["11.16","서울SK","현대모비스",167.5,1.75,1.73,"92:76",168,"O"],["11.15","고양소노","원주DB",181.5,1.72,1.76,"89:83",172,"U"],["11.15","창원LG","수원KT",170.5,1.74,1.74,"83:81",164,"U"],["11.15","부산KCC","가스공사",169.5,1.76,1.72,"80:77",157,"U"],["11.14","부산KCC","서울SK",175.5,1.71,1.77,"75:70",145,"U"],["11.14","창원LG","현대모비스",173.5,1.71,1.77,"78:79",157,"U"],["11.14","서울삼성","안양정관",163.5,1.79,1.69,"80:87",167,"O"],["11.13","원주DB","수원KT",177.5,1.77,1.71,"94:83",177,"U"],["11.12","가스공사","고양소노",168.5,1.7,1.78,"87:88",175,"O"],["11.11","창원LG","서울SK",166.5,1.77,1.71,"101:72",173,"O"],["11.10","현대모비스","고양소노",177.5,1.67,1.82,"79:86",165,"U"],["11.09","서울삼성","수원KT",168.5,1.83,1.66,"85:78",163,"U"],["11.08","서울SK","원주DB",176.5,1.77,1.71,"81:65",146,"U"],["11.08","현대모비스","안양정관",165.5,1.77,1.71,"85:91",176,"O"],["11.08","창원LG","부산KCC",178.5,1.77,1.71,"74:84",158,"U"],["11.07","창원LG","고양소노",179.5,1.76,1.72,"86:85",171,"U"],["11.07","원주DB","서울삼성",177.5,1.77,1.71,"84:76",160,"U"],["11.07","수원KT","가스공사",168.5,1.74,1.74,"92:81",173,"O"],["11.06","안양정관","서울SK",163.5,1.73,1.75,"83:79",162,"U"],["11.05","현대모비스","서울삼성",171.5,1.74,1.74,"76:81",157,"U"],["11.04","서울SK","가스공사",166.5,1.72,1.76,"76:82",158,"U"],["11.03","부산KCC","고양소노",183.5,1.76,1.72,"105:102",207,"O"],["11.02","가스공사","안양정관",163.5,1.76,1.72,"71:77",148,"U"],["11.01","고양소노","수원KT",174.5,1.75,1.73,"96:103",199,"O"],["11.01","창원LG","원주DB",176.5,1.75,1.73,"98:104",202,"O"],["11.01","서울삼성","서울SK",167.5,1.76,1.72,"76:90",166,"U"],["10.31","부산KCC","원주DB",182.5,1.76,1.72,"90:74",164,"U"],["10.31","안양정관","수원KT",164.5,1.76,1.72,"90:92",182,"O"]],"WKBL":[["12.30","BNK썸","신한은행",135.5,1.74,1.82,"78:57",135,"U"],["12.28","하나은행","삼성생명",135.5,1.73,1.83,"79:63",142,"O"],["12.27","KB 스타즈","신한은행",136.5,1.79,1.77,"77:67",144,"O"],["12.26","KB 스타즈","하나은행",135.5,1.81,1.75,"54:61",115,"U"],["12.26","BNK썸","우리은행",128.5,1.82,1.74,"67:80",147,"O"],["12.25","삼성생명","신한은행",137.5,1.75,1.81,"70:66",136,"U"],["12.23","KB 스타즈","BNK썸",135.5,1.8,1.76,"73:62",135,"U"],["12.21","하나은행","신한은행",137.5,1.74,1.78,"47:72",119,"U"],["12.20","우리은행","삼성생명",130.5,1.78,1.74,"58:68",126,"U"],["12.19","우리은행","BNK썸",129.5,1.76,1.76,"81:63",144,"O"],["12.19","신한은행","KB 스타즈",135.5,1.76,1.76,"77:80",157,"O"],["12.18","삼성생명","하나은행",136.5,1.79,1.73,"81:86",167,"O"],["12.16","우리은행","신한은행",129.5,1.79,1.73,"59:73",132,"O"],["12.14","BNK썸","삼성생명",134.5,1.79,1.69,"72:61",133,"U"],["12.13","하나은행","KB 스타즈",134.5,1.71,1.77,"83:62",145,"O"],["12.12","하나은행","우리은행",128.5,1.79,1.69,"54:63",117,"U"],["12.12","신한은행","BNK썸",129.5,1.73,1.75,"64:71",135,"O"],["12.11","삼성생명","KB 스타즈",133.5,1.79,1.69,"66:78",144,"O"],["12.09","BNK썸","하나은행",134.5,1.75,1.73,"53:69",122,"U"],["12.07","KB 스타즈","우리은행",128.5,1.79,1.69,"77:62",139,"O"],["12.06","신한은행","삼성생명",133.5,1.75,1.73,"69:73",142,"O"],["12.05","신한은행","BNK썸",133.5,1.76,1.72,"74:56",130,"U"],["12.05","KB 스타즈","하나은행",136.5,1.76,1.72,"63:59",122,"U"],["12.04","삼성생명","우리은행",128.5,1.74,1.74,"58:77",135,"O"],["12.02","하나은행","BNK썸",136.5,1.73,1.75,"67:73",140,"O"],["11.30","우리은행","신한은행",127.5,1.79,1.69,"78:51",129,"O"],["11.29","BNK썸","삼성생명",130.5,1.75,1.73,"84:72",156,"O"],["11.28","BNK썸","KB 스타즈",130.5,1.79,1.69,"61:77",138,"O"],["11.28","우리은행","하나은행",128.5,1.74,1.74,"65:73",138,"O"],["11.27","삼성생명","신한은행",132.5,1.77,1.71,"74:64",138,"O"],["11.25","우리은행","KB 스타즈",127.5,1.75,1.73,"51:62",113,"U"],["11.23","신한은행","하나은행",138.5,1.74,1.74,"63:59",122,"U"],["11.22","KB 스타즈","삼성생명",133.5,1.79,1.69,"70:44",114,"U"],["11.21","KB 스타즈","신한은행",130.5,1.79,1.69,"69:84",153,"O"],["11.21","BNK썸","우리은행",124.5,1.79,1.69,"72:48",120,"U"],["11.20","하나은행","삼성생명",137.5,1.73,1.75,"57:75",132,"U"],["11.18","신한은행","KB 스타즈",135.5,1.74,1.74,"62:61",123,"U"],["11.16","하나은행","우리은행",129.5,1.76,1.72,"68:67",135,"O"],["11.15","삼성생명","BNK썸",131.5,1.76,1.72,"69:63",132,"O"],["11.14","삼성생명","KB 스타즈",131.5,1.72,1.76,"79:72",151,"O"],["11.14","하나은행","신한은행",130.5,1.77,1.71,"73:87",160,"O"],["11.13","우리은행","BNK썸",127.5,1.77,1.71,"53:52",105,"U"],["11.11","신한은행","삼성생명",131.5,1.76,1.72,"51:54",105,"U"],["11.09","KB 스타즈","우리은행",130.5,1.77,1.71,"51:57",108,"U"],["11.08","BNK썸","하나은행",135.5,1.73,1.75,"73:65",138,"O"],["11.07","BNK썸","신한은행",135.5,1.71,1.77,"59:68",127,"U"],["11.07","우리은행","삼성생명",129.5,1.78,1.7,"65:54",119,"U"],["11.06","하나은행","KB 스타즈",137.5,1.76,1.72,"69:74",143,"O"],["11.04","신한은행","우리은행",130.5,1.76,1.72,"65:58",123,"U"],["11.02","삼성생명","하나은행",132.5,1.75,1.73,"84:66",150,"O"],["11.01","KB 스타즈","BNK썸",137.5,1.75,1.73,"53:82",135,"U"]],"NBA":[["12.30","애틀랜타","시카고",233.5,1.8,1.76,"",null,""],["12.30","샬럿","올랜도",205.5,1.8,1.76,"",null,""],["12.30","인디애나","LA",223.5,1.72,1.84,"",null,""],["12.30","댈러스","마이애미",232.5,1.75,1.81,"",null,""],["12.30","멤피스","샌안토니오",219.5,1.74,1.82,"",null,""],["12.30","오클라호마시티","밀워키",226.5,1.8,1.76,"",null,""],["12.30","포틀랜드","브루클린",223.5,1.78,1.78,"",null,""],["12.30","새크라멘토","필라델피아",228.5,1.81,1.75,"",null,""],["12.30","LA","휴스턴",226.5,1.73,1.83,"",null,""],["12.29","토론토","뉴올리언스",224.5,1.75,1.81,"108:95",203,"U"],["12.29","보스턴","클리블랜드",224.5,1.75,1.81,"134:120",254,"O"],["12.29","피닉스","골든스테이트",218.5,1.83,1.73,"110:107",217,"U"],["12.29","덴버 너게츠","미네소타 팀버",230.5,1.8,1.76,"101:113",214,"U"],["12.28","휴스턴","오클라호마시티",218.5,1.8,1.76,"102:119",221,"O"],["12.28","클리블랜드","워싱턴",228.5,1.8,1.76,"123:104",227,"U"],["12.28","마이애미","샬럿",219.5,1.83,1.73,"123:129",252,"O"],["12.28","뉴욕","브루클린",214.5,1.78,1.78,"115:106",221,"O"],["12.28","올랜도","밀워키",221.5,1.78,1.78,"113:92",205,"U"],["12.28","새크라멘토","유타",233.5,1.78,1.78,"117:122",239,"O"],["12.28","디트로이트","포틀랜드",218.5,1.78,1.78,"104:97",201,"U"],["12.28","샌안토니오","애틀랜타",218.5,1.79,1.77,"132:96",228,"O"],["12.28","덴버 너게츠","인디애나",232.5,1.79,1.77,"125:102",227,"U"],["12.28","골든스테이트","미네소타 팀버",230.5,1.8,1.76,"105:104",209,"U"],["12.28","LA","필라델피아",220.5,1.77,1.79,"117:119",236,"O"],["12.28","LA","멤피스",222.5,1.77,1.79,"110:98",208,"U"],["12.27","워싱턴","포틀랜드",223.5,1.77,1.79,"123:113",236,"O"],["12.27","애틀랜타","샬럿",215.5,1.8,1.76,"107:111",218,"O"],["12.27","유타","인디애나",232.5,1.81,1.75,"114:118",232,"U"],["12.27","브루클린","뉴올리언스",226.5,1.8,1.76,"113:110",223,"U"],["12.27","올랜도","토론토",216.5,1.77,1.79,"94:84",178,"U"],["12.27","시카고","디트로이트",227.5,1.79,1.77,"106:115",221,"U"],["12.27","댈러스","피닉스",222.5,1.76,1.8,"117:109",226,"O"],["12.27","LA","멤피스",222.5,1.8,1.76,"100:122",222,"U"],["12.26","뉴욕","샌안토니오",213.5,1.83,1.73,"91:93",184,"U"],["12.26","보스턴","마이애미",227.5,1.81,1.75,"131:85",216,"U"],["12.26","LA","필라델피아",221.5,1.75,1.81,"104:126",230,"O"],["12.26","미네소타 팀버","오클라호마시티",224.5,1.78,1.78,"107:114",221,"U"],["12.26","골든스테이트","덴버 너게츠",236.5,1.84,1.72,"108:116",224,"U"],["12.24","애틀랜타","디트로이트",219.5,1.78,1.78,"129:102",231,"O"],["12.24","올랜도","샬럿",209.5,1.78,1.78,"114:129",243,"O"],["12.24","워싱턴","클리블랜드",227.5,1.81,1.75,"112:125",237,"O"],["12.24","보스턴","포틀랜드",217.5,1.78,1.78,"107:104",211,"U"],["12.24","브루클린","샌안토니오",217.5,1.79,1.77,"90:94",184,"U"],["12.24","마이애미","시카고",237.5,1.8,1.76,"110:143",253,"O"],["12.24","뉴욕","유타",226.5,1.8,1.76,"114:127",241,"O"],["12.24","필라델피아","휴스턴",224.5,1.81,1.75,"97:124",221,"U"],["12.24","멤피스","토론토",217.5,1.79,1.77,"141:104",245,"O"],["12.24","밀워키","미네소타 팀버",228.5,1.8,1.76,"96:104",200,"U"],["12.24","뉴올리언스","오클라호마시티",226.5,1.79,1.77,"98:108",206,"U"],["12.24","피닉스","인디애나",225.5,1.79,1.77,"82:111",193,"U"],["12.24","LA","덴버 너게츠",233.5,1.81,1.75,"110:132",242,"O"],["12.24","새크라멘토","댈러스",226.5,1.79,1.77,"111:117",228,"O"],["12.24","LA","골든스테이트",228.5,1.75,1.81,"114:109",223,"U"],["12.23","워싱턴","토론토",221.5,1.78,1.78,"109:102",211,"U"],["12.23","오클라호마시티","디트로이트",219.5,1.78,1.78,"117:127",244,"O"],["12.23","골든스테이트","댈러스",222.5,1.86,1.71,"118:128",246,"O"],["12.22","샬럿","필라델피아",214.5,1.78,1.74,"107:96",203,"U"],["12.22","클리블랜드","뉴욕",220.5,1.75,1.77,"107:100",207,"U"],["12.22","올랜도","새크라멘토",217.5,1.76,1.76,"136:103",239,"O"],["12.22","브루클린","포틀랜드",221.5,1.79,1.73,"112:95",207,"U"],["12.22","마이애미","시카고",234.5,1.78,1.74,"128:122",250,"O"],["12.22","미네소타 팀버","피닉스",223.5,1.7,1.82,"113:119",232,"O"],["12.22","뉴올리언스","멤피스",228.5,1.73,1.79,"90:102",192,"U"],["12.22","샌안토니오","밀워키",224.5,1.79,1.73,"118:103",221,"U"],["12.22","LA","인디애나",230.5,1.81,1.71,"109:108",217,"U"],["12.22","LA","덴버 너게츠",231.5,1.73,1.79,"88:126",214,"U"],["12.21","브루클린","워싱턴",224.5,1.73,1.79,"105:102",207,"U"],["12.21","토론토","휴스턴",222.5,1.76,1.76,"108:106",214,"U"],["12.21","멤피스","피닉스",221.5,1.81,1.71,"96:105",201,"U"],["12.21","클리블랜드","유타",238.5,1.76,1.76,"119:115",234,"U"],["12.21","마이애미","새크라멘토",233.5,1.73,1.79,"119:107",226,"U"],["12.21","애틀랜타","오클라호마시티",229.5,1.74,1.78,"110:120",230,"O"],["12.21","뉴올리언스","샌안토니오",226.5,1.74,1.78,"96:109",205,"U"],["12.21","보스턴","디트로이트",215.5,1.84,1.69,"118:115",233,"O"],["12.21","밀워키","골든스테이트",232.5,1.73,1.79,"101:116",217,"U"],["12.21","LA","인디애나",225.5,1.78,1.74,"124:132",256,"O"],["12.20","샬럿","포틀랜드",212.5,1.75,1.77,"108:119",227,"O"],["12.20","애틀랜타","올랜도",218.5,1.76,1.76,"99:91",190,"U"],["12.20","댈러스","시카고",228.5,1.78,1.74,"128:107",235,"O"],["12.20","덴버 너게츠","LA",232.5,1.78,1.74,"106:114",220,"U"]],"KBO":[["11.08","삼성 라이온즈","KT 위즈",8.5,1.91,1.6,"12:1",13,"O"],["11.07","삼성 라이온즈","KT 위즈",9.5,1.76,1.72,"10:5",15,"O"],["11.06","삼성 라이온즈","KT 위즈",9.5,1.61,1.89,"5:1",6,"U"],["11.04","KT 위즈","삼성 라이온즈",8.5,1.77,1.71,"2:3",5,"U"],["11.03","KT 위즈","삼성 라이온즈",9.5,1.61,1.89,"8:7",15,"O"],["11.01","삼성 라이온즈","KIA",8.5,1.65,1.84,"6:1",7,"U"],["10.30","KIA","삼성 라이온즈",7.5,1.92,1.59,"4:2",6,"U"],["10.29","KIA","삼성 라이온즈",9.5,1.75,1.73,"4:6",10,"O"],["10.27","삼성 라이온즈","KIA",8.5,1.72,1.76,"8:3",11,"O"],["10.26","삼성 라이온즈","KIA",8.5,1.73,1.75,"1:5",6,"U"],["10.25","삼성 라이온즈","KIA",9.5,1.72,1.76,"",null,""],["10.20","LG","KIA",8.5,1.89,1.65,"1:13",14,"O"],["10.18","KIA","LG",8.5,1.75,1.77,"6:3",9,"O"],["10.17","KIA","LG",8.5,1.76,1.76,"5:1",6,"U"],["10.14","LG","두산 베어스",7.5,1.65,1.89,"4:1",5,"U"],["10.12","두산 베어스","롯데",7.5,1.9,1.64,"4:7",11,"O"],["10.12","삼성 라이온즈","KT 위즈",10.5,1.8,1.72,"2:4",6,"U"],["10.12","KIA","LG",9.5,1.72,1.8,"4:2",6,"U"],["10.11","삼성 라이온즈","KT 위즈",8.5,1.64,1.9,"3:12",15,"O"],["10.11","KIA","롯데",8.5,1.99,1.58,"1:4",5,"U"],["10.10","롯데","LG",9.5,1.9,1.64,"3:4",7,"U"],["10.10","KIA","SSG 랜더스",9.5,1.89,1.65,"8:5",13,"O"],["10.10","한화 이글스","NC 다이노스",10.5,1.76,1.76,"8:9",17,"O"],["10.09","롯데","LG",9.5,1.96,1.6,"9:1",10,"O"],["10.09","SSG 랜더스","삼성 라이온즈",10.5,1.85,1.68,"3:1",4,"U"],["10.09","NC 다이노스","KIA",9.5,1.6,1.96,"2:7",9,"U"],["10.07","LG","두산 베어스",8.5,1.65,1.89,"7:5",12,"O"],["10.07","롯데","KIA",10.5,1.85,1.68,"4:12",16,"O"],["10.07","SSG 랜더스","NC 다이노스",9.5,1.8,1.72,"6:3",9,"U"],["10.07","KT 위즈","삼성 라이온즈",9.5,1.81,1.71,"9:3",12,"O"],["10.07","키움 히어로즈","한화 이글스",8.5,2.02,1.56,"5:3",8,"U"],["10.06","LG","NC 다이노스",9.5,1.89,1.65,"6:1",7,"U"],["10.06","롯데","두산 베어스",9.5,1.67,1.86,"1:3",4,"U"],["10.06","KIA","삼성 라이온즈",10.5,1.79,1.73,"4:5",9,"U"],["10.06","한화 이글스","SSG 랜더스",9.5,1.94,1.61,"9:2",11,"O"],["10.06","키움 히어로즈","KT 위즈",7.5,1.99,1.58,"1:10",11,"O"],["10.05","LG","KIA",8.5,1.64,1.9,"4:6",10,"O"],["10.05","삼성 라이온즈","두산 베어스",9.5,1.7,1.82,"5:7",12,"O"],["10.05","KT 위즈","롯데",8.5,1.97,1.59,"9:0",9,"O"],["10.05","NC 다이노스","SSG 랜더스",8.5,1.91,1.63,"0:9",9,"O"],["10.05","한화 이글스","키움 히어로즈",10.5,2.0,1.57,"13:6",19,"O"],["10.04","LG","KIA",9.5,1.89,1.65,"5:6",11,"O"],["10.04","삼성 라이온즈","두산 베어스",9.5,1.81,1.71,"0:12",12,"O"],["10.04","NC 다이노스","SSG 랜더스",9.5,1.74,1.78,"2:6",8,"U"],["10.04","한화 이글스","키움 히어로즈",9.5,1.82,1.7,"3:9",12,"O"],["10.04","KT 위즈","롯데",9.5,1.74,1.78,"",null,""],["10.03","LG","KIA",8.5,1.79,1.73,"4:5",9,"O"],["10.03","삼성 라이온즈","두산 베어스",11.5,1.82,1.7,"6:4",10,"U"],["10.03","KT 위즈","롯데",9.5,1.71,1.81,"5:0",5,"U"],["10.03","NC 다이노스","SSG 랜더스",9.5,1.7,1.82,"13:1",14,"O"],["10.03","한화 이글스","키움 히어로즈",10.5,1.63,1.91,"2:7",9,"U"],["10.01","두산 베어스","NC 다이노스",8.5,1.64,1.9,"9:7",16,"O"],["10.01","삼성 라이온즈","한화 이글스",11.5,1.79,1.73,"3:2",5,"U"],["10.01","SSG 랜더스","LG",10.5,1.75,1.77,"6:5",11,"O"],["10.01","KIA","KT 위즈",8.5,1.99,1.58,"5:7",12,"O"],["09.30","두산 베어스","NC 다이노스",7.5,1.61,1.94,"6:5",11,"O"],["09.30","삼성 라이온즈","한화 이글스",9.5,1.82,1.7,"6:2",8,"U"],["09.30","롯데","키움 히어로즈",9.5,1.86,1.67,"8:6",14,"O"],["09.30","SSG 랜더스","LG",10.5,1.99,1.58,"4:3",7,"U"],["09.30","KIA","KT 위즈",9.5,1.74,1.78,"2:3",5,"U"],["09.29","두산 베어스","NC 다이노스",8.5,1.74,1.78,"5:2",7,"U"],["09.29","삼성 라이온즈","한화 이글스",10.5,1.85,1.68,"10:5",15,"O"],["09.29","롯데","키움 히어로즈",9.5,1.9,1.64,"4:2",6,"U"],["09.29","SSG 랜더스","LG",8.5,1.9,1.64,"7:1",8,"U"],["09.29","KIA","KT 위즈",8.5,1.86,1.67,"5:8",13,"O"],["09.27","두산 베어스","KT 위즈",8.5,1.9,1.64,"6:12",18,"O"],["09.27","롯데","한화 이글스",10.5,1.85,1.68,"2:6",8,"U"],["09.27","KIA","LG",9.5,1.8,1.72,"",null,""],["09.27","NC 다이노스","키움 히어로즈",10.5,1.67,1.86,"4:8",12,"O"],["09.26","KIA","LG",8.5,1.86,1.67,"5:1",6,"U"],["09.26","KT 위즈","키움 히어로즈",9.5,1.67,1.86,"1:10",11,"O"],["09.26","NC 다이노스","한화 이글스",10.5,1.78,1.74,"3:2",5,"U"],["09.25","두산 베어스","롯데",8.5,1.7,1.82,"",null,""],["09.25","SSG 랜더스","삼성 라이온즈",11.5,1.65,1.89,"",null,""],["09.25","NC 다이노스","한화 이글스",9.5,1.62,1.93,"8:7",15,"O"],["09.24","LG","롯데",8.5,1.72,1.8,"4:6",10,"O"],["09.24","SSG 랜더스","삼성 라이온즈",9.5,1.77,1.75,"4:5",9,"U"],["09.24","KT 위즈","NC 다이노스",9.5,1.85,1.68,"3:2",5,"U"],["09.23","두산 베어스","KIA",7.5,1.62,1.93,"3:2",5,"U"],["09.23","KT 위즈","NC 다이노스",9.5,1.62,1.93,"3:10",13,"O"]],"MLB":[["10.29","탬파베이","밀워키",6.5,1.74,1.74,"1:4",5,"U"],["10.28","탬파베이","밀워키",7.5,1.71,1.77,"4:3",7,"U"],["10.27","탬파베이","밀워키",7.5,1.63,1.87,"1:10",11,"O"],["10.25","밀워키","탬파베이",6.5,1.88,1.62,"5:4",9,"O"],["10.24","밀워키","탬파베이",6.5,1.69,1.79,"3:2",5,"U"],["10.20","탬파베이","클리블랜드",6.5,1.8,1.72,"7:3",10,"O"],["10.19","클리블랜드","탬파베이",6.5,1.74,1.78,"1:3",4,"U"],["10.18","클리블랜드","탬파베이",6.5,1.78,1.74,"3:7",10,"O"],["10.17","클리블랜드","탬파베이",6.5,1.84,1.69,"",null,""],["10.16","클리블랜드","탬파베이",6.5,1.84,1.69,"3:2",5,"U"],["10.16","LA","밀워키",7.5,1.8,1.72,"4:6",10,"O"],["10.15","LA","밀워키",7.5,1.73,1.79,"2:6",8,"O"],["10.14","탬파베이","클리블랜드",6.5,1.97,1.59,"3:1",4,"U"],["10.13","밀워키","LA",6.5,1.78,1.74,"7:4",11,"O"],["10.13","탬파베이","클리블랜드",6.5,1.81,1.71,"3:7",10,"O"],["10.12","밀워키","LA",6.5,1.7,1.82,"2:1",3,"U"],["10.11","클리블랜드","시카고",7.5,1.72,1.8,"2:0",2,"U"],["10.09","시카고","클리블랜드",7.5,1.64,1.9,"5:9",14,"O"],["10.08","시카고","클리블랜드",7.5,1.9,1.64,"3:9",12,"O"],["10.08","애틀랜타","LA",7.5,1.67,1.86,"1:4",5,"U"],["10.08","뉴욕","탬파베이",7.5,1.67,1.86,"3:4",7,"U"],["10.08","샌디에이고","밀워키",7.5,1.78,1.74,"1:3",4,"U"],["10.07","애틀랜타","LA",6.5,1.66,1.87,"1:3",4,"U"],["10.07","샌디에이고","밀워키",7.5,1.76,1.76,"4:3",7,"U"],["10.06","클리블랜드","시카고",6.5,1.96,1.6,"3:4",7,"O"],["10.06","탬파베이","뉴욕",6.5,1.77,1.75,"5:2",7,"O"],["10.05","밀워키","샌디에이고",7.5,1.65,1.89,"4:3",7,"U"],["10.05","LA","애틀랜타",7.5,1.77,1.75,"2:3",5,"U"],["10.04","클리블랜드","시카고",6.5,1.82,1.7,"0:3",3,"U"],["10.04","LA","애틀랜타",8.5,1.66,1.87,"5:3",8,"U"],["10.04","탬파베이","뉴욕",6.5,1.91,1.63,"1:0",1,"U"],["10.04","밀워키","샌디에이고",6.5,1.86,1.67,"3:2",5,"U"],["10.02","애틀랜타","필라델피아",7.5,1.77,1.75,"6:2",8,"O"],["10.01","애틀랜타","필라델피아",7.5,1.6,1.96,"3:4",7,"U"],["10.01","휴스턴","시카고",7.5,1.75,1.77,"3:7",10,"O"],["10.01","뉴욕","보스턴",6.5,1.87,1.66,"9:2",11,"O"],["10.01","샌디에이고","시카고",7.5,1.71,1.81,"4:1",5,"U"],["09.30","애틀랜타","필라델피아",6.5,1.85,1.68,"5:3",8,"O"],["09.30","휴스턴","시카고",8.5,1.69,1.84,"3:6",9,"O"],["09.30","뉴욕","보스턴",6.5,1.71,1.81,"9:0",9,"O"],["09.30","샌디에이고","시카고",7.5,1.67,1.86,"8:0",8,"O"],["09.28","워싱턴","뉴욕",8.5,1.66,1.87,"6:4",10,"O"],["09.28","뉴욕","볼티모어",7.5,1.75,1.77,"",null,""],["09.28","샌프란시스코","LA",8.5,1.65,1.89,"1:5",6,"U"],["09.28","필라델피아","탬파베이",7.5,1.57,2.0,"7:3",10,"O"],["09.28","보스턴","시카고",7.5,1.75,1.77,"2:6",8,"O"],["09.28","애슬레틱스","휴스턴",9.5,1.74,1.78,"0:9",9,"U"],["09.28","토론토","신시내티",8.5,1.79,1.73,"5:1",6,"U"],["09.28","시애틀","LA",7.5,1.64,1.9,"7:3",10,"O"],["09.28","샌디에이고","애리조나",7.5,1.86,1.67,"9:4",13,"O"],["09.28","미네소타","텍사스",8.5,1.71,1.81,"6:4",10,"O"],["09.28","밀워키","세인트루이스",6.5,1.87,1.66,"6:4",10,"O"],["09.28","마이애미","애틀랜타",8.5,1.81,1.71,"5:3",8,"U"],["09.28","캔자스시티 로","클리블랜드",8.5,1.74,1.78,"3:2",5,"U"],["09.28","디트로이트","피츠버그",7.5,1.87,1.66,"2:4",6,"U"],["09.28","시카고","콜로라도",8.5,1.67,1.86,"4:2",6,"U"],["09.27","워싱턴","뉴욕",8.5,1.65,1.89,"1:7",8,"U"],["09.27","디트로이트","피츠버그",8.5,1.8,1.72,"4:3",7,"U"],["09.27","토론토","신시내티",7.5,1.81,1.71,"1:5",6,"U"],["09.27","샌프란시스코","LA",7.5,1.67,1.86,"3:4",7,"U"],["09.27","미네소타","텍사스",7.5,1.77,1.75,"2:6",8,"O"],["09.27","마이애미","애틀랜타",8.5,1.81,1.71,"3:8",11,"O"],["09.27","밀워키","세인트루이스",7.5,1.81,1.71,"3:2",5,"U"],["09.27","캔자스시티 로","클리블랜드",8.5,1.68,1.85,"5:11",16,"O"],["09.27","시카고","콜로라도",7.5,1.79,1.73,"6:9",15,"O"],["09.27","필라델피아","탬파베이",7.5,1.6,1.96,"1:12",13,"O"],["09.27","샌디에이고","애리조나",7.5,1.81,1.71,"10:7",17,"O"],["09.27","시애틀","LA",7.5,1.72,1.8,"8:4",12,"O"],["09.27","애슬레틱스","휴스턴",9.5,1.66,1.87,"2:13",15,"O"],["09.26","보스턴","시카고",6.5,1.79,1.73,"4:3",7,"O"],["09.26","뉴욕","볼티모어",6.5,1.8,1.72,"2:10",12,"O"],["09.26","필라델피아","탬파베이",6.5,1.78,1.74,"0:2",2,"U"],["09.26","디트로이트","피츠버그",7.5,1.78,1.74,"8:7",15,"O"],["09.26","워싱턴","뉴욕",7.5,1.87,1.66,"7:6",13,"O"],["09.26","토론토","신시내티",7.5,1.79,1.73,"6:5",11,"O"],["09.26","마이애미","애틀랜타",7.5,1.89,1.65,"3:0",3,"U"],["09.26","밀워키","세인트루이스",7.5,1.87,1.66,"8:4",12,"O"],["09.26","캔자스시티 로","클리블랜드",7.5,1.63,1.91,"9:12",21,"O"],["09.26","시카고","콜로라도",8.5,1.67,1.86,"6:1",7,"U"],["09.26","미네소타","텍사스",7.5,1.75,1.77,"10:2",12,"O"]]};
+  const NB_LGS = ['KOVO여', 'KOVO남', 'KBL', 'WKBL', 'NBA', 'KBO', 'MLB'];
+  const NB_LABELS = {'KOVO여':'KOVO여','KOVO남':'KOVO남','KBL':'KBL','WKBL':'WKBL','NBA':'NBA(느바)','KBO':'KBO(야구)','MLB':'MLB(미야)'};
+  let nbLg = 'KOVO여', nbTeam = 'IBK기업', nbOpp = '정관장', nbSameVenue = false;
+  try {
+    const sl = sessionStorage.getItem('nb_sel_lg');
+    const st = sessionStorage.getItem('nb_sel_team');
+    const so = sessionStorage.getItem('nb_sel_opp');
+    const sv = sessionStorage.getItem('nb_same_venue');
+    if (sl && NB_DATA[sl]) nbLg = sl;
+    if (st) nbTeam = st;
+    if (so) nbOpp = so;
+    if (sv === '1') nbSameVenue = true;
+  } catch {}
+
+  function buildNbRowsHtml(rows, focusTeam) {
+    let uCnt = 0, oCnt = 0, nCnt = 0, lineSum = 0, wCnt = 0, lCnt = 0;
+    const htmlRows = rows.map(r => {
+      const [dt, h, a, line, uOdd, oOdd, sc, tot, ou] = r;
+      lineSum += line;
+      if (ou === 'O') oCnt++;
+      else if (ou === 'U' || ou === 'U3') uCnt++;
+      else if (ou === 'CHK') nCnt++;
+      else if (sc) nCnt++;
+
+      let wlBadge = '';
+      if (sc && focusTeam && focusTeam !== 'ALL') {
+        const ps = sc.split(':');
+        if (ps.length === 2) {
+          const hs = Number(ps[0]), as = Number(ps[1]);
+          const won = (h === focusTeam) ? (hs > as) : (as > hs);
+          if (won) { wCnt++; wlBadge = '<span class="nb-wl w">승</span>'; }
+          else if (hs !== as) { lCnt++; wlBadge = '<span class="nb-wl l">패</span>'; }
+        }
+      }
+
+      const scHtml = sc
+        ? (tot !== null ? `${sc}<br><span style="font-size:10px;color:var(--quiet);">(${tot})</span>` : (ou === 'U3' ? `${sc}<br><span style="font-size:10px;color:var(--quiet);">셧아웃</span>` : `${sc}<br><span style="font-size:10px;color:var(--quiet);">미확인</span>`))
+        : '<span style="color:var(--quiet);">예정</span>';
+      let pillCls = 'n', pillTxt = sc ? '미확인' : '예정';
+      if (ou === 'O') { pillCls = 'o'; pillTxt = '오버 O'; }
+      else if (ou === 'U' || ou === 'U3') { pillCls = 'u'; pillTxt = '언더 U'; }
+      else if (ou === 'P') { pillCls = 'p'; pillTxt = '적특'; }
+      else if (ou === 'CHK') { pillCls = 'c'; pillTxt = '확인필요'; }
+
+      return `<tr>
+        <td class="nb-num">${wlBadge}${dt}</td>
+        <td style="${h === focusTeam ? 'font-weight:800;' : ''}">${h}</td>
+        <td style="${a === focusTeam ? 'font-weight:800;' : ''}">${a}</td>
+        <td class="nb-num">${ou === 'CHK' ? `<span style="color:#b45309;font-weight:800;">${line.toFixed(1)}?</span>` : line.toFixed(1)}</td>
+        <td class="nb-num">${uOdd.toFixed(2)}</td>
+        <td class="nb-num ${oOdd <= 1.68 ? 'nb-hot-o' : ''}">${oOdd.toFixed(2)}</td>
+        <td class="nb-num">${scHtml}</td>
+        <td><span class="nb-pill ${pillCls}">${pillTxt}</span></td>
+      </tr>`;
+    }).join('');
+    return { htmlRows, uCnt, oCnt, nCnt, wCnt, lCnt, avg: rows.length ? (lineSum / rows.length).toFixed(1) : '-' };
+  }
+
+  function renderNbControls() {
+    const strip = document.getElementById('nb-lg-strip');
+    if (!strip) return;
+    strip.innerHTML = '';
+    NB_LGS.forEach(k => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lg-chip' + (nbLg === k ? ' active' : '');
+      btn.textContent = NB_LABELS[k] || k;
+      btn.addEventListener('click', () => {
+        nbLg = k;
+        const nextRows = NB_DATA[k] || [];
+        if (k === 'KOVO여') { nbTeam = 'IBK기업'; nbOpp = '정관장'; }
+        else if (nextRows.length) { nbTeam = nextRows[0][1]; nbOpp = nextRows[0][2]; }
+        else { nbTeam = 'ALL'; nbOpp = 'ALL'; }
+        try {
+          sessionStorage.setItem('nb_sel_lg', nbLg);
+          sessionStorage.setItem('nb_sel_team', nbTeam);
+          sessionStorage.setItem('nb_sel_opp', nbOpp);
+        } catch {}
+        renderNbControls();
+        renderNbTable();
+      });
+      strip.appendChild(btn);
+    });
+
+    const rows = NB_DATA[nbLg] || [];
+    const teamSet = new Set();
+    rows.forEach(r => { teamSet.add(r[1]); teamSet.add(r[2]); });
+    const teams = Array.from(teamSet).sort((a, b) => a.localeCompare(b, 'ko'));
+    if (nbTeam !== 'ALL' && !teamSet.has(nbTeam)) {
+      nbTeam = (nbLg === 'KOVO여' && teamSet.has('IBK기업')) ? 'IBK기업' : (teams[0] || 'ALL');
+    }
+    const sel = document.getElementById('nb-team-sel');
+    if (sel) {
+      sel.innerHTML = `<option value="ALL">전체 팀</option>`;
+      teams.forEach(t => {
+        const op = document.createElement('option');
+        op.value = t;
+        op.textContent = `${t}`;
+        sel.appendChild(op);
+      });
+      sel.value = nbTeam;
+    }
+
+    const oppSel = document.getElementById('nb-opp-sel');
+    if (oppSel) {
+      if (nbTeam === 'ALL') {
+        nbOpp = 'ALL';
+        oppSel.disabled = true;
+        oppSel.innerHTML = '<option value="ALL">전체</option>';
+      } else {
+        oppSel.disabled = false;
+        const opps = teams.filter(t => t !== nbTeam);
+        if (nbOpp !== 'ALL' && !opps.includes(nbOpp)) {
+          nbOpp = (nbLg === 'KOVO여' && opps.includes('정관장')) ? '정관장' : 'ALL';
+        }
+        oppSel.innerHTML = '<option value="ALL">전체 (상대팀 선택)</option>';
+        opps.forEach(t => {
+          const cnt = rows.filter(r => (r[1] === nbTeam && r[2] === t) || (r[1] === t && r[2] === nbTeam)).length;
+          const op = document.createElement('option');
+          op.value = t;
+          op.textContent = cnt > 0 ? `${t} (맞대결 ${cnt})` : `${t} (0)`;
+          oppSel.appendChild(op);
+        });
+        oppSel.value = nbOpp;
+      }
+    }
+    const svEl = document.getElementById('nb-same-venue');
+    if (svEl) {
+      svEl.checked = nbSameVenue;
+      svEl.disabled = (nbTeam === 'ALL' || nbOpp === 'ALL');
+    }
+  }
+
+  const nbSelEl = document.getElementById('nb-team-sel');
+  if (nbSelEl) {
+    nbSelEl.addEventListener('change', (e) => {
+      nbTeam = e.target.value;
+      if (nbOpp === nbTeam) nbOpp = 'ALL';
+      try { sessionStorage.setItem('nb_sel_team', nbTeam); sessionStorage.setItem('nb_sel_opp', nbOpp); } catch {}
+      renderNbControls();
+      renderNbTable();
+    });
+  }
+  const nbOppEl = document.getElementById('nb-opp-sel');
+  if (nbOppEl) {
+    nbOppEl.addEventListener('change', (e) => {
+      nbOpp = e.target.value;
+      try { sessionStorage.setItem('nb_sel_opp', nbOpp); } catch {}
+      const svEl = document.getElementById('nb-same-venue');
+      if (svEl) svEl.disabled = (nbTeam === 'ALL' || nbOpp === 'ALL');
+      renderNbTable();
+    });
+  }
+  const nbSvEl = document.getElementById('nb-same-venue');
+  if (nbSvEl) {
+    nbSvEl.addEventListener('change', (e) => {
+      nbSameVenue = !!e.target.checked;
+      try { sessionStorage.setItem('nb_same_venue', nbSameVenue ? '1' : '0'); } catch {}
+      renderNbTable();
+    });
+  }
+
+  function renderNbTable() {
+    const all = NB_DATA[nbLg] || [];
+    const isH2h = (nbTeam !== 'ALL' && nbOpp !== 'ALL');
+    let rows = all;
+    if (isH2h) {
+      rows = all.filter(r => nbSameVenue
+        ? (r[1] === nbTeam && r[2] === nbOpp)
+        : ((r[1] === nbTeam && r[2] === nbOpp) || (r[1] === nbOpp && r[2] === nbTeam))
+      );
+    } else if (nbTeam !== 'ALL') {
+      rows = all.filter(r => r[1] === nbTeam || r[2] === nbTeam);
+    }
+
+    const tbody = document.getElementById('nb-tbody');
+    const st = buildNbRowsHtml(rows, nbTeam);
+    if (tbody) {
+      tbody.innerHTML = rows.length
+        ? st.htmlRows
+        : `<tr><td colspan="8" style="padding:18px 8px;color:var(--quiet);">선택한 조건의 맞대결 기록이 없습니다. ('홈/원정 동일'을 해제해 보세요)</td></tr>`;
+    }
+
+    const h2hTitle = document.getElementById('nb-h2h-title');
+    if (h2hTitle) h2hTitle.textContent = isH2h ? `① ${nbTeam} vs ${nbOpp} 상대전적` : '① 팀별 경기결과 & 언오버 표';
+    const lb = document.getElementById('nb-sum-label');
+    if (lb) {
+      lb.textContent = isH2h
+        ? `${NB_LABELS[nbLg]} · ${nbTeam} vs ${nbOpp} 상대전적${nbSameVenue ? ' (홈/원정 동일)' : ''}`
+        : `${NB_LABELS[nbLg]} · ${nbTeam === 'ALL' ? '전체' : nbTeam} 언오버 요약`;
+    }
+    const big = document.getElementById('nb-sum-big');
+    if (big) {
+      big.textContent = (nbTeam !== 'ALL')
+        ? `${st.wCnt}승 ${st.lCnt}패 · 언더 ${st.uCnt} · 오버 ${st.oCnt}`
+        : `언더 ${st.uCnt}회 · 오버 ${st.oCnt}회`;
+    }
+    const sub = document.getElementById('nb-sum-sub');
+    if (sub) sub.textContent = `평균 기준점 ${st.avg}점 · 총 ${rows.length}경기${st.nCnt ? ` (확인필요 ${st.nCnt})` : ''}`;
+    const cntEl = document.getElementById('nb-tbl-cnt');
+    if (cntEl) cntEl.textContent = `${rows.length}경기`;
+
+    // ② Home team recent 5 games
+    const cA = document.getElementById('nb-r5a-card');
+    if (cA) {
+      if (nbTeam !== 'ALL') {
+        const r5a = all.filter(r => r[1] === nbTeam || r[2] === nbTeam).slice(0, 5);
+        const sa = buildNbRowsHtml(r5a, nbTeam);
+        cA.style.display = '';
+        document.getElementById('nb-r5a-title').textContent = `② ${nbTeam} 최근 5경기 언오버`;
+        document.getElementById('nb-r5a-sum').textContent = `${sa.wCnt}승 ${sa.lCnt}패 · U${sa.uCnt}/O${sa.oCnt}`;
+        document.getElementById('nb-r5a-tbody').innerHTML = sa.htmlRows;
+      } else {
+        cA.style.display = 'none';
+      }
+    }
+
+    // ③ Away team recent 5 games
+    const cB = document.getElementById('nb-r5b-card');
+    if (cB) {
+      if (nbOpp !== 'ALL') {
+        const r5b = all.filter(r => r[1] === nbOpp || r[2] === nbOpp).slice(0, 5);
+        const sb = buildNbRowsHtml(r5b, nbOpp);
+        cB.style.display = '';
+        document.getElementById('nb-r5b-title').textContent = `③ ${nbOpp} 최근 5경기 언오버`;
+        document.getElementById('nb-r5b-sum').textContent = `${sb.wCnt}승 ${sb.lCnt}패 · U${sb.uCnt}/O${sb.oCnt}`;
+        document.getElementById('nb-r5b-tbody').innerHTML = sb.htmlRows;
+      } else {
+        cB.style.display = 'none';
+      }
+    }
+  }
+  renderNbControls();
+  renderNbTable();
+
+  /* ---------------- 주식방 ---------------- */
+  const STOCK_RULES = [
+    ['r1', '추격매수 금지 (급등할 때 따라 타지 않기)'],
+    ['r2', '분할매수 3회 원칙 지키기'],
+    ['r3', '손절·익절 기준 미리 적어 두기'],
+    ['r4', '하루 한 번만 호가창 확인하기'],
+  ];
+  function renderRules() {
+    const box = document.getElementById('stock-rules');
+    box.innerHTML = '';
+    STOCK_RULES.forEach(([id, label]) => {
+      const key = `stock_rule_${id}`;
+      const row = document.createElement('label');
+      row.className = 'row';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox'; chk.className = 'chk';
+      chk.checked = localStorage.getItem(key) === '1';
+      chk.addEventListener('change', () => localStorage.setItem(key, chk.checked ? '1' : '0'));
+      const t = document.createElement('div');
+      t.className = 'row-main';
+      t.innerHTML = `<div class="row-title">${label}</div>`;
+      row.appendChild(chk); row.appendChild(t);
+      box.appendChild(row);
+    });
+  }
+  document.getElementById('btn-reset-rules').addEventListener('click', () => {
+    STOCK_RULES.forEach(([id]) => localStorage.removeItem(`stock_rule_${id}`));
+    renderRules();
+  });
+  renderRules();
+
+  function getStockKeys() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('stock_row_')) out.push(k);
+    }
+    return out.sort();
+  }
+  const fmt = n => Math.round(n).toLocaleString('ko-KR');
+  function renderStocks() {
+    const box = document.getElementById('stock-list');
+    const keys = getStockKeys();
+    document.getElementById('stock-count').textContent = `${keys.length}종목`;
+    let totalBuy = 0, totalNow = 0;
+    if (!keys.length) {
+      box.innerHTML = '<div class="empty">아직 등록한 종목이 없어요. 위에서 관심·보유 종목을 추가해 보세요!</div>';
+    } else {
+      box.innerHTML = '';
+      keys.forEach(k => {
+        let it;
+        try { it = JSON.parse(localStorage.getItem(k) || 'null'); } catch {}
+        if (!it) return;
+        const buyAmt = it.buy * it.qty;
+        const nowAmt = it.now * it.qty;
+        const pnl = nowAmt - buyAmt;
+        const rate = buyAmt ? (pnl / buyAmt * 100) : 0;
+        totalBuy += buyAmt; totalNow += nowAmt;
+        const cls = pnl > 0 ? 'up' : pnl < 0 ? 'down' : '';
+        const sign = pnl > 0 ? '+' : '';
+        const row = document.createElement('div');
+        row.className = 'stock-row';
+        row.innerHTML = `
+          <div class="stock-left">
+            <div class="stock-name">${it.name}</div>
+            <div class="stock-meta">${fmt(it.qty)}주 · 매수 ${fmt(it.buy)}원 → 현재 ${fmt(it.now)}원</div>
+          </div>
+          <div class="stock-right">
+            <div class="stock-val">${fmt(nowAmt)}원</div>
+            <div class="stock-pnl ${cls}">${sign}${fmt(pnl)}원 (${sign}${rate.toFixed(2)}%)</div>
+          </div>
+        `;
+        const del = document.createElement('button');
+        del.className = 'del-btn'; del.textContent = '×'; del.ariaLabel = '삭제';
+        del.addEventListener('click', () => {
+          localStorage.removeItem(k);
+          renderStocks();
+        });
+        row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+    const tp = totalNow - totalBuy;
+    const tr = totalBuy ? (tp / totalBuy * 100) : 0;
+    const s = tp > 0 ? '+' : '';
+    document.getElementById('stock-total-pnl').innerHTML = `${s}${fmt(tp)}<span class="unit">원</span>`;
+    document.getElementById('stock-total-sub').textContent = `총 매입 ${fmt(totalBuy)}원 · 총 평가 ${fmt(totalNow)}원 · 수익률 ${s}${tr.toFixed(2)}%`;
+  }
+  document.getElementById('btn-add-stock').addEventListener('click', () => {
+    const name = document.getElementById('st-name').value.trim();
+    const qty = parseFloat(document.getElementById('st-qty').value);
+    const buy = parseFloat(document.getElementById('st-buy').value);
+    const now = parseFloat(document.getElementById('st-now').value);
+    if (!name || !(qty > 0) || !(buy > 0) || !(now >= 0)) return;
+    localStorage.setItem(`stock_row_${Date.now()}`, JSON.stringify({ name, qty, buy, now }));
+    document.getElementById('st-name').value = '';
+    document.getElementById('st-qty').value = '';
+    document.getElementById('st-buy').value = '';
+    document.getElementById('st-now').value = '';
+    renderStocks();
+  });
+  renderStocks();
+
+  /* ---------------- 복사 버튼 (피클 프롬프트 링크 대체) ---------------- */
+  let toastTimer = null;
+  function showToast(msg) {
+    let t = document.getElementById('copy-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'copy-toast';
+      t.className = 'copy-toast';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch { return false; }
+  }
+  document.querySelectorAll('.js-copy-prompt').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.prompt || '';
+      const ok = await copyText(text);
+      showToast(ok ? '요청 문구를 복사했어요 · 피클 채팅에 붙여넣어 보내세요' : '피클 채팅에 "' + text + '" 라고 보내 주세요');
+    });
+  });
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
