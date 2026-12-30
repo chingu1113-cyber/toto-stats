@@ -927,7 +927,7 @@
         <table class="nb-tbl">
           <thead>
             <tr>
-              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>언더</th><th>오버</th><th>결과</th><th>언오</th>
+              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th>
             </tr>
           </thead>
           <tbody id="nb-tbody"></tbody>
@@ -945,7 +945,7 @@
         <table class="nb-tbl">
           <thead>
             <tr>
-              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>언더</th><th>오버</th><th>결과</th><th>언오</th>
+              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th>
             </tr>
           </thead>
           <tbody id="nb-r5a-tbody"></tbody>
@@ -962,7 +962,7 @@
         <table class="nb-tbl">
           <thead>
             <tr>
-              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>언더</th><th>오버</th><th>결과</th><th>언오</th>
+              <th>날짜</th><th>홈팀</th><th>원정팀</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th>
             </tr>
           </thead>
           <tbody id="nb-r5b-tbody"></tbody>
@@ -1764,9 +1764,9 @@
         <td class="nb-team" style="${h === focusTeam ? 'font-weight:800;' : ''}">${h}</td>
         <td class="nb-team" style="${a === focusTeam ? 'font-weight:800;' : ''}">${a}</td>
         <td class="nb-num">${line <= 0 ? '-' : (ou === 'CHK' ? `<span style="color:#b45309;font-weight:800;">${line.toFixed(1)}?</span>` : line.toFixed(1))}</td>
+        <td class="nb-num">${scHtml}</td>
         <td class="nb-num">${uOdd <= 0 ? '-' : ((ou === 'U' || ou === 'U3') ? `<span class="nb-hit-u">${uOdd.toFixed(2)}</span>` : uOdd.toFixed(2))}</td>
         <td class="nb-num">${oOdd <= 0 ? '-' : (ou === 'O' ? `<span class="nb-hit-o">${oOdd.toFixed(2)}</span>` : oOdd.toFixed(2))}</td>
-        <td class="nb-num">${scHtml}</td>
         <td><span class="nb-pill ${pillCls}">${pillTxt}</span></td>
       </tr>`;
     }).join('');
