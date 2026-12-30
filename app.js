@@ -37,7 +37,7 @@
       scope: 'all',
       leagueMode: 'all',
       leagueId: '',
-      sort: 'n',
+      sort: 'pattern',
       genPat: '321',
       hcpPat: '132',
       combo: '321·132',
@@ -1125,6 +1125,7 @@
     { key: 'other', label: '기타 리그' }
   ];
   var DQ_SORT_DEFS = [
+    { key: 'pattern', label: '패턴 순서 (123→132→321→312)' },
     { key: 'n', label: '경기 수(n) 많은 순' },
     { key: 'gDraw', label: '일반 무승부율 높은 순' },
     { key: 'gHome', label: '일반 홈승률 높은 순' },
@@ -1132,6 +1133,7 @@
     { key: 'code', label: '조합코드 순' }
   ];
   var DQ_TABLE_PATS = ['123', '132', '321', '312'];
+  var PATTERN_ORDER = ['123', '132', '321', '312'];
   var DM = null;
 
   function domesticModel() {
@@ -1211,7 +1213,23 @@
     return { map: map, total: total };
   }
 
+  function dqPatternRank(code) {
+    var i = PATTERN_ORDER.indexOf(code);
+    return i === -1 ? PATTERN_ORDER.length : i;
+  }
+
+  function dqPatternCmp(a, b) {
+    var ra = dqPatternRank(a), rb = dqPatternRank(b);
+    if (ra !== rb) return ra - rb;
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+
   function dqSortList(list, sort) {
+    if (sort === 'pattern') {
+      return list.sort(function (a, b) {
+        return dqPatternCmp(a.gp, b.gp) || dqPatternCmp(a.hp, b.hp) || (b.n - a.n);
+      });
+    }
     if (sort === 'code') {
       return list.sort(function (a, b) { return (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (b.n - a.n); });
     }
@@ -1370,7 +1388,7 @@
 
     var head = '<thead>' +
       '<tr class="dq-head-top">' +
-        '<th rowspan="2" class="dq-th-combo">' + dqSortBtn('code', '조합', true) + '</th>' +
+        '<th rowspan="2" class="dq-th-combo">' + dqSortBtn('pattern', '조합', true) + '</th>' +
         '<th rowspan="2" class="dq-th-n">' + dqSortBtn('n', 'N', false) + '</th>' +
         '<th colspan="3" class="dq-th-group g">일반 승무패</th>' +
         '<th colspan="3" class="dq-th-group h">핸디 ±1.0 승무패</th>' +
