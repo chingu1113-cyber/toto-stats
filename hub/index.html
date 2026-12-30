@@ -457,6 +457,20 @@
   .nb-ana-v.u { color: #0d6ec9; }
   .nb-ana-v.o { color: #dc2626; }
   .nb-ana-v.even { color: #64748b; }
+  .nb-today-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 8px;
+    background: rgba(128,128,128,0.06); border-radius: 10px; padding: 6px 9px;
+  }
+  .nb-today-lbl { font-size: 11px; font-weight: 800; color: var(--fg); white-space: nowrap; }
+  .nb-today-in {
+    flex: 1; min-width: 0; border: 1px solid rgba(128,128,128,0.28);
+    border-radius: 8px; padding: 5px 8px; font-size: 13px; font-weight: 800;
+    background: var(--card); color: var(--fg); font-variant-numeric: tabular-nums;
+  }
+  .nb-today-clr {
+    border: none; background: rgba(128,128,128,0.18); color: var(--fg);
+    border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
   .nb-ana-reason { font-size: 11.5px; line-height: 1.45; margin-top: 8px; color: var(--fg); }
   .nb-sum-sub { font-size: 12px; opacity: .8; margin-top: 4px; }
 
@@ -880,7 +894,12 @@
     <div class="nb-ana-card" id="nb-ana-card" style="display:none;">
       <div class="sec-head" style="margin-bottom:2px;">
         <h2 class="sec-title">🧠 자동 예상 분석</h2>
-        <span class="sec-meta" id="nb-ana-tag">통계 기반 1차</span>
+        <span class="sec-meta" id="nb-ana-tag">과거 평균 기준</span>
+      </div>
+      <div class="nb-today-row">
+        <span class="nb-today-lbl">오늘 기준점</span>
+        <input class="nb-today-in" id="nb-today-line" type="number" inputmode="decimal" step="0.5" placeholder="예: 226.5 입력 시 즉시 재계산">
+        <button type="button" class="nb-today-clr" id="nb-today-clr">초기화</button>
       </div>
       <div class="nb-ana-grid">
         <div class="nb-ana-box">
@@ -1958,8 +1977,14 @@
         if (sB.avgTot !== null) totParts.push({ v: sB.avgTot, w: 0.3 });
         const wSum = totParts.reduce((acc, p) => acc + p.w, 0);
         const estTot = wSum ? (totParts.reduce((acc, p) => acc + p.v * p.w, 0) / wSum) : null;
-        const refLn = sH.avgLn !== null ? sH.avgLn : ((sA.avgLn !== null && sB.avgLn !== null) ? (sA.avgLn + sB.avgLn) / 2 : (sA.avgLn ?? sB.avgLn));
+        const todayIn = document.getElementById('nb-today-line');
+        const todayVal = todayIn && todayIn.value.trim() !== '' ? parseFloat(todayIn.value) : NaN;
+        const useToday = Number.isFinite(todayVal) && todayVal > 0;
+        const histLn = sH.avgLn !== null ? sH.avgLn : ((sA.avgLn !== null && sB.avgLn !== null) ? (sA.avgLn + sB.avgLn) / 2 : (sA.avgLn ?? sB.avgLn));
+        const refLn = useToday ? todayVal : histLn;
         const diff = (estTot !== null && refLn !== null) ? (estTot - refLn) : null;
+        const tagEl = document.getElementById('nb-ana-tag');
+        if (tagEl) tagEl.textContent = useToday ? '오늘 기준점 반영' : '과거 평균 기준';
 
         const ouEl = document.getElementById('nb-ana-ou');
         if (uPct >= 58) { ouEl.className = 'nb-ana-v u'; ouEl.textContent = `언더 U 우세 (${uPct}%)`; }
@@ -1979,7 +2004,7 @@
         if (diff !== null) {
           const sign = diff > 0 ? '+' : '';
           diffEl.className = 'nb-ana-v ' + (diff <= -2 ? 'u' : (diff >= 2 ? 'o' : 'even'));
-          diffEl.textContent = `${sign}${diff.toFixed(1)}점 (기준 ${refLn.toFixed(1)})`;
+          diffEl.textContent = `${sign}${diff.toFixed(1)}점 (${useToday ? '오늘' : '과거'} ${refLn.toFixed(1)})`;
         } else {
           diffEl.className = 'nb-ana-v even';
           diffEl.textContent = '-';

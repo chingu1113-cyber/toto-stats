@@ -1,7 +1,7 @@
 /* 4방 앱 (로또 · 토토 · 농배 · 주식) — cache-first service worker
    scope: /toto-stats/hub/  ·  설치 시 cache: 'reload'로 네트워크 원본을 받습니다.
    자기 캐시(toto-hub-*)만 읽고 써서, 루트 '토토 통계' 캐시와 섞이지 않게 합니다. */
-const CACHE_NAME = 'toto-hub-v7';
+const CACHE_NAME = 'toto-hub-v8';
 const SCOPE = new URL('./', self.location).pathname;
 const APP_SHELL = [
   './',
