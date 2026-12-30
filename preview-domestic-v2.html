@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>미리보기</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #050c15; }
+  #frame { display: block; width: 390px; height: 844px; border: 0; }
+  #info { font: 12px/1.4 monospace; color: #888; padding: 6px 8px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<iframe id="frame" src="./?view=domestic&pv=1"></iframe>
+<pre id="info">loading</pre>
+<script>
+  (function () {
+    var f = document.getElementById('frame');
+    var info = document.getElementById('info');
+    f.addEventListener('load', function () {
+      function adjust() {
+        try {
+          var d = f.contentDocument, w = f.contentWindow;
+          if (!d) return;
+          if (!d.getElementById('pv-noscrollbar')) {
+            var st = d.createElement('style');
+            st.id = 'pv-noscrollbar';
+            st.textContent = 'html{scrollbar-width:none !important}::-webkit-scrollbar{width:0 !important;height:0 !important;display:none !important}';
+            d.head.appendChild(st);
+          }
+          var table = d.getElementById('dqTableWrap');
+          if (!table) return;
+          var r = table.getBoundingClientRect();
+          var tableBottom = Math.round(r.bottom + w.scrollY);
+          var h = tableBottom + 96;
+          f.style.height = h + 'px';
+          info.textContent = JSON.stringify({
+            iframeHeight: h,
+            scrollHeight: d.documentElement.scrollHeight,
+            tableTop: Math.round(r.top + w.scrollY),
+            tableBottom: tableBottom,
+            rows: d.querySelectorAll('#dqTableWrap tbody tr.dq-row').length,
+            navTop: Math.round(d.querySelector('.bottom-nav').getBoundingClientRect().top)
+          });
+        } catch (e) { info.textContent = 'err ' + e.message; }
+      }
+      setTimeout(adjust, 600);
+      setTimeout(adjust, 1500);
+    });
+  })();
+</script>
+</body>
+</html>
