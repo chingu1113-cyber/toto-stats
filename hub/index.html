@@ -405,6 +405,15 @@
   }
   .nb-tbl tr:nth-child(even) td { background: rgba(128, 128, 128, 0.04); }
   .nb-num { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .nb-hit-u {
+    background: rgba(13, 110, 201, 0.14); color: #0d6ec9;
+    font-weight: 900; border-radius: 6px; padding: 3px 4px; display: inline-block;
+  }
+  .nb-hit-o {
+    background: rgba(220, 38, 38, 0.14); color: #dc2626;
+    font-weight: 900; border-radius: 6px; padding: 3px 4px; display: inline-block;
+  }
+  .nb-team { font-size: 10.5px; word-break: keep-all; max-width: 54px; line-height: 1.15; }
   .nb-hot-o { color: #ea580c; font-weight: 800; }
   .nb-pill {
     display: inline-block; padding: 3px 6px; border-radius: 6px;
@@ -1696,12 +1705,12 @@
       else if (ou === 'CHK') { pillCls = 'c'; pillTxt = '확인필요'; }
 
       return `<tr>
-        <td class="nb-num">${wlBadge}${dt}</td>
-        <td style="${h === focusTeam ? 'font-weight:800;' : ''}">${h}</td>
-        <td style="${a === focusTeam ? 'font-weight:800;' : ''}">${a}</td>
+        <td class="nb-num" style="white-space:nowrap;">${wlBadge ? wlBadge + '<br>' : ''}${dt}</td>
+        <td class="nb-team" style="${h === focusTeam ? 'font-weight:800;' : ''}">${h}</td>
+        <td class="nb-team" style="${a === focusTeam ? 'font-weight:800;' : ''}">${a}</td>
         <td class="nb-num">${ou === 'CHK' ? `<span style="color:#b45309;font-weight:800;">${line.toFixed(1)}?</span>` : line.toFixed(1)}</td>
-        <td class="nb-num">${uOdd.toFixed(2)}</td>
-        <td class="nb-num ${oOdd <= 1.68 ? 'nb-hot-o' : ''}">${oOdd.toFixed(2)}</td>
+        <td class="nb-num">${(ou === 'U' || ou === 'U3') ? `<span class="nb-hit-u">${uOdd.toFixed(2)}</span>` : uOdd.toFixed(2)}</td>
+        <td class="nb-num">${ou === 'O' ? `<span class="nb-hit-o">${oOdd.toFixed(2)}</span>` : `<span class="${oOdd <= 1.68 ? 'nb-hot-o' : ''}">${oOdd.toFixed(2)}</span>`}</td>
         <td class="nb-num">${scHtml}</td>
         <td><span class="nb-pill ${pillCls}">${pillTxt}</span></td>
       </tr>`;
