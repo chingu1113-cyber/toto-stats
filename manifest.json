@@ -1,0 +1,28 @@
+{
+  "name": "토토 통계",
+  "short_name": "토토통계",
+  "description": "프리미어리그부터 K리그1·2, J1리그까지 9개 축구 리그의 승무패·홈원정·득실 통계와 1X2 배당 패턴(123·132·321·312)을 한눈에 보는 오프라인 PWA.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

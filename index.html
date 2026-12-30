@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="프리미어리그부터 K리그1·2, J1리그까지 9개 축구 리그의 승무패·홈원정·득실 통계와 1X2 배당 패턴(123·132·321·312)을 한눈에 보는 토토 통계 PWA.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="토토통계">
+  <title>토토 통계</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="./icon-192.png" width="36" height="36" alt="">
+        <div class="brand-text">
+          <h1>토토 통계</h1>
+          <p>9개 리그 승무패 대시보드</p>
+        </div>
+      </div>
+      <button class="install-btn" id="installBtn" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="installBtnLabel">홈 화면 추가</span>
+      </button>
+    </header>
+
+    <main id="main">
+      <!-- ── 홈 / 전체 비교 ───────────────────────────── -->
+      <section class="view" id="view-home" aria-labelledby="homeTitle">
+        <div class="hero">
+          <div class="hero-top">
+            <div class="hero-copy">
+              <h2 class="hero-title" id="homeTitle">리그별 승무패 통계</h2>
+              <p class="hero-sub" id="heroSub">9개 리그의 최신 누적 성적</p>
+            </div>
+            <span class="date-chip">2026.12.30 조회</span>
+          </div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <button type="button" class="pattern-cta" id="homePatternCta" aria-label="배당 패턴 통계 탭 열기">
+            <span class="pc-code" aria-hidden="true">123</span>
+            <span class="pc-copy"><strong>배당 패턴 통계</strong><small>123 · 132 · 321 · 312 승무패 분포와 계산기</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <section class="section" aria-labelledby="compareTitle">
+          <div class="section-head">
+            <h3 id="compareTitle">9개 리그 한눈에 비교</h3>
+            <span class="section-note">리그를 누르면 상세 통계로 이동</span>
+          </div>
+          <div class="seg sort-bar" id="sortBar" role="group" aria-label="리그 정렬 기준"></div>
+          <div class="league-list" id="leagueList"></div>
+        </section>
+      </section>
+
+      <!-- ── 배당 패턴 ───────────────────────────────── -->
+      <section class="view" id="view-patterns" aria-labelledby="patternsTitle" hidden>
+        <div class="hero compact-hero">
+          <div class="hero-top">
+            <div class="hero-copy">
+              <h2 class="hero-title" id="patternsTitle">배당 패턴</h2>
+              <p class="hero-sub">배당이 낮은 순서로 보는 승무패 패턴</p>
+            </div>
+            <span class="date-chip">1X2 패턴</span>
+          </div>
+        </div>
+
+        <section class="calc-card" aria-labelledby="calcTitle">
+          <div class="calc-head">
+            <h3 id="calcTitle">배당 패턴 계산기</h3>
+            <span class="tiny">배당 낮은 순 → 코드</span>
+          </div>
+          <div class="calc-inputs">
+            <label class="odd-field"><span>승 <small>홈</small></span><input id="oddHome" type="text" inputmode="decimal" autocomplete="off" value="2.20" aria-label="승리 배당"></label>
+            <label class="odd-field"><span>무 <small>무승부</small></span><input id="oddDraw" type="text" inputmode="decimal" autocomplete="off" value="2.80" aria-label="무승부 배당"></label>
+            <label class="odd-field"><span>패 <small>원정</small></span><input id="oddAway" type="text" inputmode="decimal" autocomplete="off" value="2.40" aria-label="원정승 배당"></label>
+          </div>
+          <label class="field calc-league-field">
+            <span class="field-label">리그 선택</span>
+            <select id="calcLeague" class="select"></select>
+          </label>
+          <div id="calcResult" class="calc-result" aria-live="polite"></div>
+        </section>
+
+        <section class="section" aria-labelledby="patternDistTitle">
+          <div class="section-head align-start">
+            <div class="min0">
+              <h3 id="patternDistTitle">리그별 패턴 분포</h3>
+              <p class="section-sub" id="patternDistSub"></p>
+            </div>
+            <select id="patternLeagueSelect" class="select mini-select" aria-label="패턴 통계를 볼 리그 선택"></select>
+          </div>
+          <div id="patternSummary" class="pattern-summary"></div>
+          <div id="patternRows" class="pattern-list"></div>
+          <div id="patternUnavailable"></div>
+          <p class="scroll-hint pattern-recon" id="patternRecon"></p>
+          <p class="pattern-league-note" id="patternLeagueNote" hidden></p>
+        </section>
+
+        <section class="section" aria-labelledby="crossTitle">
+          <div class="section-head align-start">
+            <div class="min0">
+              <h3 id="crossTitle">패턴별 리그 비교</h3>
+              <p class="section-sub">패턴을 고르면 배당 데이터가 있는 8개 리그를 비교합니다</p>
+            </div>
+          </div>
+          <div class="seg cross-seg" id="crossPatternTabs" role="group" aria-label="비교할 패턴 선택"></div>
+          <div class="cross-desc" id="crossDesc"></div>
+          <div class="cross-list" id="crossList"></div>
+        </section>
+
+        <div class="source-card" id="patternSource"></div>
+      </section>
+
+      <!-- ── 리그 상세 ───────────────────────────────── -->
+      <section class="view" id="view-league" aria-labelledby="leagueTitle" hidden>
+        <div class="chips-block">
+          <div class="chip-group">
+            <span class="chip-group-label">유럽 6대</span>
+            <div class="chip-row" id="chipsEurope" role="group" aria-label="유럽 6대 리그 선택"></div>
+          </div>
+          <div class="chip-group">
+            <span class="chip-group-label">한·일 3대</span>
+            <div class="chip-row" id="chipsAsia" role="group" aria-label="한국·일본 리그 선택"></div>
+          </div>
+        </div>
+
+        <div id="leagueHeader"></div>
+
+        <section class="section" aria-labelledby="insightTitle">
+          <div class="section-head">
+            <h3 id="insightTitle">토토 핵심 포인트</h3>
+            <span class="section-note">시즌 전체 누적 기준</span>
+          </div>
+          <div class="insight-grid" id="insightGrid"></div>
+        </section>
+
+        <section class="section" aria-labelledby="tableTitle">
+          <div class="section-head">
+            <h3 id="tableTitle">팀별 승무패 표</h3>
+            <span class="section-note" id="teamCount"></span>
+          </div>
+          <div class="table-controls">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input id="teamSearch" type="search" inputmode="search" autocomplete="off" placeholder="팀 이름 검색 (한글·영문)" aria-label="팀 이름 검색">
+              <button type="button" class="search-clear" id="searchClear" aria-label="검색어 지우기" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <div class="seg split-seg" id="splitToggle" role="group" aria-label="홈·원정 성적 구분"></div>
+          </div>
+          <p class="inline-note" id="splitNote" hidden></p>
+          <div class="table-scroll" id="tableScroll">
+            <div id="teamTableWrap"></div>
+          </div>
+          <p class="scroll-hint">표를 좌우로 밀면 승률·득실까지 볼 수 있어요</p>
+          <div class="source-card" id="leagueSource"></div>
+        </section>
+      </section>
+
+      <!-- ── 맞대결 비교 ─────────────────────────────── -->
+      <section class="view" id="view-compare" aria-labelledby="compareViewTitle" hidden>
+        <div class="hero compact-hero">
+          <div class="hero-top">
+            <div class="hero-copy">
+              <h2 class="hero-title" id="compareViewTitle">맞대결 비교</h2>
+              <p class="hero-sub">같은 리그 두 팀의 홈·원정 성적과 최근 폼을 나란히 비교합니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="picker-card">
+          <label class="field">
+            <span class="field-label">리그</span>
+            <select id="compareLeague" class="select"></select>
+          </label>
+          <div class="team-picker">
+            <label class="field">
+              <span class="field-label"><i class="dot home"></i>홈팀</span>
+              <select id="compareHome" class="select"></select>
+            </label>
+            <button type="button" class="swap-btn" id="swapBtn" aria-label="홈팀과 원정팀 맞바꾸기" title="맞바꾸기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12m0 0-3-3m3 3-3 3M17 17H5m0 0 3-3m-3 3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <label class="field">
+              <span class="field-label"><i class="dot away"></i>원정팀</span>
+              <select id="compareAway" class="select"></select>
+            </label>
+          </div>
+        </div>
+
+        <div id="compareContent"></div>
+        <p class="compare-footnote">맞대결 비교는 두 팀의 시즌 누적 성적을 나란히 보여주는 참고 화면입니다.</p>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <strong>토토 통계</strong>
+      <span>축구 통계는 과거 기록을 정리한 참고 자료입니다.</span>
+    </footer>
+  </div>
+
+  <nav class="bottom-nav" aria-label="주요 화면">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-view="home" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m8 10V5m8 14v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 19h18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>홈</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="patterns">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M4 12h12M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>배당 패턴</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="league">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M9 9v11M15 9v11" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span>리그</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="compare">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12m0 0-3-3m3 3-3 3M17 17H5m0 0 3-3m-3 3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>맞대결</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 설치 안내 모달 -->
+  <div class="modal" id="installModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+      <button type="button" class="modal-close" id="installClose" aria-label="설치 안내 닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="modal-head">
+        <img src="./icon-192.png" width="54" height="54" alt="" class="modal-icon">
+        <div>
+          <h3 id="installTitle">홈 화면에 바로 쓰기</h3>
+          <p>한 번 설치하면 오프라인에서도 열 수 있어요.</p>
+        </div>
+      </div>
+
+      <p class="installed-note" id="installDoneNote" hidden>홈 화면에 추가되었습니다. 이제 홈 화면의 <strong>토토 통계</strong> 아이콘으로 실행하세요.</p>
+      <p class="installed-note" id="installStandaloneNote" hidden>이미 홈 화면 앱 모드로 실행 중입니다.</p>
+
+      <button type="button" class="btn-primary" id="installNowBtn" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        지금 설치하기
+      </button>
+
+      <div class="install-steps">
+        <div class="install-step">
+          <span class="step-num">1</span>
+          <div><strong>크롬 주소창 오른쪽의 ⋮ 메뉴를 누릅니다.</strong><span>홈 화면 추가 또는 앱 설치 메뉴를 찾으세요.</span></div>
+        </div>
+        <div class="install-step">
+          <span class="step-num">2</span>
+          <div><strong>‘홈 화면에 추가’를 선택합니다.</strong><span>‘앱 설치’가 보이면 그 항목을 눌러도 됩니다.</span></div>
+        </div>
+        <div class="install-step">
+          <span class="step-num">3</span>
+          <div><strong>홈 화면의 ‘토토 통계’ 아이콘으로 엽니다.</strong><span>앱처럼 전체 화면으로 열리고, 한 번 열면 오프라인에서도 사용할 수 있어요.</span></div>
+        </div>
+      </div>
+
+      <p class="install-extra">아이폰(Safari)은 공유 버튼 <strong>↑</strong> → <strong>홈 화면에 추가</strong>를 이용하세요.</p>
+      <button type="button" class="btn-ghost" id="installLater">닫기</button>
+    </div>
+  </div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
