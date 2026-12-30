@@ -893,30 +893,26 @@
 
     <div class="nb-ana-card" id="nb-ana-card" style="display:none;">
       <div class="sec-head" style="margin-bottom:2px;">
-        <h2 class="sec-title">🧠 자동 예상 분석</h2>
+        <h2 class="sec-title">📊 기준점 vs 과거 득점 비교</h2>
         <span class="sec-meta" id="nb-ana-tag">과거 평균 기준</span>
       </div>
       <div class="nb-today-row">
         <span class="nb-today-lbl">오늘 기준점</span>
-        <input class="nb-today-in" id="nb-today-line" type="number" inputmode="decimal" step="0.5" placeholder="예: 226.5 입력 시 즉시 재계산">
+        <input class="nb-today-in" id="nb-today-line" type="number" inputmode="decimal" step="0.5" placeholder="예: 226.5 입력 시 즉시 비교">
         <button type="button" class="nb-today-clr" id="nb-today-clr">초기화</button>
       </div>
       <div class="nb-ana-grid">
         <div class="nb-ana-box">
-          <div class="nb-ana-k">언오버 방향</div>
-          <div class="nb-ana-v" id="nb-ana-ou">-</div>
-        </div>
-        <div class="nb-ana-box">
-          <div class="nb-ana-k">승패 흐름</div>
-          <div class="nb-ana-v" id="nb-ana-wl">-</div>
-        </div>
-        <div class="nb-ana-box">
-          <div class="nb-ana-k">예상 총점 (최근+상대)</div>
+          <div class="nb-ana-k">과거 평균 총점</div>
           <div class="nb-ana-v" id="nb-ana-tot">-</div>
         </div>
         <div class="nb-ana-box">
+          <div class="nb-ana-k">적용 기준점</div>
+          <div class="nb-ana-v" id="nb-ana-ref">-</div>
+        </div>
+        <div class="nb-ana-box" style="grid-column:1/-1;text-align:center;padding:11px 10px;">
           <div class="nb-ana-k">기준점 대비</div>
-          <div class="nb-ana-v" id="nb-ana-diff">-</div>
+          <div class="nb-ana-v" id="nb-ana-diff" style="font-size:17px;">-</div>
         </div>
       </div>
       <div class="nb-ana-reason" id="nb-ana-reason"></div>
@@ -1921,7 +1917,7 @@
     const cntEl = document.getElementById('nb-tbl-cnt');
     if (cntEl) cntEl.textContent = `${rows.length}경기`;
 
-    // 🧠 Automatic statistical prediction (when both Home & Away selected)
+    // 📊 Pure factual comparison: past avg total vs reference/today line (NO U/O guessing!)
     const anaCard = document.getElementById('nb-ana-card');
     if (anaCard) {
       if (isH2h) {
@@ -1945,8 +1941,6 @@
           });
           return {
             w, l, u, o,
-            wlRate: (w + l) ? w / (w + l) : 0.5,
-            uRate: (u + o) ? u / (u + o) : 0.5,
             avgTot: totN ? totSum / totN : null,
             avgLn: lnN ? lnSum / lnN : null,
           };
@@ -1957,61 +1951,56 @@
         const sA = calcStats(r5aAll, nbTeam);
         const sB = calcStats(r5bAll, nbOpp);
 
-        // Weighted U/O rate: H2H 50% (if exists), Home5 25%, Away5 25%
-        const hasH2hUO = (sH.u + sH.o) > 0;
-        const uScore = hasH2hUO
-          ? (sH.uRate * 0.5 + sA.uRate * 0.25 + sB.uRate * 0.25)
-          : (sA.uRate * 0.5 + sB.uRate * 0.5);
-        const uPct = Math.round(uScore * 100);
-
-        const hasH2hWL = (sH.w + sH.l) > 0;
-        const hWinScore = hasH2hWL
-          ? (sH.wlRate * 0.45 + sA.wlRate * 0.3 + (1 - sB.wlRate) * 0.25)
-          : (sA.wlRate * 0.55 + (1 - sB.wlRate) * 0.45);
-        const hWinPct = Math.round(hWinScore * 100);
-
-        // Estimated total points vs reference line
         const totParts = [];
         if (sH.avgTot !== null) totParts.push({ v: sH.avgTot, w: 0.4 });
         if (sA.avgTot !== null) totParts.push({ v: sA.avgTot, w: 0.3 });
         if (sB.avgTot !== null) totParts.push({ v: sB.avgTot, w: 0.3 });
         const wSum = totParts.reduce((acc, p) => acc + p.w, 0);
         const estTot = wSum ? (totParts.reduce((acc, p) => acc + p.v * p.w, 0) / wSum) : null;
+
         const todayIn = document.getElementById('nb-today-line');
-        const todayVal = todayIn && todayIn.value.trim() !== '' ? parseFloat(todayIn.value) : NaN;
+        const rawVal = todayIn ? todayIn.value.trim().replace(',', '.') : '';
+        const todayVal = rawVal !== '' ? parseFloat(rawVal) : NaN;
         const useToday = Number.isFinite(todayVal) && todayVal > 0;
         const histLn = sH.avgLn !== null ? sH.avgLn : ((sA.avgLn !== null && sB.avgLn !== null) ? (sA.avgLn + sB.avgLn) / 2 : (sA.avgLn ?? sB.avgLn));
         const refLn = useToday ? todayVal : histLn;
         const diff = (estTot !== null && refLn !== null) ? (estTot - refLn) : null;
+
         const tagEl = document.getElementById('nb-ana-tag');
         if (tagEl) tagEl.textContent = useToday ? '오늘 기준점 반영' : '과거 평균 기준';
 
-        const ouEl = document.getElementById('nb-ana-ou');
-        if (uPct >= 58) { ouEl.className = 'nb-ana-v u'; ouEl.textContent = `언더 U 우세 (${uPct}%)`; }
-        else if (uPct <= 42) { ouEl.className = 'nb-ana-v o'; ouEl.textContent = `오버 O 우세 (${100 - uPct}%)`; }
-        else { ouEl.className = 'nb-ana-v even'; ouEl.textContent = `박빙/관망 (U ${uPct}%)`; }
-
-        const wlEl = document.getElementById('nb-ana-wl');
-        if (hWinPct >= 58) { wlEl.className = 'nb-ana-v u'; wlEl.textContent = `${nbTeam} 우세 (${hWinPct}%)`; }
-        else if (hWinPct <= 42) { wlEl.className = 'nb-ana-v o'; wlEl.textContent = `${nbOpp} 우세 (${100 - hWinPct}%)`; }
-        else { wlEl.className = 'nb-ana-v even'; wlEl.textContent = `5:5 접전 (${hWinPct}%)`; }
-
         const totEl = document.getElementById('nb-ana-tot');
-        totEl.className = 'nb-ana-v';
-        totEl.textContent = estTot !== null ? `약 ${estTot.toFixed(1)}점` : '-';
+        if (totEl) { totEl.className = 'nb-ana-v'; totEl.textContent = estTot !== null ? `${estTot.toFixed(1)}점` : '-'; }
+
+        const refEl = document.getElementById('nb-ana-ref');
+        if (refEl) { refEl.className = 'nb-ana-v'; refEl.textContent = refLn !== null ? `${refLn.toFixed(1)}점` : '-'; }
 
         const diffEl = document.getElementById('nb-ana-diff');
-        if (diff !== null) {
-          const sign = diff > 0 ? '+' : '';
-          diffEl.className = 'nb-ana-v ' + (diff <= -2 ? 'u' : (diff >= 2 ? 'o' : 'even'));
-          diffEl.textContent = `${sign}${diff.toFixed(1)}점 (${useToday ? '오늘' : '과거'} ${refLn.toFixed(1)})`;
-        } else {
-          diffEl.className = 'nb-ana-v even';
-          diffEl.textContent = '-';
+        if (diffEl) {
+          if (diff !== null) {
+            if (diff > 0.05) {
+              diffEl.className = 'nb-ana-v o';
+              diffEl.textContent = `기준점보다 +${diff.toFixed(1)}점 높음`;
+            } else if (diff < -0.05) {
+              diffEl.className = 'nb-ana-v u';
+              diffEl.textContent = `기준점보다 ${diff.toFixed(1)}점 낮음`;
+            } else {
+              diffEl.className = 'nb-ana-v even';
+              diffEl.textContent = `기준점과 동일 (${diff.toFixed(1)}점)`;
+            }
+          } else {
+            diffEl.className = 'nb-ana-v even';
+            diffEl.textContent = '-';
+          }
         }
 
         const reasonEl = document.getElementById('nb-ana-reason');
-        reasonEl.textContent = `근거: 상대전적 ${sH.w}승${sH.l}패(U${sH.u}/O${sH.o}) · ${nbTeam} 최근5G ${sA.w}승${sA.l}패(U${sA.u}/O${sA.o}) · ${nbOpp} 최근5G ${sB.w}승${sB.l}패(U${sB.u}/O${sB.o}). ※ 통계 1차 예상이며 부상·선발·실시간 배당은 포함되지 않았습니다.`;
+        if (reasonEl) {
+          const hAvg = sH.avgTot !== null ? `${sH.avgTot.toFixed(1)}점` : '-';
+          const aAvg = sA.avgTot !== null ? `${sA.avgTot.toFixed(1)}점` : '-';
+          const bAvg = sB.avgTot !== null ? `${sB.avgTot.toFixed(1)}점` : '-';
+          reasonEl.textContent = `평균 구성: 상대전적 ${hAvg}(U${sH.u}/O${sH.o}) · ${nbTeam} 최근5G ${aAvg} · ${nbOpp} 최근5G ${bAvg}`;
+        }
         anaCard.style.display = '';
       } else {
         anaCard.style.display = 'none';
@@ -2047,6 +2036,17 @@
         cB.style.display = 'none';
       }
     }
+  }
+  const nbTodayEl = document.getElementById('nb-today-line');
+  if (nbTodayEl) {
+    ['input', 'change', 'keyup'].forEach(ev => nbTodayEl.addEventListener(ev, () => renderNbTable()));
+  }
+  const nbTodayClr = document.getElementById('nb-today-clr');
+  if (nbTodayClr) {
+    nbTodayClr.addEventListener('click', () => {
+      if (nbTodayEl) nbTodayEl.value = '';
+      renderNbTable();
+    });
   }
   renderNbControls();
   renderNbTable();
