@@ -894,11 +894,15 @@
     <div class="nb-ana-card" id="nb-ana-card" style="display:none;">
       <div class="sec-head" style="margin-bottom:2px;">
         <h2 class="sec-title">📊 당일 기준점 &amp; 승패 예상</h2>
-        <span class="sec-meta" id="nb-ana-tag">과거 평균 기준</span>
+        <span class="sec-meta" id="nb-ana-tag">시즌+배당 보정</span>
       </div>
       <div class="nb-today-row">
-        <span class="nb-today-lbl">오늘 기준점</span>
-        <input class="nb-today-in" id="nb-today-line" type="number" inputmode="decimal" step="0.5" placeholder="예: 226.5 입력 시 언오버 자동 예상">
+        <span class="nb-today-lbl">기준점</span>
+        <input class="nb-today-in" id="nb-today-line" type="number" inputmode="decimal" step="0.5" placeholder="예: 227.5">
+        <span class="nb-today-lbl">홈</span>
+        <input class="nb-today-in" id="nb-home-odd" type="number" inputmode="decimal" step="0.01" placeholder="2.54" style="max-width:58px;">
+        <span class="nb-today-lbl">원</span>
+        <input class="nb-today-in" id="nb-away-odd" type="number" inputmode="decimal" step="0.01" placeholder="1.37" style="max-width:58px;">
         <button type="button" class="nb-today-clr" id="nb-today-clr">초기화</button>
       </div>
       <div class="nb-ana-grid">
@@ -1921,10 +1925,26 @@
     const cntEl = document.getElementById('nb-tbl-cnt');
     if (cntEl) cntEl.textContent = `${rows.length}경기`;
 
-    // 📊 Dynamic prediction driven by the user's actual today line + H2H & recent 5G W/L
+    // 📊 Upgraded prediction: market odds (auto-filled when available) + season win rate + dampened H2H
+    const NB_AUTO_ODDS = {"NBA|유타재즈|뉴욕닉스":[2.54,1.37,227.5]};
     const anaCard = document.getElementById('nb-ana-card');
     if (anaCard) {
       if (isH2h) {
+        const pairKey = `${nbLg}|${nbTeam}|${nbOpp}`;
+        const revKey = `${nbLg}|${nbOpp}|${nbTeam}`;
+        const todayIn = document.getElementById('nb-today-line');
+        const hOddIn = document.getElementById('nb-home-odd');
+        const aOddIn = document.getElementById('nb-away-odd');
+
+        // Auto-fill once when switching matchup
+        if (window.__nbLastPair !== pairKey) {
+          window.__nbLastPair = pairKey;
+          const preset = NB_AUTO_ODDS[pairKey] || (NB_AUTO_ODDS[revKey] ? [NB_AUTO_ODDS[revKey][1], NB_AUTO_ODDS[revKey][0], NB_AUTO_ODDS[revKey][2]] : null);
+          if (todayIn) todayIn.value = (preset && preset[2] > 0) ? String(preset[2]) : '';
+          if (hOddIn) hOddIn.value = (preset && preset[0] > 1) ? String(preset[0]) : '';
+          if (aOddIn) aOddIn.value = (preset && preset[1] > 1) ? String(preset[1]) : '';
+        }
+
         const calcStats = (list, focus) => {
           let w = 0, l = 0, u = 0, o = 0, totSum = 0, totN = 0, lnSum = 0, lnN = 0;
           list.forEach(r => {
@@ -1944,42 +1964,66 @@
             }
           });
           return {
-            w, l, u, o,
+            w, l, u, o, n: w + l,
             wlRate: (w + l) ? w / (w + l) : 0.5,
             avgTot: totN ? totSum / totN : null,
             avgLn: lnN ? lnSum / lnN : null,
           };
         };
-        const r5aAll = all.filter(r => r[1] === nbTeam || r[2] === nbTeam).slice(0, 5);
-        const r5bAll = all.filter(r => r[1] === nbOpp || r[2] === nbOpp).slice(0, 5);
-        const sH = calcStats(rows, nbTeam);
-        const sA = calcStats(r5aAll, nbTeam);
-        const sB = calcStats(r5bAll, nbOpp);
 
+        const allA = all.filter(r => r[1] === nbTeam || r[2] === nbTeam);
+        const allB = all.filter(r => r[1] === nbOpp || r[2] === nbOpp);
+        const r5aAll = allA.slice(0, 5);
+        const r5bAll = allB.slice(0, 5);
+
+        const sH = calcStats(rows, nbTeam);
+        const sAS = calcStats(allA, nbTeam); // Season-wide home team
+        const sBS = calcStats(allB, nbOpp);  // Season-wide away team
+        const sA5 = calcStats(r5aAll, nbTeam);
+        const sB5 = calcStats(r5bAll, nbOpp);
+
+        // Total points average (season H2H + recent 5G)
         const totParts = [];
-        if (sH.avgTot !== null) totParts.push({ v: sH.avgTot, w: 0.4 });
-        if (sA.avgTot !== null) totParts.push({ v: sA.avgTot, w: 0.3 });
-        if (sB.avgTot !== null) totParts.push({ v: sB.avgTot, w: 0.3 });
+        if (sH.avgTot !== null) totParts.push({ v: sH.avgTot, w: sH.n >= 3 ? 0.35 : 0.2 });
+        if (sA5.avgTot !== null) totParts.push({ v: sA5.avgTot, w: 0.4 });
+        if (sB5.avgTot !== null) totParts.push({ v: sB5.avgTot, w: 0.4 });
         const wSum = totParts.reduce((acc, p) => acc + p.w, 0);
         const estTot = wSum ? (totParts.reduce((acc, p) => acc + p.v * p.w, 0) / wSum) : null;
 
-        const todayIn = document.getElementById('nb-today-line');
-        const rawVal = todayIn ? todayIn.value.trim().replace(',', '.') : '';
-        const todayVal = rawVal !== '' ? parseFloat(rawVal) : NaN;
+        const parseNum = (el) => {
+          if (!el) return NaN;
+          const v = el.value.trim().replace(',', '.');
+          return v !== '' ? parseFloat(v) : NaN;
+        };
+        const todayVal = parseNum(todayIn);
+        const hOddVal = parseNum(hOddIn);
+        const aOddVal = parseNum(aOddIn);
         const useToday = Number.isFinite(todayVal) && todayVal > 0;
-        const histLn = sH.avgLn !== null ? sH.avgLn : ((sA.avgLn !== null && sB.avgLn !== null) ? (sA.avgLn + sB.avgLn) / 2 : (sA.avgLn ?? sB.avgLn));
+        const useOdds = Number.isFinite(hOddVal) && hOddVal > 1 && Number.isFinite(aOddVal) && aOddVal > 1;
+
+        const histLn = sH.avgLn !== null ? sH.avgLn : ((sA5.avgLn !== null && sB5.avgLn !== null) ? (sA5.avgLn + sB5.avgLn) / 2 : (sA5.avgLn ?? sB5.avgLn));
         const refLn = useToday ? todayVal : histLn;
         const diff = (estTot !== null && refLn !== null) ? (estTot - refLn) : null;
 
-        // Winner prediction from H2H + Home 5G + Away 5G
-        const hasH2hWL = (sH.w + sH.l) > 0;
-        const hWinScore = hasH2hWL
-          ? (sH.wlRate * 0.45 + sA.wlRate * 0.3 + (1 - sB.wlRate) * 0.25)
-          : (sA.wlRate * 0.55 + (1 - sB.wlRate) * 0.45);
-        const hWinPct = Math.round(hWinScore * 100);
+        // Dampened H2H weight by sample size (prevents 1 fluke game from flipping standings!)
+        const h2hW = sH.n === 0 ? 0 : (sH.n === 1 ? 0.08 : (sH.n === 2 ? 0.15 : 0.22));
+        const seasonWinDiff = 0.5 + (sAS.wlRate - sBS.wlRate) * 0.5;
+        const recentWinDiff = 0.5 + (sA5.wlRate - sB5.wlRate) * 0.5;
+        const statBase = (seasonWinDiff * 0.65 + recentWinDiff * 0.35);
+        const statHomeProb = (statBase * (1 - h2hW)) + (sH.wlRate * h2hW);
+
+        // Blend market implied probability (55%) when domestic odds are present!
+        let hWinProb = statHomeProb;
+        let mktHomeProb = null;
+        if (useOdds) {
+          const pH = 1 / hOddVal, pA = 1 / aOddVal;
+          mktHomeProb = pH / (pH + pA);
+          hWinProb = mktHomeProb * 0.55 + statHomeProb * 0.45;
+        }
+        const hWinPct = Math.round(hWinProb * 100);
 
         const tagEl = document.getElementById('nb-ana-tag');
-        if (tagEl) tagEl.textContent = useToday ? '오늘 기준점 반영' : '과거 평균 기준';
+        if (tagEl) tagEl.textContent = (useOdds && useToday) ? '배당+기준점 보정' : (useOdds ? '배당+시즌 보정' : (useToday ? '기준점+시즌 보정' : '시즌+최근 보정'));
 
         const totEl = document.getElementById('nb-ana-tot');
         if (totEl) { totEl.className = 'nb-ana-v'; totEl.textContent = estTot !== null ? `${estTot.toFixed(1)}점` : '-'; }
@@ -2008,20 +2052,19 @@
 
         const wlEl = document.getElementById('nb-ana-wl');
         if (wlEl) {
-          if (hWinPct >= 58) { wlEl.className = 'nb-ana-v u'; wlEl.textContent = `${nbTeam} 승 (${hWinPct}%)`; }
-          else if (hWinPct <= 42) { wlEl.className = 'nb-ana-v o'; wlEl.textContent = `${nbOpp} 승 (${100 - hWinPct}%)`; }
+          if (hWinPct >= 56) { wlEl.className = 'nb-ana-v u'; wlEl.textContent = `${nbTeam} 승 (${hWinPct}%)`; }
+          else if (hWinPct <= 44) { wlEl.className = 'nb-ana-v o'; wlEl.textContent = `${nbOpp} 승 (${100 - hWinPct}%)`; }
           else { wlEl.className = 'nb-ana-v even'; wlEl.textContent = `접전 (${hWinPct}%)`; }
         }
 
         const reasonEl = document.getElementById('nb-ana-reason');
         if (reasonEl) {
-          const hAvg = sH.avgTot !== null ? `${sH.avgTot.toFixed(1)}점` : '-';
-          const aAvg = sA.avgTot !== null ? `${sA.avgTot.toFixed(1)}점` : '-';
-          const bAvg = sB.avgTot !== null ? `${sB.avgTot.toFixed(1)}점` : '-';
-          reasonEl.textContent = `근거: 상대전적 ${sH.w}승${sH.l}패(${hAvg}) · ${nbTeam} 최근5G ${sA.w}승${sA.l}패(${aAvg}) · ${nbOpp} 최근5G ${sB.w}승${sB.l}패(${bAvg}). ※ 통계 1차 예상(부상·결장 미포함)`;
+          const mktTxt = useOdds ? `시장배당(홈${Math.round(mktHomeProb*100)}%:원${Math.round((1-mktHomeProb)*100)}%) · ` : '';
+          reasonEl.textContent = `${mktTxt}시즌승률 ${nbTeam} ${sAS.w}승${sAS.l}패(${Math.round(sAS.wlRate*100)}%) vs ${nbOpp} ${sBS.w}승${sBS.l}패(${Math.round(sBS.wlRate*100)}%) · 상대전적 ${sH.w}승${sH.l}패(가중${Math.round(h2hW*100)}%)`;
         }
         anaCard.style.display = '';
       } else {
+        window.__nbLastPair = '';
         anaCard.style.display = 'none';
       }
     }
@@ -2056,14 +2099,17 @@
       }
     }
   }
-  const nbTodayEl = document.getElementById('nb-today-line');
-  if (nbTodayEl) {
-    ['input', 'change', 'keyup'].forEach(ev => nbTodayEl.addEventListener(ev, () => renderNbTable()));
-  }
+  ['nb-today-line', 'nb-home-odd', 'nb-away-odd'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) ['input', 'change', 'keyup'].forEach(ev => el.addEventListener(ev, () => renderNbTable()));
+  });
   const nbTodayClr = document.getElementById('nb-today-clr');
   if (nbTodayClr) {
     nbTodayClr.addEventListener('click', () => {
-      if (nbTodayEl) nbTodayEl.value = '';
+      ['nb-today-line', 'nb-home-odd', 'nb-away-odd'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
       renderNbTable();
     });
   }
