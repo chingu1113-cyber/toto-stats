@@ -444,6 +444,20 @@
   }
   .nb-wl.w { background: #1d4ed8; }
   .nb-wl.l { background: #dc2626; }
+  .nb-ana-card {
+    background: var(--card); border: 1.5px solid rgba(13, 110, 201, 0.22);
+    border-radius: var(--radius); padding: 14px 14px 12px; margin-bottom: 12px;
+  }
+  .nb-ana-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .nb-ana-box {
+    background: rgba(128,128,128,0.06); border-radius: 10px; padding: 9px 10px;
+  }
+  .nb-ana-k { font-size: 10.5px; color: var(--quiet); font-weight: 700; }
+  .nb-ana-v { font-size: 15px; font-weight: 900; margin-top: 2px; }
+  .nb-ana-v.u { color: #0d6ec9; }
+  .nb-ana-v.o { color: #dc2626; }
+  .nb-ana-v.even { color: #64748b; }
+  .nb-ana-reason { font-size: 11.5px; line-height: 1.45; margin-top: 8px; color: var(--fg); }
   .nb-sum-sub { font-size: 12px; opacity: .8; margin-top: 4px; }
 
   /* Betting slip history */
@@ -861,6 +875,32 @@
       <div class="nb-sum-label" id="nb-sum-label">KOVO여 · IBK기업 vs 정관장</div>
       <div class="nb-sum-big" id="nb-sum-big">언더 0 · 오버 0</div>
       <div class="nb-sum-sub" id="nb-sum-sub">평균 기준점 -</div>
+    </div>
+
+    <div class="nb-ana-card" id="nb-ana-card" style="display:none;">
+      <div class="sec-head" style="margin-bottom:2px;">
+        <h2 class="sec-title">🧠 자동 예상 분석</h2>
+        <span class="sec-meta" id="nb-ana-tag">통계 기반 1차</span>
+      </div>
+      <div class="nb-ana-grid">
+        <div class="nb-ana-box">
+          <div class="nb-ana-k">언오버 방향</div>
+          <div class="nb-ana-v" id="nb-ana-ou">-</div>
+        </div>
+        <div class="nb-ana-box">
+          <div class="nb-ana-k">승패 흐름</div>
+          <div class="nb-ana-v" id="nb-ana-wl">-</div>
+        </div>
+        <div class="nb-ana-box">
+          <div class="nb-ana-k">예상 총점 (최근+상대)</div>
+          <div class="nb-ana-v" id="nb-ana-tot">-</div>
+        </div>
+        <div class="nb-ana-box">
+          <div class="nb-ana-k">기준점 대비</div>
+          <div class="nb-ana-v" id="nb-ana-diff">-</div>
+        </div>
+      </div>
+      <div class="nb-ana-reason" id="nb-ana-reason"></div>
     </div>
 
     <div class="card">
@@ -1861,6 +1901,97 @@
     if (sub) sub.textContent = `평균 기준점 ${st.avg}점 · 총 ${rows.length}경기${st.nCnt ? ` (확인필요 ${st.nCnt})` : ''}`;
     const cntEl = document.getElementById('nb-tbl-cnt');
     if (cntEl) cntEl.textContent = `${rows.length}경기`;
+
+    // 🧠 Automatic statistical prediction (when both Home & Away selected)
+    const anaCard = document.getElementById('nb-ana-card');
+    if (anaCard) {
+      if (isH2h) {
+        const calcStats = (list, focus) => {
+          let w = 0, l = 0, u = 0, o = 0, totSum = 0, totN = 0, lnSum = 0, lnN = 0;
+          list.forEach(r => {
+            const [, h, a, ln, , , sc, tot, ou] = r;
+            if (!sc) return;
+            lnSum += ln; lnN++;
+            if (ou === 'U' || ou === 'U3') u++;
+            else if (ou === 'O') o++;
+            if (tot !== null && ou !== 'CHK') { totSum += tot; totN++; }
+            const ps = sc.split(':');
+            if (ps.length === 2) {
+              const hs = Number(ps[0]), as = Number(ps[1]);
+              if (hs !== as) {
+                const won = (h === focus) ? (hs > as) : (as > hs);
+                if (won) w++; else l++;
+              }
+            }
+          });
+          return {
+            w, l, u, o,
+            wlRate: (w + l) ? w / (w + l) : 0.5,
+            uRate: (u + o) ? u / (u + o) : 0.5,
+            avgTot: totN ? totSum / totN : null,
+            avgLn: lnN ? lnSum / lnN : null,
+          };
+        };
+        const r5aAll = all.filter(r => r[1] === nbTeam || r[2] === nbTeam).slice(0, 5);
+        const r5bAll = all.filter(r => r[1] === nbOpp || r[2] === nbOpp).slice(0, 5);
+        const sH = calcStats(rows, nbTeam);
+        const sA = calcStats(r5aAll, nbTeam);
+        const sB = calcStats(r5bAll, nbOpp);
+
+        // Weighted U/O rate: H2H 50% (if exists), Home5 25%, Away5 25%
+        const hasH2hUO = (sH.u + sH.o) > 0;
+        const uScore = hasH2hUO
+          ? (sH.uRate * 0.5 + sA.uRate * 0.25 + sB.uRate * 0.25)
+          : (sA.uRate * 0.5 + sB.uRate * 0.5);
+        const uPct = Math.round(uScore * 100);
+
+        const hasH2hWL = (sH.w + sH.l) > 0;
+        const hWinScore = hasH2hWL
+          ? (sH.wlRate * 0.45 + sA.wlRate * 0.3 + (1 - sB.wlRate) * 0.25)
+          : (sA.wlRate * 0.55 + (1 - sB.wlRate) * 0.45);
+        const hWinPct = Math.round(hWinScore * 100);
+
+        // Estimated total points vs reference line
+        const totParts = [];
+        if (sH.avgTot !== null) totParts.push({ v: sH.avgTot, w: 0.4 });
+        if (sA.avgTot !== null) totParts.push({ v: sA.avgTot, w: 0.3 });
+        if (sB.avgTot !== null) totParts.push({ v: sB.avgTot, w: 0.3 });
+        const wSum = totParts.reduce((acc, p) => acc + p.w, 0);
+        const estTot = wSum ? (totParts.reduce((acc, p) => acc + p.v * p.w, 0) / wSum) : null;
+        const refLn = sH.avgLn !== null ? sH.avgLn : ((sA.avgLn !== null && sB.avgLn !== null) ? (sA.avgLn + sB.avgLn) / 2 : (sA.avgLn ?? sB.avgLn));
+        const diff = (estTot !== null && refLn !== null) ? (estTot - refLn) : null;
+
+        const ouEl = document.getElementById('nb-ana-ou');
+        if (uPct >= 58) { ouEl.className = 'nb-ana-v u'; ouEl.textContent = `언더 U 우세 (${uPct}%)`; }
+        else if (uPct <= 42) { ouEl.className = 'nb-ana-v o'; ouEl.textContent = `오버 O 우세 (${100 - uPct}%)`; }
+        else { ouEl.className = 'nb-ana-v even'; ouEl.textContent = `박빙/관망 (U ${uPct}%)`; }
+
+        const wlEl = document.getElementById('nb-ana-wl');
+        if (hWinPct >= 58) { wlEl.className = 'nb-ana-v u'; wlEl.textContent = `${nbTeam} 우세 (${hWinPct}%)`; }
+        else if (hWinPct <= 42) { wlEl.className = 'nb-ana-v o'; wlEl.textContent = `${nbOpp} 우세 (${100 - hWinPct}%)`; }
+        else { wlEl.className = 'nb-ana-v even'; wlEl.textContent = `5:5 접전 (${hWinPct}%)`; }
+
+        const totEl = document.getElementById('nb-ana-tot');
+        totEl.className = 'nb-ana-v';
+        totEl.textContent = estTot !== null ? `약 ${estTot.toFixed(1)}점` : '-';
+
+        const diffEl = document.getElementById('nb-ana-diff');
+        if (diff !== null) {
+          const sign = diff > 0 ? '+' : '';
+          diffEl.className = 'nb-ana-v ' + (diff <= -2 ? 'u' : (diff >= 2 ? 'o' : 'even'));
+          diffEl.textContent = `${sign}${diff.toFixed(1)}점 (기준 ${refLn.toFixed(1)})`;
+        } else {
+          diffEl.className = 'nb-ana-v even';
+          diffEl.textContent = '-';
+        }
+
+        const reasonEl = document.getElementById('nb-ana-reason');
+        reasonEl.textContent = `근거: 상대전적 ${sH.w}승${sH.l}패(U${sH.u}/O${sH.o}) · ${nbTeam} 최근5G ${sA.w}승${sA.l}패(U${sA.u}/O${sA.o}) · ${nbOpp} 최근5G ${sB.w}승${sB.l}패(U${sB.u}/O${sB.o}). ※ 통계 1차 예상이며 부상·선발·실시간 배당은 포함되지 않았습니다.`;
+        anaCard.style.display = '';
+      } else {
+        anaCard.style.display = 'none';
+      }
+    }
 
     // ② Home team recent 5 games
     const cA = document.getElementById('nb-r5a-card');
