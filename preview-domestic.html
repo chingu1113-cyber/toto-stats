@@ -21,6 +21,12 @@
         try {
           var d = f.contentDocument, w = f.contentWindow;
           if (!d) return;
+          if (!d.getElementById('pv-noscrollbar')) {
+            var st = d.createElement('style');
+            st.id = 'pv-noscrollbar';
+            st.textContent = 'html{scrollbar-width:none !important}::-webkit-scrollbar{width:0 !important;height:0 !important;display:none !important}';
+            d.head.appendChild(st);
+          }
           var table = d.getElementById('dqTableWrap');
           if (!table) return;
           var r = table.getBoundingClientRect();
