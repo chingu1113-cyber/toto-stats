@@ -893,12 +893,12 @@
 
     <div class="nb-ana-card" id="nb-ana-card" style="display:none;">
       <div class="sec-head" style="margin-bottom:2px;">
-        <h2 class="sec-title">📊 기준점 vs 과거 득점 비교</h2>
+        <h2 class="sec-title">📊 당일 기준점 &amp; 승패 예상</h2>
         <span class="sec-meta" id="nb-ana-tag">과거 평균 기준</span>
       </div>
       <div class="nb-today-row">
         <span class="nb-today-lbl">오늘 기준점</span>
-        <input class="nb-today-in" id="nb-today-line" type="number" inputmode="decimal" step="0.5" placeholder="예: 226.5 입력 시 즉시 비교">
+        <input class="nb-today-in" id="nb-today-line" type="number" inputmode="decimal" step="0.5" placeholder="예: 226.5 입력 시 언오버 자동 예상">
         <button type="button" class="nb-today-clr" id="nb-today-clr">초기화</button>
       </div>
       <div class="nb-ana-grid">
@@ -910,9 +910,13 @@
           <div class="nb-ana-k">적용 기준점</div>
           <div class="nb-ana-v" id="nb-ana-ref">-</div>
         </div>
-        <div class="nb-ana-box" style="grid-column:1/-1;text-align:center;padding:11px 10px;">
-          <div class="nb-ana-k">기준점 대비</div>
-          <div class="nb-ana-v" id="nb-ana-diff" style="font-size:17px;">-</div>
+        <div class="nb-ana-box">
+          <div class="nb-ana-k">언오버 예상</div>
+          <div class="nb-ana-v" id="nb-ana-diff">-</div>
+        </div>
+        <div class="nb-ana-box">
+          <div class="nb-ana-k">승패 예상</div>
+          <div class="nb-ana-v" id="nb-ana-wl">-</div>
         </div>
       </div>
       <div class="nb-ana-reason" id="nb-ana-reason"></div>
@@ -1917,7 +1921,7 @@
     const cntEl = document.getElementById('nb-tbl-cnt');
     if (cntEl) cntEl.textContent = `${rows.length}경기`;
 
-    // 📊 Pure factual comparison: past avg total vs reference/today line (NO U/O guessing!)
+    // 📊 Dynamic prediction driven by the user's actual today line + H2H & recent 5G W/L
     const anaCard = document.getElementById('nb-ana-card');
     if (anaCard) {
       if (isH2h) {
@@ -1941,6 +1945,7 @@
           });
           return {
             w, l, u, o,
+            wlRate: (w + l) ? w / (w + l) : 0.5,
             avgTot: totN ? totSum / totN : null,
             avgLn: lnN ? lnSum / lnN : null,
           };
@@ -1966,6 +1971,13 @@
         const refLn = useToday ? todayVal : histLn;
         const diff = (estTot !== null && refLn !== null) ? (estTot - refLn) : null;
 
+        // Winner prediction from H2H + Home 5G + Away 5G
+        const hasH2hWL = (sH.w + sH.l) > 0;
+        const hWinScore = hasH2hWL
+          ? (sH.wlRate * 0.45 + sA.wlRate * 0.3 + (1 - sB.wlRate) * 0.25)
+          : (sA.wlRate * 0.55 + (1 - sB.wlRate) * 0.45);
+        const hWinPct = Math.round(hWinScore * 100);
+
         const tagEl = document.getElementById('nb-ana-tag');
         if (tagEl) tagEl.textContent = useToday ? '오늘 기준점 반영' : '과거 평균 기준';
 
@@ -1978,15 +1990,15 @@
         const diffEl = document.getElementById('nb-ana-diff');
         if (diffEl) {
           if (diff !== null) {
-            if (diff > 0.05) {
+            if (diff >= 2.0) {
               diffEl.className = 'nb-ana-v o';
-              diffEl.textContent = `기준점보다 +${diff.toFixed(1)}점 높음`;
-            } else if (diff < -0.05) {
+              diffEl.textContent = `오버 O (+${diff.toFixed(1)})`;
+            } else if (diff <= -2.0) {
               diffEl.className = 'nb-ana-v u';
-              diffEl.textContent = `기준점보다 ${diff.toFixed(1)}점 낮음`;
+              diffEl.textContent = `언더 U (${diff.toFixed(1)})`;
             } else {
               diffEl.className = 'nb-ana-v even';
-              diffEl.textContent = `기준점과 동일 (${diff.toFixed(1)}점)`;
+              diffEl.textContent = `박빙 (${diff > 0 ? '+' : ''}${diff.toFixed(1)})`;
             }
           } else {
             diffEl.className = 'nb-ana-v even';
@@ -1994,12 +2006,19 @@
           }
         }
 
+        const wlEl = document.getElementById('nb-ana-wl');
+        if (wlEl) {
+          if (hWinPct >= 58) { wlEl.className = 'nb-ana-v u'; wlEl.textContent = `${nbTeam} 승 (${hWinPct}%)`; }
+          else if (hWinPct <= 42) { wlEl.className = 'nb-ana-v o'; wlEl.textContent = `${nbOpp} 승 (${100 - hWinPct}%)`; }
+          else { wlEl.className = 'nb-ana-v even'; wlEl.textContent = `접전 (${hWinPct}%)`; }
+        }
+
         const reasonEl = document.getElementById('nb-ana-reason');
         if (reasonEl) {
           const hAvg = sH.avgTot !== null ? `${sH.avgTot.toFixed(1)}점` : '-';
           const aAvg = sA.avgTot !== null ? `${sA.avgTot.toFixed(1)}점` : '-';
           const bAvg = sB.avgTot !== null ? `${sB.avgTot.toFixed(1)}점` : '-';
-          reasonEl.textContent = `평균 구성: 상대전적 ${hAvg}(U${sH.u}/O${sH.o}) · ${nbTeam} 최근5G ${aAvg} · ${nbOpp} 최근5G ${bAvg}`;
+          reasonEl.textContent = `근거: 상대전적 ${sH.w}승${sH.l}패(${hAvg}) · ${nbTeam} 최근5G ${sA.w}승${sA.l}패(${aAvg}) · ${nbOpp} 최근5G ${sB.w}승${sB.l}패(${bAvg}). ※ 통계 1차 예상(부상·결장 미포함)`;
         }
         anaCard.style.display = '';
       } else {
