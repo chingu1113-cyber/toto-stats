@@ -14,6 +14,7 @@
     '2': { name: '무', long: '무승부', dot: 'draw' },
     '3': { name: '패', long: '원정승', dot: 'loss' }
   };
+  var DOMESTIC = window.TOTO_DOMESTIC || null;
 
   var state = {
     view: 'home',
@@ -31,7 +32,20 @@
     deferredPrompt: null,
     justInstalled: false,
     standalone: false,
-    installTrigger: null
+    installTrigger: null,
+    domestic: {
+      scope: 'all',
+      leagueMode: 'all',
+      leagueId: '',
+      sort: 'n',
+      genPat: '321',
+      hcpPat: '132',
+      combo: '321·132',
+      oddsValid: true,
+      odds: { g: [4.40, 3.90, 1.53], h: [2.24, 3.45, 2.50] },
+      expanded: null,
+      showCount: 30
+    }
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -1098,12 +1112,644 @@
     });
   }
 
+  /* ── 국내 결합 (베트맨 프로토 일반 × 핸디 ±1.0) ──── */
+  var DQ_SCOPE_LABEL = { 'all': '전체 (±1.0)', '+1': 'H +1.0만', '-1': 'H -1.0만' };
+  var DQ_SCOPE_DEFS = [
+    { key: 'all', label: '전체 (±1.0)' },
+    { key: '+1', label: 'H +1.0만' },
+    { key: '-1', label: 'H -1.0만' }
+  ];
+  var DQ_LEAGUE_DEFS = [
+    { key: 'all', label: '전체 리그' },
+    { key: 'major9', label: '주요 9개' },
+    { key: 'other', label: '기타 리그' }
+  ];
+  var DQ_SORT_DEFS = [
+    { key: 'n', label: '경기 수(n) 많은 순' },
+    { key: 'gDraw', label: '일반 무승부율 높은 순' },
+    { key: 'gHome', label: '일반 홈승률 높은 순' },
+    { key: 'gAway', label: '일반 원정승률 높은 순' },
+    { key: 'code', label: '조합코드 순' }
+  ];
+  var DQ_TABLE_PATS = ['123', '132', '321', '312'];
+  var DM = null;
+
+  function domesticModel() {
+    if (DM) return DM;
+    if (!DOMESTIC || !DOMESTIC.matches) return null;
+    var idx = {};
+    (DOMESTIC.cols || []).forEach(function (c, i) { idx[c] = i; });
+    var leagues = DOMESTIC.leagues || [];
+    var matches = DOMESTIC.matches.map(function (r) {
+      return {
+        round: r[idx.round], date: r[idx.date], time: r[idx.time], li: r[idx.league],
+        home: r[idx.home], away: r[idx.away], hs: r[idx.hs], as: r[idx.as],
+        g: [r[idx.gH], r[idx.gD], r[idx.gA]],
+        hsign: r[idx.hSign],
+        h: [r[idx.hH], r[idx.hD], r[idx.hA]],
+        tie: r[idx.tie], gp: r[idx.gp], hp: r[idx.hp], gR: r[idx.gR], hR: r[idx.hR],
+        combo: r[idx.gp] + '·' + r[idx.hp]
+      };
+    });
+    DM = { data: DOMESTIC, leagues: leagues, matches: matches, totals: DOMESTIC.totals || {}, rounds: DOMESTIC.rounds || [] };
+    return DM;
+  }
+
+  function dqFindLeague(dm, id) {
+    for (var i = 0; i < dm.leagues.length; i++) if (dm.leagues[i].id === id) return dm.leagues[i];
+    return null;
+  }
+
+  function dqLeagueLabel(dm) {
+    var d = state.domestic;
+    if (d.leagueMode === 'major9') return '주요 9개 리그';
+    if (d.leagueMode === 'other') return '기타 리그';
+    if (d.leagueMode === 'league') {
+      var lg = dqFindLeague(dm, d.leagueId);
+      return lg ? lg.ko : '리그';
+    }
+    return '전체 리그';
+  }
+
+  function patternFromOdds(vals) {
+    var idx = [0, 1, 2].sort(function (i, j) { return (vals[i] - vals[j]) || (i - j); });
+    var code = idx.map(function (i) { return String(i + 1); }).join('');
+    var tie = Math.abs(vals[0] - vals[1]) < 0.0005 || Math.abs(vals[1] - vals[2]) < 0.0005 || Math.abs(vals[0] - vals[2]) < 0.0005;
+    return { code: code, tie: tie };
+  }
+
+  function dqFilterMatches(dm, scope, mode, leagueId) {
+    return dm.matches.filter(function (m) {
+      if (scope === '+1' && m.hsign !== 1) return false;
+      if (scope === '-1' && m.hsign !== -1) return false;
+      if (mode === 'major9') return !!dm.leagues[m.li].major;
+      if (mode === 'other') return !dm.leagues[m.li].major;
+      if (mode === 'league') return dm.leagues[m.li].id === leagueId;
+      return true;
+    });
+  }
+
+  function dqAggregate(matches) {
+    var map = {};
+    var total = 0;
+    matches.forEach(function (m) {
+      var b = map[m.combo];
+      if (!b) {
+        b = map[m.combo] = {
+          key: m.combo, gp: m.gp, hp: m.hp, n: 0,
+          g: { '승': 0, '무': 0, '패': 0 }, h: { '승': 0, '무': 0, '패': 0 },
+          gtie: 0, htie: 0, tieAny: 0
+        };
+      }
+      b.n += 1; total += 1;
+      b.g[m.gR] += 1;
+      b.h[m.hR] += 1;
+      if (m.tie & 1) b.gtie += 1;
+      if (m.tie & 2) b.htie += 1;
+      if (m.tie) b.tieAny += 1;
+    });
+    return { map: map, total: total };
+  }
+
+  function dqSortList(list, sort) {
+    if (sort === 'code') {
+      return list.sort(function (a, b) { return (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || (b.n - a.n); });
+    }
+    var getters = {
+      n: function (b) { return b.n; },
+      gHome: function (b) { return b.g['승'] / b.n; },
+      gDraw: function (b) { return b.g['무'] / b.n; },
+      gAway: function (b) { return b.g['패'] / b.n; }
+    };
+    var f = getters[sort] || getters.n;
+    return list.sort(function (a, b) {
+      return (f(b) - f(a)) || (b.n - a.n) || (a.key < b.key ? -1 : 1);
+    });
+  }
+
+  function dqSortBtn(key, label, asc) {
+    var active = state.domestic.sort === key;
+    var arrow = active ? (asc ? '▲' : '▼') : '';
+    return '<button type="button" class="dq-sort-btn' + (active ? ' active' : '') + '" data-dq-sort="' + key + '">' + label + (arrow ? '<i>' + arrow + '</i>' : '') + '</button>';
+  }
+
+  function dqStatTd(cnt, n, cls, extra) {
+    return '<td class="dq-stat ' + cls + (extra ? ' ' + extra : '') + '"><b>' + p1(pct(cnt, n)) + '<small>%</small></b><span>' + cnt + '</span></td>';
+  }
+
+  function dqResPill(label) {
+    var cls = label === '승' ? 'win' : (label === '무' ? 'draw' : 'loss');
+    return '<span class="dq-res-pill ' + cls + '">' + label + '</span>';
+  }
+
+  function dqMatchHtml(m, dm) {
+    var lg = dm.leagues[m.li] || { ko: '' };
+    var h = m.hsign > 0 ? '+1.0' : '-1.0';
+    var tieTxt = [];
+    if (m.tie & 1) tieTxt.push('일반');
+    if (m.tie & 2) tieTxt.push('핸디');
+    return '<div class="dq-match">' +
+      '<div class="dq-m-top">' +
+        '<span class="dq-m-round">' + m.round + '회</span>' +
+        '<span class="dq-m-date">' + fmtDate(m.date).slice(5) + ' ' + m.time + '</span>' +
+        '<span class="dq-m-league">' + esc(lg.ko) + '</span>' +
+        (tieTxt.length ? '<span class="dq-flag tie">동배당 ' + tieTxt.join('·') + '</span>' : '') +
+      '</div>' +
+      '<div class="dq-m-teams">' +
+        '<span class="dq-m-team home">' + esc(m.home) + '</span>' +
+        '<span class="dq-m-score">' + m.hs + ' : ' + m.as + '</span>' +
+        '<span class="dq-m-team away">' + esc(m.away) + '</span>' +
+      '</div>' +
+      '<div class="dq-m-odds">' +
+        '<div class="dq-mo gen"><span class="dq-mo-tag">일반</span><span class="dq-mo-vals">승 ' + m.g[0].toFixed(2) + ' 무 ' + m.g[1].toFixed(2) + ' 패 ' + m.g[2].toFixed(2) + '</span><span class="dq-mo-arrow">→</span><b>' + m.gp + '</b>' + dqResPill(m.gR) + '</div>' +
+        '<div class="dq-mo hcp"><span class="dq-mo-tag">핸디 ' + h + '</span><span class="dq-mo-vals">승 ' + m.h[0].toFixed(2) + ' 무 ' + m.h[1].toFixed(2) + ' 패 ' + m.h[2].toFixed(2) + '</span><span class="dq-mo-arrow">→</span><b>' + m.hp + '</b>' + dqResPill(m.hR) + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function dqDetailRow(key, matches, dm, showCount) {
+    var list = matches.filter(function (m) { return m.combo === key; });
+    list.sort(function (a, b) {
+      if (b.round !== a.round) return b.round - a.round;
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      if (a.time !== b.time) return a.time < b.time ? 1 : -1;
+      return 0;
+    });
+    var shown = list.slice(0, showCount);
+    var more = list.length - shown.length;
+    return '<tr class="dq-detail-row"><td colspan="8"><div class="dq-detail-inner">' +
+      '<div class="dq-detail-head"><strong>' + esc(key.split('·').join(' · ')) + '</strong>' +
+        '<span>실제 경기 ' + fmtInt(list.length) + '경기' + (more > 0 ? ' · 최근 ' + shown.length + '경기' : '') + ' · 최근 회차부터</span></div>' +
+      shown.map(function (m) { return dqMatchHtml(m, dm); }).join('') +
+      (more > 0 ? '<button type="button" class="dq-more-btn" data-dq-more="1">더 보기 (+' + Math.min(30, more) + '경기)</button>' : '') +
+      '</div></td></tr>';
+  }
+
+  function renderDomesticKpi(dm) {
+    var el = $('#domesticKpi');
+    if (!el) return;
+    var D = dm.data, t = dm.totals;
+    el.innerHTML =
+      '<div class="kpi-card"><div class="kpi-label"><i class="home"></i>유효 경기</div><div class="kpi-value">' + fmtInt(t.valid) + '</div><div class="kpi-league">' + D.roundFrom + '~' + D.roundTo + '회차</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label"><i class="home"></i>H +1.0</div><div class="kpi-value">' + fmtInt(t.hPlus) + '</div><div class="kpi-league">홈 +1골 핸디</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label"><i class="draw"></i>H -1.0</div><div class="kpi-value">' + fmtInt(t.hMinus) + '</div><div class="kpi-league">홈 -1골 핸디</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label"><i class="goal"></i>리그</div><div class="kpi-value">' + t.leagues + '</div><div class="kpi-league">주요 9+기타 ' + t.otherLeagues + '</div></div>';
+  }
+
+  function renderDomesticControls(dm) {
+    var d = state.domestic;
+    var scopeEl = $('#dqScopeSeg');
+    if (scopeEl) scopeEl.innerHTML = DQ_SCOPE_DEFS.map(function (x) {
+      var active = d.scope === x.key;
+      return '<button type="button" class="seg-btn' + (active ? ' active' : '') + '" data-dq-scope="' + x.key + '" aria-pressed="' + active + '">' + x.label + '</button>';
+    }).join('');
+
+    var leagueEl = $('#dqLeagueSeg');
+    if (leagueEl) leagueEl.innerHTML = DQ_LEAGUE_DEFS.map(function (x) {
+      var active = d.leagueMode === x.key;
+      var label = x.label + (x.key === 'other' ? ' (' + dm.totals.otherLeagues + ')' : '');
+      return '<button type="button" class="seg-btn' + (active ? ' active' : '') + '" data-dq-league-mode="' + x.key + '" aria-pressed="' + active + '">' + label + '</button>';
+    }).join('');
+
+    var sel = $('#dqLeagueSelect');
+    if (sel) {
+      var major = dm.leagues.filter(function (l) { return l.major; });
+      var other = dm.leagues.filter(function (l) { return !l.major; });
+      sel.innerHTML =
+        '<option value="__all">전체 리그 (' + fmtInt(dm.totals.valid) + '경기)</option>' +
+        '<option value="__major9">주요 9개 리그 (' + fmtInt(dm.totals.major9Matches) + '경기)</option>' +
+        '<option value="__other">기타 리그 (' + fmtInt(dm.totals.otherMatches) + '경기)</option>' +
+        '<optgroup label="주요 9개 리그">' + major.map(function (l) {
+          return '<option value="' + l.id + '">' + esc(l.ko) + ' (' + l.n + '경기)</option>';
+        }).join('') + '</optgroup>' +
+        '<optgroup label="기타 리그 (경기 수 순)">' + other.map(function (l) {
+          return '<option value="' + l.id + '">' + esc(l.ko) + ' (' + l.n + '경기)</option>';
+        }).join('') + '</optgroup>';
+      sel.value = d.leagueMode === 'league' ? d.leagueId : '__' + d.leagueMode;
+    }
+
+    var sortSel = $('#dqSortSelect');
+    if (sortSel) {
+      sortSel.innerHTML = DQ_SORT_DEFS.map(function (x) {
+        return '<option value="' + x.key + '">' + x.label + '</option>';
+      }).join('');
+      sortSel.value = d.sort;
+    }
+  }
+
+  function renderDqPatternButtons() {
+    var d = state.domestic;
+    ['gen', 'hcp'].forEach(function (kind) {
+      var el = $(kind === 'gen' ? '#dqGenBtns' : '#dqHcpBtns');
+      if (!el) return;
+      var cur = kind === 'gen' ? d.genPat : d.hcpPat;
+      el.innerHTML = DQ_TABLE_PATS.map(function (p) {
+        var active = cur === p;
+        return '<button type="button" class="seg-btn' + (active ? ' active' : '') + '" data-dq-pat="' + p + '" aria-pressed="' + active + '">' +
+          p + '<small>' + esc(PATTERN_NAMES[p] || '') + '</small></button>';
+      }).join('');
+    });
+  }
+
+  function renderDomesticTable(dm) {
+    var wrap = $('#dqTableWrap');
+    if (!wrap) return;
+    var d = state.domestic;
+    var matches = dqFilterMatches(dm, d.scope, d.leagueMode, d.leagueId);
+    var agg = dqAggregate(matches);
+    var list = Object.keys(agg.map).map(function (k) { return agg.map[k]; });
+    dqSortList(list, d.sort);
+
+    var sub = $('#dqTableSub');
+    if (sub) sub.textContent = dqLeagueLabel(dm) + ' · ' + DQ_SCOPE_LABEL[d.scope] + ' · N ' + fmtInt(agg.total) + ' · 조합 ' + list.length + '개';
+
+    if (!list.length) {
+      wrap.innerHTML = '<div class="dq-empty">선택한 조건에 해당하는 경기가 없습니다.</div>';
+      return;
+    }
+
+    var head = '<thead>' +
+      '<tr class="dq-head-top">' +
+        '<th rowspan="2" class="dq-th-combo">' + dqSortBtn('code', '조합', true) + '</th>' +
+        '<th rowspan="2" class="dq-th-n">' + dqSortBtn('n', 'N', false) + '</th>' +
+        '<th colspan="3" class="dq-th-group g">일반 승무패</th>' +
+        '<th colspan="3" class="dq-th-group h">핸디 ±1.0 승무패</th>' +
+      '</tr>' +
+      '<tr class="dq-head-sub">' +
+        '<th class="dq-th-sub g">' + dqSortBtn('gHome', '승', false) + '</th>' +
+        '<th class="dq-th-sub g">' + dqSortBtn('gDraw', '무', false) + '</th>' +
+        '<th class="dq-th-sub g">' + dqSortBtn('gAway', '패', false) + '</th>' +
+        '<th class="dq-th-sub h dq-h-start">승</th>' +
+        '<th class="dq-th-sub h">무</th>' +
+        '<th class="dq-th-sub h">패</th>' +
+      '</tr>' +
+    '</thead>';
+
+    var body = list.map(function (b) {
+      var isSel = d.combo === b.key;
+      var isOpen = d.expanded === b.key;
+      var flags = '';
+      if (b.n < 5) flags += '<span class="dq-flag low">표본 적음</span>';
+      if (b.tieAny) flags += '<span class="dq-flag tie">동배당 ' + b.tieAny + '</span>';
+      var row = '<tr class="dq-row' + (isSel ? ' is-selected' : '') + (isOpen ? ' is-open' : '') + '" data-dq-combo="' + esc(b.key) + '" tabindex="0" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+        '<td class="dq-combo-cell"><div class="dq-combo-code">' + esc(b.gp) + '<span>·</span>' + esc(b.hp) + '</div>' +
+          '<div class="dq-combo-name">' + esc(PATTERN_NAMES[b.gp] || '') + '·' + esc(PATTERN_NAMES[b.hp] || '') + '</div>' +
+          (flags ? '<div class="dq-combo-flags">' + flags + '</div>' : '') + '</td>' +
+        '<td class="dq-n-cell">' + b.n + '</td>' +
+        dqStatTd(b.g['승'], b.n, 'g') + dqStatTd(b.g['무'], b.n, 'g') + dqStatTd(b.g['패'], b.n, 'g') +
+        dqStatTd(b.h['승'], b.n, 'h', 'dq-h-start') + dqStatTd(b.h['무'], b.n, 'h') + dqStatTd(b.h['패'], b.n, 'h') +
+      '</tr>';
+      if (isOpen) row += dqDetailRow(b.key, matches, dm, d.showCount);
+      return row;
+    }).join('');
+
+    wrap.innerHTML = '<table class="dq-table">' + head + '<tbody>' + body + '</tbody></table>';
+  }
+
+  function dqOrderOddsText(vals, tag) {
+    var names = ['승', '무', '패'];
+    var arr = [0, 1, 2].map(function (i) { return { d: i + 1, name: names[i], v: vals[i] }; });
+    arr.sort(function (a, b) { return (a.v - b.v) || (a.d - b.d); });
+    var html = '<span class="dq-ord-tag ' + (tag === '일반' ? 'g' : 'h') + '">' + tag + '</span>';
+    for (var i = 0; i < arr.length; i++) {
+      if (i > 0) html += '<span class="lt">' + (Math.abs(arr[i].v - arr[i - 1].v) < 0.0005 ? '=' : '&lt;') + '</span>';
+      html += '<b>' + arr[i].name + ' ' + arr[i].v.toFixed(2) + '</b>';
+    }
+    return html;
+  }
+
+  function dqOrderNames(code, tag) {
+    var html = '<span class="dq-ord-tag ' + (tag === '일반' ? 'g' : 'h') + '">' + tag + '</span>';
+    html += code.split('').map(function (d) { return '<b>' + (DIGITS[d] ? DIGITS[d].name : d) + '</b>'; }).join('<span class="lt">&lt;</span>');
+    return html;
+  }
+
+  function dqResGroup(tag, cls, sub, obj, n) {
+    var cells = ['승', '무', '패'].map(function (k) {
+      var c = k === '승' ? 'win' : (k === '무' ? 'draw' : 'loss');
+      return '<div class="dq-res-cell ' + c + '"><span class="k">' + k + '</span><strong>' + p1(pct(obj[k], n)) + '%</strong><small>' + obj[k] + '경기</small></div>';
+    }).join('');
+    return '<div class="dq-res-group"><div class="dq-res-head"><span class="dq-tag ' + cls + '">' + tag + '</span><span class="tiny">' + sub + '</span></div><div class="dq-res-trio">' + cells + '</div></div>';
+  }
+
+  function dqLeagueBreakdown(dm, combo, scope) {
+    var map = {};
+    var total = 0;
+    dm.matches.forEach(function (m) {
+      if (scope === '+1' && m.hsign !== 1) return;
+      if (scope === '-1' && m.hsign !== -1) return;
+      if (m.combo !== combo) return;
+      var b = map[m.li];
+      if (!b) b = map[m.li] = { li: m.li, n: 0, g: { '승': 0, '무': 0, '패': 0 }, h: { '승': 0, '무': 0, '패': 0 } };
+      b.n += 1; total += 1; b.g[m.gR] += 1; b.h[m.hR] += 1;
+    });
+    var list = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return (b.n - a.n) || (a.li - b.li); });
+    if (!list.length) return '';
+
+    function rowHtml(b) {
+      var lg = dm.leagues[b.li];
+      var g = b.g, h = b.h, n = b.n;
+      return '<button type="button" class="dq-lb-row" data-dq-pick-league="' + esc(lg.id) + '">' +
+        '<div class="dq-lb-top"><strong>' + esc(lg.ko) + '</strong><span class="dq-lb-n">N ' + n + '</span>' +
+          (n < 5 ? '<span class="dq-flag low">표본 적음</span>' : '') + '<span class="dq-lb-go">리그 보기 ›</span></div>' +
+        '<div class="dq-lb-line g"><span class="lg-tag">일반</span> 승 ' + p1(pct(g['승'], n)) + '% (' + g['승'] + ') · 무 ' + p1(pct(g['무'], n)) + '% (' + g['무'] + ') · 패 ' + p1(pct(g['패'], n)) + '% (' + g['패'] + ')</div>' +
+        '<div class="dq-lb-line h"><span class="lg-tag">핸디</span> 승 ' + p1(pct(h['승'], n)) + '% (' + h['승'] + ') · 무 ' + p1(pct(h['무'], n)) + '% (' + h['무'] + ') · 패 ' + p1(pct(h['패'], n)) + '% (' + h['패'] + ')</div>' +
+      '</button>';
+    }
+
+    var head = list.slice(0, 10);
+    var rest = list.slice(10);
+    return '<div class="dq-lb">' +
+      '<div class="dq-lb-head"><strong>' + esc(combo.split('·').join(' · ')) + ' 리그별 통계</strong>' +
+        '<span class="tiny">전체 리그 · ' + DQ_SCOPE_LABEL[scope] + ' · N ' + fmtInt(total) + ' · ' + list.length + '개 리그</span></div>' +
+      '<div class="dq-lb-list">' + head.map(rowHtml).join('') +
+        (rest.length ? '<details class="dq-lb-more"><summary>나머지 ' + rest.length + '개 리그 보기</summary><div class="dq-lb-list">' + rest.map(rowHtml).join('') + '</div></details>' : '') +
+      '</div></div>';
+  }
+
+  function renderDomesticResult(dm) {
+    var el = $('#dqResult');
+    if (!el) return;
+    var d = state.domestic;
+    var gp = d.genPat, hp = d.hcpPat, combo = gp + '·' + hp;
+    var matches = dqFilterMatches(dm, d.scope, d.leagueMode, d.leagueId);
+    var agg = dqAggregate(matches);
+    var b = agg.map[combo];
+    var filterLabel = dqLeagueLabel(dm) + ' · ' + DQ_SCOPE_LABEL[d.scope];
+
+    var orderHtml;
+    if (d.oddsValid && d.odds) {
+      orderHtml = '<div class="calc-order">' + dqOrderOddsText(d.odds.g, '일반') + ' <span class="sep">/</span> ' + dqOrderOddsText(d.odds.h, '핸디') + '</div>';
+    } else {
+      orderHtml = '<div class="calc-order">' + dqOrderNames(gp, '일반') + ' <span class="sep">/</span> ' + dqOrderNames(hp, '핸디') + '</div>';
+    }
+
+    var html = '<div class="calc-out dq-out' + (b ? '' : ' is-miss') + '">' +
+      '<div class="dq-out-top">' +
+        '<div class="dq-out-code">' + esc(gp) + '<span>·</span>' + esc(hp) + '</div>' +
+        '<div class="dq-out-title"><strong>' + esc(PATTERN_NAMES[gp] || '') + ' · ' + esc(PATTERN_NAMES[hp] || '') + '</strong>' + orderHtml + '</div>' +
+      '</div>';
+
+    if (b) {
+      html += '<div class="dq-out-meta">' + esc(filterLabel) + ' · <b>N ' + fmtInt(b.n) + '</b>' +
+        (b.n < 5 ? ' <span class="dq-flag low">표본 적음</span>' : '') +
+        (b.tieAny ? ' <span class="dq-flag tie">동배당 ' + b.tieAny + '</span>' : '') +
+        '</div>' +
+        '<div class="dq-res-groups">' +
+          dqResGroup('일반', 'gen', '실제 90분 결과', b.g, b.n) +
+          dqResGroup('핸디 ±1.0', 'hcp', '홈 득점 + 핸디 기준', b.h, b.n) +
+        '</div>';
+    } else {
+      html += '<div class="dq-out-meta">' + esc(filterLabel) + ' · <b>N 0</b></div>' +
+        '<p class="calc-hint error">현재 필터(' + esc(dqLeagueLabel(dm)) + ' · ' + esc(DQ_SCOPE_LABEL[d.scope]) + ')에는 ' + esc(combo) + ' 조합 경기가 없습니다.</p>' +
+        '<button type="button" class="mini-link-btn" data-dq-show-all="1">전체 리그 · 전체(±1.0)로 보기</button>';
+    }
+
+    var anyInput = ['#dqGH', '#dqGD', '#dqGA', '#dqHH', '#dqHD', '#dqHA'].some(function (sel) {
+      var inp = $(sel);
+      return !!(inp && inp.value.trim() !== '');
+    });
+    if (!d.oddsValid && anyInput) {
+      html += '<p class="calc-hint error dq-input-hint">배당 6개를 모두 1보다 큰 숫자로 입력하면 조합이 자동 계산됩니다. 예: 4.40 / 3.90 / 1.53 · 2.24 / 3.45 / 2.50</p>';
+    }
+
+    html += dqLeagueBreakdown(dm, combo, d.scope);
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  function renderDomesticSource(dm) {
+    var el = $('#domesticSource');
+    if (!el) return;
+    var D = dm.data, t = dm.totals;
+    var roundRows = (dm.rounds || []).map(function (r) {
+      return '<div class="dq-round-row"><strong>' + r[0] + '회</strong><span>' + fmtDate(r[1]).slice(5) + ' ~ ' + fmtDate(r[2]).slice(5) + '</span><b>' + r[3] + '경기</b></div>';
+    }).join('');
+    el.innerHTML = '<div class="source-title">국내 프로토 데이터 출처 · 기준</div>' +
+      '<div class="source-meta"><strong>해외 배당이 아닌 국내 베트맨 프로토 승부식 배당</strong>입니다. 샤프픽 프로토 회차별 페이지의 베트맨 고정배당(마감·현재 배당)을 사용했습니다.</div>' +
+      '<ul class="source-notes">' +
+        '<li><strong>기간</strong>: 2026년 ' + D.roundFrom + '~' + D.roundTo + '회차 (' + D.roundsParsed + '회차) · 축구만 · 일반 1X2 + 핸디(±1.0) + 최종 결과 확정 <strong>' + fmtInt(t.valid) + '경기</strong></li>' +
+        '<li><strong>핸디 범위</strong>: H +1.0 ' + fmtInt(t.hPlus) + '경기 · H -1.0 ' + fmtInt(t.hMinus) + '경기 (H ±2.0·±3.0·0.5 등 다른 핸디는 제외)</li>' +
+        '<li><strong>제외</strong>: 결과 미확정·특례 ' + fmtInt(t.excludedNonFinal) + '경기, ±1.0 핸디 없는 경기 ' + fmtInt(t.excludedNoHandicapPm1) + '경기 (원본 축구 ' + fmtInt(t.soccerRows) + '경기)</li>' +
+        '<li><strong>리그</strong>: 주요 9개 리그 ' + fmtInt(t.major9Matches) + '경기 + 기타 ' + t.otherLeagues + '개 리그 ' + fmtInt(t.otherMatches) + '경기 = ' + t.leagues + '개 리그</li>' +
+        '<li><strong>패턴</strong>: 1=승, 2=무, 3=패 · 배당이 낮은 순. 배당이 같으면 1→2→3 순으로 코드를 매기고 ‘동배당’ 배지로 표시 (동배당: 일반 ' + t.genTies + '건 · 핸디 ' + t.hcpTies + '건 · 둘 다 ' + t.bothTies + '건)</li>' +
+        '<li><strong>배당</strong>: 각 회차 페이지의 현재(마감) 고정배당 기준. ▲▼ 옆 숫자는 개장 배당이라 쓰지 않았습니다.</li>' +
+        '<li><strong>핸디 결과</strong>: 홈팀 기준 — H +1.0은 홈 득점 +1, H -1.0은 홈 득점 -1로 계산했습니다.</li>' +
+        '<li><strong>중복 편성</strong>: 연속 회차에 같은 경기가 다시 나온 ' + fmtInt(t.duplicateEntries) + '건은 각 회차 마감 배당 그대로 각각 집계했습니다 (중복 제외 시 ' + fmtInt(t.uniqueFixtures) + '경기).</li>' +
+      '</ul>' +
+      '<div class="source-links"><a class="src-link" href="https://sharppick.app/proto/2026/105/" target="_blank" rel="noopener noreferrer">샤프픽 105회차 페이지 ↗</a>' +
+        '<a class="src-link" href="https://sharppick.app/proto/2026/154/" target="_blank" rel="noopener noreferrer">154회차 페이지 ↗</a></div>' +
+      '<details class="odds-sources"><summary>회차별 유효 경기 수 보기 (' + D.roundsParsed + '회차)</summary><div class="dq-round-list">' + roundRows + '</div></details>';
+  }
+
+  function renderDomestic() {
+    var dm = domesticModel();
+    var sub = $('#domesticSub');
+    if (!dm) {
+      if (sub) sub.textContent = '국내 프로토 데이터를 불러오지 못했습니다.';
+      return;
+    }
+    var D = dm.data;
+    if (sub) sub.textContent = '베트맨 프로토 일반 × 핸디(±1.0) 승무패 통계 · 2026년 ' + D.roundFrom + '~' + D.roundTo + '회차 · ' + fmtInt(dm.totals.valid) + '경기';
+    renderDomesticKpi(dm);
+    renderDomesticControls(dm);
+    renderDqPatternButtons();
+    renderDomesticTable(dm);
+    renderDomesticResult(dm);
+    renderDomesticSource(dm);
+  }
+
+  function dqReadOddsInputs() {
+    var sels = ['#dqGH', '#dqGD', '#dqGA', '#dqHH', '#dqHD', '#dqHA'];
+    var vals = [];
+    for (var i = 0; i < sels.length; i++) {
+      var el = $(sels[i]);
+      if (!el) return null;
+      var raw = el.value.trim().replace(',', '.');
+      if (!/^\d+(?:\.\d*)?$/.test(raw)) return null;
+      var v = Number(raw);
+      if (!isFinite(v) || v <= 1) return null;
+      vals.push(v);
+    }
+    return { g: vals.slice(0, 3), h: vals.slice(3, 6) };
+  }
+
+  function onDqOddsInput() {
+    var dm = domesticModel();
+    if (!dm) return;
+    var o = dqReadOddsInputs();
+    var d = state.domestic;
+    if (o) {
+      var gp = patternFromOdds(o.g).code, hp = patternFromOdds(o.h).code;
+      d.odds = o; d.oddsValid = true;
+      d.genPat = gp; d.hcpPat = hp; d.combo = gp + '·' + hp;
+      d.expanded = d.combo; d.showCount = 30;
+    } else {
+      d.oddsValid = false;
+    }
+    renderDqPatternButtons();
+    renderDomesticResult(dm);
+    renderDomesticTable(dm);
+  }
+
+  function dqToggleRow(key, dm) {
+    var d = state.domestic;
+    var parts = key.split('·');
+    if (d.expanded === key) {
+      d.expanded = null;
+    } else {
+      d.expanded = key;
+      d.showCount = 30;
+    }
+    if (d.combo !== key) d.oddsValid = false;
+    d.genPat = parts[0]; d.hcpPat = parts[1]; d.combo = key;
+    renderDqPatternButtons();
+    renderDomesticTable(dm);
+    renderDomesticResult(dm);
+  }
+
+  function bindDomesticEvents() {
+    var dm = domesticModel();
+    if (!dm) return;
+
+    var scopeEl = $('#dqScopeSeg');
+    if (scopeEl) scopeEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-dq-scope]');
+      if (!btn) return;
+      state.domestic.scope = btn.getAttribute('data-dq-scope');
+      state.domestic.showCount = 30;
+      renderDomesticControls(dm);
+      renderDomesticTable(dm);
+      renderDomesticResult(dm);
+    });
+
+    var leagueSeg = $('#dqLeagueSeg');
+    if (leagueSeg) leagueSeg.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-dq-league-mode]');
+      if (!btn) return;
+      state.domestic.leagueMode = btn.getAttribute('data-dq-league-mode');
+      state.domestic.leagueId = '';
+      state.domestic.showCount = 30;
+      renderDomesticControls(dm);
+      renderDomesticTable(dm);
+      renderDomesticResult(dm);
+    });
+
+    var leagueSel = $('#dqLeagueSelect');
+    if (leagueSel) leagueSel.addEventListener('change', function () {
+      var v = leagueSel.value;
+      if (v === '__all') { state.domestic.leagueMode = 'all'; state.domestic.leagueId = ''; }
+      else if (v === '__major9') { state.domestic.leagueMode = 'major9'; state.domestic.leagueId = ''; }
+      else if (v === '__other') { state.domestic.leagueMode = 'other'; state.domestic.leagueId = ''; }
+      else { state.domestic.leagueMode = 'league'; state.domestic.leagueId = v; }
+      state.domestic.showCount = 30;
+      renderDomesticControls(dm);
+      renderDomesticTable(dm);
+      renderDomesticResult(dm);
+    });
+
+    var sortSel = $('#dqSortSelect');
+    if (sortSel) sortSel.addEventListener('change', function () {
+      state.domestic.sort = sortSel.value;
+      renderDomesticControls(dm);
+      renderDomesticTable(dm);
+    });
+
+    var tableWrap = $('#dqTableWrap');
+    if (tableWrap) {
+      tableWrap.addEventListener('click', function (e) {
+        var sortBtn = e.target.closest('[data-dq-sort]');
+        if (sortBtn) {
+          state.domestic.sort = sortBtn.getAttribute('data-dq-sort');
+          renderDomesticControls(dm);
+          renderDomesticTable(dm);
+          return;
+        }
+        var moreBtn = e.target.closest('[data-dq-more]');
+        if (moreBtn) {
+          state.domestic.showCount += 30;
+          renderDomesticTable(dm);
+          return;
+        }
+        var row = e.target.closest('.dq-row[data-dq-combo]');
+        if (row) dqToggleRow(row.getAttribute('data-dq-combo'), dm);
+      });
+      tableWrap.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var row = e.target && e.target.closest ? e.target.closest('.dq-row[data-dq-combo]') : null;
+        if (!row) return;
+        e.preventDefault();
+        dqToggleRow(row.getAttribute('data-dq-combo'), dm);
+      });
+    }
+
+    ['#dqGenBtns', '#dqHcpBtns'].forEach(function (sel) {
+      var el = $(sel);
+      if (!el) return;
+      el.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-dq-pat]');
+        if (!btn) return;
+        var pat = btn.getAttribute('data-dq-pat');
+        var d = state.domestic;
+        if (sel === '#dqGenBtns') d.genPat = pat; else d.hcpPat = pat;
+        d.combo = d.genPat + '·' + d.hcpPat;
+        d.expanded = d.combo;
+        d.showCount = 30;
+        d.oddsValid = false;
+        d.odds = null;
+        ['#dqGH', '#dqGD', '#dqGA', '#dqHH', '#dqHD', '#dqHA'].forEach(function (s2) {
+          var inp = $(s2);
+          if (inp) inp.value = '';
+        });
+        renderDqPatternButtons();
+        renderDomesticTable(dm);
+        renderDomesticResult(dm);
+      });
+    });
+
+    ['#dqGH', '#dqGD', '#dqGA', '#dqHH', '#dqHD', '#dqHA'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.addEventListener('input', onDqOddsInput);
+    });
+
+    var resEl = $('#dqResult');
+    if (resEl) resEl.addEventListener('click', function (e) {
+      var allBtn = e.target.closest('[data-dq-show-all]');
+      if (allBtn) {
+        var d = state.domestic;
+        d.leagueMode = 'all'; d.leagueId = ''; d.scope = 'all';
+        d.showCount = 30;
+        renderDomesticControls(dm);
+        renderDomesticTable(dm);
+        renderDomesticResult(dm);
+        return;
+      }
+      var pick = e.target.closest('[data-dq-pick-league]');
+      if (pick) {
+        var d2 = state.domestic;
+        d2.leagueMode = 'league';
+        d2.leagueId = pick.getAttribute('data-dq-pick-league');
+        d2.expanded = d2.combo;
+        d2.showCount = 30;
+        renderDomesticControls(dm);
+        renderDomesticTable(dm);
+        renderDomesticResult(dm);
+        var wrap = $('#dqTableWrap');
+        if (wrap && wrap.scrollIntoView) {
+          try { wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { wrap.scrollIntoView(); }
+        }
+      }
+    });
+  }
+
   /* ── Navigation ────────────────────────────────── */
   function goTo(view, opts) {
     opts = opts || {};
     if (view === 'league') {
       if (opts.leagueId && (opts.reset || opts.leagueId !== state.leagueId)) openLeague(opts.leagueId);
       renderDetail();
+    } else if (view === 'domestic') {
+      renderDomestic();
     } else if (view === 'patterns') {
       renderPatterns();
     } else if (view === 'compare') {
@@ -1131,6 +1777,8 @@
 
     var homeCta = $('#homePatternCta');
     if (homeCta) homeCta.addEventListener('click', function () { goTo('patterns'); });
+    var homeDomestic = $('#homeDomesticCta');
+    if (homeDomestic) homeDomestic.addEventListener('click', function () { goTo('domestic'); });
 
     var sortBar = $('#sortBar');
     if (sortBar) sortBar.addEventListener('click', function (e) {
@@ -1314,8 +1962,10 @@
     renderHome();
     renderDetail();
     renderPatterns();
+    renderDomestic();
     bindNavigation();
     bindPatternEvents();
+    bindDomesticEvents();
     bindInstallEvents();
     updateInstallUI();
     registerServiceWorker();
@@ -1326,6 +1976,8 @@
       var wanted = params.get('league');
       var wantedId = byId[wanted] ? wanted : LEAGUES[0].id;
       goTo('league', { leagueId: wantedId, reset: true });
+    } else if (initialView === 'domestic') {
+      goTo('domestic');
     } else if (initialView === 'patterns') {
       goTo('patterns');
     } else if (initialView === 'compare') {

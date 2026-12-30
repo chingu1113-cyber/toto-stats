@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07111f">
-  <meta name="description" content="프리미어리그부터 K리그1·2, J1리그까지 9개 축구 리그의 승무패·홈원정·득실 통계와 1X2 배당 패턴(123·132·321·312)을 한눈에 보는 토토 통계 PWA.">
+  <meta name="description" content="프리미어리그부터 K리그1·2, J1리그까지 9개 축구 리그의 승무패·홈원정·득실 통계와 1X2 배당 패턴(123·132·321·312), 국내 베트맨 프로토 일반×핸디(±1.0) 결합 패턴 통계를 한눈에 보는 토토 통계 PWA.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,6 +43,11 @@
             <span class="date-chip">2026.12.30 조회</span>
           </div>
           <div class="kpi-grid" id="kpiGrid"></div>
+          <button type="button" class="pattern-cta domestic-cta" id="homeDomesticCta" aria-label="국내 결합 패턴 통계 탭 열기">
+            <span class="pc-code" aria-hidden="true">±1.0</span>
+            <span class="pc-copy"><strong>국내 결합 패턴</strong><small>베트맨 프로토 일반 × 핸디(±1.0) · 리그별 조합 통계</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <button type="button" class="pattern-cta" id="homePatternCta" aria-label="배당 패턴 통계 탭 열기">
             <span class="pc-code" aria-hidden="true">123</span>
             <span class="pc-copy"><strong>배당 패턴 통계</strong><small>123 · 132 · 321 · 312 승무패 분포와 계산기</small></span>
@@ -117,6 +122,91 @@
         </section>
 
         <div class="source-card" id="patternSource"></div>
+      </section>
+
+      <!-- ── 국내 결합 (베트맨 프로토 일반 × 핸디 ±1.0) ───── -->
+      <section class="view" id="view-domestic" aria-labelledby="domesticTitle" hidden>
+        <div class="hero compact-hero">
+          <div class="hero-top">
+            <div class="hero-copy">
+              <h2 class="hero-title" id="domesticTitle">국내 결합 패턴</h2>
+              <p class="hero-sub" id="domesticSub">베트맨 프로토 일반 × 핸디(±1.0) 승무패 통계</p>
+            </div>
+            <span class="date-chip">국내 프로토</span>
+          </div>
+          <div class="kpi-grid dq-kpi" id="domesticKpi"></div>
+        </div>
+
+        <section class="section" aria-labelledby="dqTableTitle">
+          <div class="section-head align-start">
+            <div class="min0">
+              <h3 id="dqTableTitle">일반 × 핸디(±1.0) 조합 통계</h3>
+              <p class="section-sub" id="dqTableSub"></p>
+            </div>
+          </div>
+
+          <div class="dq-filter-card">
+            <div class="dq-filter-row">
+              <span class="dq-filter-label">핸디 범위</span>
+              <div class="seg dq-scope-seg" id="dqScopeSeg" role="group" aria-label="핸디 범위 선택"></div>
+            </div>
+            <div class="dq-filter-row">
+              <span class="dq-filter-label">리그 범위</span>
+              <div class="seg dq-league-seg" id="dqLeagueSeg" role="group" aria-label="리그 범위 선택"></div>
+            </div>
+            <div class="dq-filter-selects">
+              <label class="field">
+                <span class="field-label">리그 선택</span>
+                <select id="dqLeagueSelect" class="select" aria-label="통계를 볼 리그 선택"></select>
+              </label>
+              <label class="field">
+                <span class="field-label">정렬</span>
+                <select id="dqSortSelect" class="select" aria-label="조합 정렬 기준"></select>
+              </label>
+            </div>
+          </div>
+
+          <div class="dq-table-wrap" id="dqTableWrap"></div>
+          <p class="scroll-hint dq-scroll-hint">조합 행을 누르면 실제 경기가 펼쳐집니다 · 표 머리글을 눌러 정렬</p>
+        </section>
+
+        <section class="section" aria-labelledby="dqQuickTitle">
+          <div class="section-head align-start">
+            <div class="min0">
+              <h3 id="dqQuickTitle">빠른 조합 검색기</h3>
+              <p class="section-sub">패턴 버튼을 누르거나 일반·핸디 배당 6개를 넣으면 그 조합의 통계와 리그별 분포를 바로 보여줍니다.</p>
+            </div>
+          </div>
+          <div class="calc-card dq-card">
+            <div class="calc-head">
+              <h3>일반 · 핸디(±1.0) 조합 찾기</h3>
+              <span class="tiny">배당 낮은 순 → 1승·2무·3패</span>
+            </div>
+            <div class="dq-picker">
+              <div class="dq-picker-block">
+                <div class="dq-picker-head"><span class="dq-tag gen">일반</span><span class="tiny">1X2 배당 (승·무·패)</span></div>
+                <div class="seg dq-pat-seg" id="dqGenBtns" role="group" aria-label="일반 패턴 선택"></div>
+                <div class="calc-inputs dq-inputs">
+                  <label class="odd-field"><span>승 <small>홈</small></span><input id="dqGH" type="text" inputmode="decimal" autocomplete="off" value="4.40" aria-label="일반 승 배당"></label>
+                  <label class="odd-field"><span>무 <small>무승부</small></span><input id="dqGD" type="text" inputmode="decimal" autocomplete="off" value="3.90" aria-label="일반 무 배당"></label>
+                  <label class="odd-field"><span>패 <small>원정</small></span><input id="dqGA" type="text" inputmode="decimal" autocomplete="off" value="1.53" aria-label="일반 패 배당"></label>
+                </div>
+              </div>
+              <div class="dq-picker-block">
+                <div class="dq-picker-head"><span class="dq-tag hcp">핸디 ±1.0</span><span class="tiny">H +1.0 / H -1.0 배당 (승·무·패)</span></div>
+                <div class="seg dq-pat-seg" id="dqHcpBtns" role="group" aria-label="핸디 패턴 선택"></div>
+                <div class="calc-inputs dq-inputs">
+                  <label class="odd-field"><span>승 <small>홈</small></span><input id="dqHH" type="text" inputmode="decimal" autocomplete="off" value="2.24" aria-label="핸디 승 배당"></label>
+                  <label class="odd-field"><span>무 <small>무승부</small></span><input id="dqHD" type="text" inputmode="decimal" autocomplete="off" value="3.45" aria-label="핸디 무 배당"></label>
+                  <label class="odd-field"><span>패 <small>원정</small></span><input id="dqHA" type="text" inputmode="decimal" autocomplete="off" value="2.50" aria-label="핸디 패 배당"></label>
+                </div>
+              </div>
+            </div>
+            <div id="dqResult" class="dq-result" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <div class="source-card" id="domesticSource"></div>
       </section>
 
       <!-- ── 리그 상세 ───────────────────────────────── -->
@@ -214,6 +304,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m8 10V5m8 14v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 19h18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         <span>홈</span>
       </button>
+      <button type="button" class="nav-btn" data-view="domestic">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="7" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="6" width="7" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>국내 결합</span>
+      </button>
       <button type="button" class="nav-btn" data-view="patterns">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M4 12h12M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         <span>배당 패턴</span>
@@ -272,6 +366,7 @@
   </div>
 
   <script src="./data.js"></script>
+  <script src="./domestic_data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
