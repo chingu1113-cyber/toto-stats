@@ -683,26 +683,26 @@
   /* ---------------- 승무패 계산기 (독식/<3명 & 과몰림 분산) ---------------- */
   .wdl-sim-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
   .wdl-pill {
-    appearance:none; border:1px solid var(--line); background:var(--card-2); color:var(--text);
+    appearance:none; border:1px solid rgba(148,163,184,0.35); background:var(--fill); color:var(--text);
     font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:999px; cursor:pointer;
   }
-  .wdl-pill.active { background:var(--accent); color:#0b1220; border-color:var(--accent); }
+  .wdl-pill.active { background:#2563eb; color:#fff; border-color:#2563eb; }
   .wdl-pill.warn.active { background:#f59e0b; color:#0b1220; border-color:#f59e0b; }
   .wdl-pill.blue.active { background:#38bdf8; color:#0b1220; border-color:#38bdf8; }
   .wdl-inputs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
   .wdl-field label { display:block; font-size:11px; color:var(--quiet); margin-bottom:4px; }
   .wdl-field input {
     width:100%; box-sizing:border-box; padding:8px 10px; border-radius:10px;
-    border:1px solid var(--line); background:var(--card-2); color:var(--text); font:inherit; font-size:14px; font-weight:700;
+    border:1px solid rgba(148,163,184,0.28); background:var(--fill); color:var(--text); font:inherit; font-size:14px; font-weight:700;
   }
   .wdl-summary-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px; }
-  .wdl-stat { background:var(--card-2); border-radius:12px; padding:8px; text-align:center; }
+  .wdl-stat { background:var(--fill); border-radius:12px; padding:8px; text-align:center; }
   .wdl-stat span { display:block; font-size:11px; color:var(--quiet); }
   .wdl-stat strong { display:block; font-size:13px; margin-top:3px; color:var(--text); }
   .wdl-stat strong.gold { color:#fbbf24; }
   .wdl-stat strong.sky { color:#38bdf8; }
   .wdl-match {
-    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px; margin-top:8px;
+    background:var(--card); border:1px solid rgba(148,163,184,0.28); border-radius:14px; padding:10px; margin-top:8px;
   }
   .wdl-match.hot { border-color:#f59e0b; box-shadow:0 0 0 1px rgba(245,158,11,0.28) inset; }
   .wdl-m-head { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; color:var(--quiet); margin-bottom:6px; }
@@ -715,7 +715,7 @@
   .wdl-teams .vs { font-size:11px; color:var(--quiet); font-weight:600; }
   .wdl-opts { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
   .wdl-opt {
-    appearance:none; border:1px solid var(--line); background:var(--card-2); color:var(--text);
+    appearance:none; border:1px solid rgba(148,163,184,0.28); background:var(--fill); color:var(--text);
     border-radius:10px; padding:7px 4px; text-align:center; cursor:pointer; font:inherit;
     transition:background 120ms, border-color 120ms, transform 100ms;
   }
@@ -730,20 +730,22 @@
     appearance:none; border:0; border-radius:12px; padding:11px 10px; font:inherit; font-size:13px; font-weight:800;
     cursor:pointer; background:#f59e0b; color:#0b1220;
   }
-  .wdl-btn.sec { background:var(--card-2); color:var(--text); border:1px solid var(--line); }
+  .wdl-btn.sec { background:var(--fill); color:var(--text); border:1px solid rgba(148,163,184,0.28); }
   .wdl-btn.save { background:#38bdf8; color:#0b1220; }
-  .wdl-table-wrap { overflow-x:auto; margin-top:8px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .wdl-table-wrap { overflow-x:auto; margin-top:8px; border:1px solid rgba(148,163,184,0.28); border-radius:12px; background:var(--card); }
   .wdl-table { border-collapse:collapse; width:max-content; min-width:100%; font-size:11px; }
-  .wdl-table th, .wdl-table td { padding:6px 5px; border-bottom:1px solid var(--line); text-align:center; white-space:nowrap; }
-  .wdl-table th { background:var(--card-2); color:var(--quiet); font-weight:700; position:sticky; top:0; }
+  .wdl-table th, .wdl-table td { padding:7px 5px; border-bottom:1px solid rgba(148,163,184,0.28); text-align:center; white-space:nowrap; background:var(--card); }
+  .wdl-table .st-no { position:sticky; left:0; z-index:3; min-width:28px; }
+  .wdl-table .st-w { position:sticky; left:28px; z-index:3; min-width:62px; box-shadow:2px 0 0 rgba(148,163,184,0.22); }
+  .wdl-table th { background:var(--fill); color:var(--quiet); font-weight:700; position:sticky; top:0; }
   .wdl-chip { display:inline-block; min-width:22px; padding:3px 4px; border-radius:5px; font-weight:800; color:#fff; font-size:11px; }
   .wdl-chip.c0 { background:#2563eb; }
   .wdl-chip.c1 { background:#64748b; }
   .wdl-chip.c2 { background:#dc2626; }
-  .wdl-badge-solo { background:rgba(251,191,36,0.2); color:#fbbf24; padding:2px 6px; border-radius:999px; font-weight:800; }
-  .wdl-badge-few { background:rgba(56,189,248,0.2); color:#38bdf8; padding:2px 6px; border-radius:999px; font-weight:800; }
+  .wdl-badge-solo { background:#f59e0b; color:#111; padding:2px 7px; border-radius:999px; font-weight:800; font-size:11px; }
+  .wdl-badge-few { background:#0284c7; color:#fff; padding:2px 7px; border-radius:999px; font-weight:800; font-size:11px; }
   .wdl-badge-many { background:rgba(148,163,184,0.18); color:var(--quiet); padding:2px 6px; border-radius:999px; }
-  .wdl-saved-item { background:var(--card-2); border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:8px; }
+  .wdl-saved-item { background:var(--fill); border:1px solid rgba(148,163,184,0.28); border-radius:12px; padding:10px; margin-top:8px; }
   .wdl-saved-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:700; }
 
 </style>
@@ -2654,9 +2656,9 @@
       const wTxt = c.expWinners < 0.01 ? c.expWinners.toFixed(4) : c.expWinners.toFixed(2);
       const bCls = c.expWinners < 1 ? 'wdl-badge-solo' : (c.expWinners < 3 ? 'wdl-badge-few' : 'wdl-badge-many');
       const chips = c.picks.map(p => `<td><span class="wdl-chip c${p}">${WDL_LABELS[p]}</span></td>`).join('');
-      return `<tr><td>${String(idx+1).padStart(2,'0')}</td><td><span class="${bCls}">${wTxt}명</span></td><td style="font-weight:800;color:#fbbf24;">${fmtWon(c.estPrize)}</td>${chips}</tr>`;
+      return `<tr><td class="st-no">${String(idx+1).padStart(2,'0')}</td><td class="st-w"><span class="${bCls}">${wTxt}명</span></td><td style="font-weight:800;color:#d97706;">${fmtWon(c.estPrize)}</td>${chips}</tr>`;
     }).join('');
-    tbl.innerHTML = `<thead><tr><th>No</th><th>예상인원</th><th>예상적중금</th>${thMatches}</tr></thead><tbody>${rows}</tbody>`;
+    tbl.innerHTML = `<thead><tr><th class="st-no">No</th><th class="st-w">예상인원</th><th>예상적중금</th>${thMatches}</tr></thead><tbody>${rows}</tbody>`;
   }
   function renderWdl() {
     const panel = document.getElementById('panel-wdl');
@@ -2674,7 +2676,10 @@
     const cost = wdlCombos.length * 1000;
     document.getElementById('wdl-hero-amt').innerHTML = `${cost.toLocaleString()}<span class="unit">원</span>`;
     const fltLabel = wdlFilter === 'solo' ? '독식(<1명)' : (wdlFilter === 'lt3' ? '3명 미만(<3명)' : '전체');
-    document.getElementById('wdl-hero-sub').textContent = `${wdlMode === 'auto' ? '과몰림 분산 자동 생성' : '직접 복식 선택'} · ${wdlCombos.length}조합 · ${fltLabel}`;
+    const wMin = wdlCombos.length ? Math.min(...wdlCombos.map(c => c.expWinners)) : 0;
+    const wMax = wdlCombos.length ? Math.max(...wdlCombos.map(c => c.expWinners)) : 0;
+    const wRange = wdlCombos.length ? ` · 예상 ${wMin < 0.01 ? wMin.toFixed(4) : wMin.toFixed(2)}~${wMax < 0.01 ? wMax.toFixed(4) : wMax.toFixed(2)}명` : '';
+    document.getElementById('wdl-hero-sub').textContent = `${wdlCombos.length}조합 · ${fltLabel}${wRange}`;
     document.getElementById('wdl-btn-mode').textContent = `모드: ${wdlMode === 'auto' ? '분산 자동 생성' : '직접 복식 선택'}`;
 
     renderWdlTable(wdlCombos, res.excluded, res.capped ? '최대 256조합까지만 계산' : (wdlMode === 'auto' ? '적중확률 높은 순 정렬' : ''));
