@@ -747,6 +747,26 @@
   .wdl-badge-many { background:rgba(148,163,184,0.18); color:var(--quiet); padding:2px 6px; border-radius:999px; }
   .wdl-saved-item { background:var(--fill); border:1px solid rgba(148,163,184,0.28); border-radius:12px; padding:10px; margin-top:8px; }
   .wdl-saved-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:700; }
+  .wdl-pat-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
+    margin-bottom:7px; padding:6px 8px; border-radius:9px; background:var(--fill); font-size:11px; color:var(--quiet);
+  }
+  .wdl-pat-bar strong { color:var(--text); }
+  .wdl-pat-btn {
+    appearance:none; border:1px solid rgba(148,163,184,0.4); background:var(--card); color:var(--text);
+    border-radius:6px; padding:2px 7px; font:inherit; font-size:11px; font-weight:700; cursor:pointer;
+  }
+  .wdl-cum { font-size:11px; font-weight:800; padding:2px 7px; border-radius:999px; background:rgba(148,163,184,0.2); color:var(--text); }
+  .wdl-cum.ok { background:#16a34a; color:#fff; }
+  .wdl-cum.few { background:#0284c7; color:#fff; }
+  .wdl-cum.solo { background:#f59e0b; color:#111; }
+  .wdl-cum.bad { background:#dc2626; color:#fff; }
+  .wdl-lock-banner {
+    margin-top:8px; padding:9px 11px; border-radius:10px; font-size:12px; font-weight:800; text-align:center;
+  }
+  .wdl-lock-banner.bad { background:rgba(220,38,38,0.16); color:#ef4444; border:1px solid rgba(220,38,38,0.45); }
+  .wdl-lock-banner.ok { background:rgba(22,163,74,0.14); color:#16a34a; border:1px solid rgba(22,163,74,0.4); }
+
 
 </style>
 </head>
@@ -1086,8 +1106,8 @@
     <div class="card">
       <div class="card-title">🎯 독식 / 3명 미만 필터 &amp; 과몰림 분산</div>
       <div class="wdl-sim-row" id="wdl-filter-row">
-        <button class="wdl-pill blue" data-flt="all">전체 보기</button>
-        <button class="wdl-pill blue active" data-flt="lt3">3명 미만 (&lt;3명)</button>
+        <button class="wdl-pill blue active" data-flt="lt5">5명 미만 (&lt;5명 고정)</button>
+        <button class="wdl-pill blue" data-flt="lt3">3명 미만 (&lt;3명)</button>
         <button class="wdl-pill warn" data-flt="solo">독식 (&lt;1명)</button>
       </div>
       <div class="wdl-sim-row" id="wdl-hot-row">
@@ -1103,12 +1123,13 @@
       </div>
       <div class="wdl-actions">
         <button class="wdl-btn" id="wdl-btn-disperse">🔥 과몰림 분산 자동 생성</button>
-        <button class="wdl-btn sec" id="wdl-btn-chalk">1순위 채우기</button>
+        <button class="wdl-btn save" id="wdl-btn-autoclick">⚡ 자동 클릭 (5명 미만)</button>
       </div>
       <div class="wdl-actions" style="margin-top:6px;">
         <button class="wdl-btn sec" id="wdl-btn-mode">모드: 분산 자동 생성</button>
         <button class="wdl-btn save" id="wdl-btn-save">현재 조합 저장</button>
       </div>
+      <div class="wdl-lock-banner ok" id="wdl-lock-banner">5명 미만 필터 작동 중 · 5명 이상은 자동 제외</div>
       <div class="note" id="wdl-status-note" style="margin-top:8px;">
         투표율 기준: 2026-12-31 11:00 KST (샤프픽/베트맨 2027년 1회차 공개 값) · 1등 배분 25% 기준 추정치
       </div>
@@ -2475,7 +2496,40 @@
 
   let wdlSalesEok = 20;
   let wdlCarryEok = 0;
-  let wdlFilter = 'lt3';
+  let wdlFilter = 'lt5';
+  /* 패턴 추정 (투표율 기반, 실제 프로토 발매 시 버튼으로 변경 가능) */
+  const WDL_PAT_LIST = ['123·123','123·132','132·321','132·312','312·123','321·312','321·321'];
+  function inferWdlPat(p) {
+    const order = [0,1,2].sort((a,b) => p[b] - p[a]);
+    const code = order.map(i => i === 0 ? '1' : (i === 1 ? '2' : '3')).join('');
+    const topP = p[order[0]];
+    if (code === '123') return topP >= 72 ? '123·123' : '123·132';
+    if (code === '132') return '132·321';
+    if (code === '321') return topP >= 72 ? '321·321' : '321·312';
+    if (code === '312') return '312·123';
+    return '132·321';
+  }
+  function wdlLgKey(lg) {
+    if (lg === 'EPL') return 'EPL';
+    if (lg === '라리가') return '라리가';
+    return 'all';
+  }
+  function getWdlPatStats(lg, pat) {
+    try {
+      if (typeof DOM_BY_LG === 'object' && DOM_BY_LG) {
+        const k = wdlLgKey(lg);
+        if (DOM_BY_LG[k] && DOM_BY_LG[k][pat] && DOM_BY_LG[k][pat][0] >= 5) return { src: lg, arr: DOM_BY_LG[k][pat] };
+        if (DOM_BY_LG.all && DOM_BY_LG.all[pat]) return { src: '전체', arr: DOM_BY_LG.all[pat] };
+      }
+    } catch {}
+    return null;
+  }
+  function patHLabel(pat) {
+    return pat.startsWith('1') ? 'H-1' : 'H+1';
+  }
+  let wdlPats = WDL_MATCHES.map(m => inferWdlPat(m.p));
+  let wdlAutoIdx = 0;
+
   let wdlHotTh = 80;
   let wdlCap = 20;
   let wdlMode = 'auto';
@@ -2515,7 +2569,7 @@
   function passWdlFilter(w) {
     if (wdlFilter === 'solo') return w < 1;
     if (wdlFilter === 'lt3') return w < 3;
-    return true;
+    return w < 5;
   }
   function generateDispersedCombos() {
     const base = WDL_MATCHES.map(m => topIdx(m.p));
@@ -2643,7 +2697,7 @@
     const fnote = document.getElementById('wdl-filter-note');
     if (!tbl) return;
     if (cnt) cnt.textContent = String(list.length);
-    const fltName = wdlFilter === 'solo' ? '독식(<1명)' : (wdlFilter === 'lt3' ? '3명 미만(<3명)' : '전체');
+    const fltName = wdlFilter === 'solo' ? '독식(<1명)' : (wdlFilter === 'lt3' ? '3명 미만(<3명)' : '5명 미만(<5명)');
     if (fnote) {
       fnote.textContent = `${fltName} 필터 적용` + (excluded > 0 ? ` · 기준 초과 ${excluded}건 자동 제외` : '') + (extraNote ? ` · ${extraNote}` : '');
     }
@@ -2675,7 +2729,7 @@
     wdlCombos = res.list;
     const cost = wdlCombos.length * 1000;
     document.getElementById('wdl-hero-amt').innerHTML = `${cost.toLocaleString()}<span class="unit">원</span>`;
-    const fltLabel = wdlFilter === 'solo' ? '독식(<1명)' : (wdlFilter === 'lt3' ? '3명 미만(<3명)' : '전체');
+    const fltLabel = wdlFilter === 'solo' ? '독식(<1명)' : (wdlFilter === 'lt3' ? '3명 미만(<3명)' : '5명 미만(<5명)');
     const wMin = wdlCombos.length ? Math.min(...wdlCombos.map(c => c.expWinners)) : 0;
     const wMax = wdlCombos.length ? Math.max(...wdlCombos.map(c => c.expWinners)) : 0;
     const wRange = wdlCombos.length ? ` · 예상 ${wMin < 0.01 ? wMin.toFixed(4) : wMin.toFixed(2)}~${wMax < 0.01 ? wMax.toFixed(4) : wMax.toFixed(2)}명` : '';
@@ -2684,12 +2738,44 @@
 
     renderWdlTable(wdlCombos, res.excluded, res.capped ? '최대 256조합까지만 계산' : (wdlMode === 'auto' ? '적중확률 높은 순 정렬' : ''));
 
+    // 5명 미만 강제 체크 배너
+    const lockEl = document.getElementById('wdl-lock-banner');
+    if (lockEl) {
+      if (wdlCombos.length === 0) {
+        lockEl.className = 'wdl-lock-banner bad';
+        lockEl.textContent = '🚫 5명 이상 조합은 구매 불가 (자동 제외됨) — 자동 클릭 또는 과몰림 분산으로 조정해 주세요';
+      } else {
+        const minW = Math.min(...wdlCombos.map(c => c.expWinners));
+        const maxW = Math.max(...wdlCombos.map(c => c.expWinners));
+        lockEl.className = 'wdl-lock-banner ok';
+        lockEl.textContent = `✅ ${fltLabel} 통과 ${wdlCombos.length}조합 (예상 ${minW < 0.01 ? minW.toFixed(4) : minW.toFixed(2)}~${maxW < 0.01 ? maxW.toFixed(4) : maxW.toFixed(2)}명) · 5명↑ 자동 차단`;
+      }
+    }
+
+    // 1번→14번 누적 예상 인원 계산 (선택한 첫 번째 값 기준, 마킹할수록 뚝뚝 감소!)
     const mEl = document.getElementById('wdl-matches');
+    let cumVotes = totalVotes;
     mEl.innerHTML = WDL_MATCHES.map((m, i) => {
       const maxP = Math.max(...m.p);
       const isHot = maxP >= wdlHotTh;
       const mult = wdlSel[i].length;
       const multCls = mult === 2 ? 'm2' : (mult === 3 ? 'm3' : '');
+      const selProb = wdlSel[i].reduce((acc, k) => acc + Math.max(0.001, m.p[k] / 100), 0);
+      cumVotes *= selProb;
+      const cumTxt = cumVotes >= 1000 ? `${Math.round(cumVotes).toLocaleString()}명` : (cumVotes >= 1 ? `${cumVotes.toFixed(1)}명` : `${cumVotes.toFixed(2)}명`);
+      const cumCls = cumVotes < 1 ? 'solo' : (cumVotes < 3 ? 'few' : (cumVotes < 5 ? 'ok' : (i === 13 ? 'bad' : '')));
+
+      const pat = wdlPats[i] || inferWdlPat(m.p);
+      const [gp, hp] = pat.split('·');
+      const pst = getWdlPatStats(m.lg, pat);
+      let statHtml = '국내 표본 부족';
+      if (pst && pst.arr && pst.arr[0] > 0) {
+        const [tn, w, d, l, hw, hd, hl] = pst.arr;
+        const hpPct = Math.round((hl / tn) * 100);
+        const hTag = (patHLabel(pat) === 'H-1' && hpPct >= 60) ? ` <span style="color:#38bdf8;font-weight:800;">🔵핸패${hpPct}%</span>` : '';
+        statHtml = `${pst.src} ${tn}G · 일반 ${w}/${d}/${l} · ${patHLabel(pat)} ${hw}/${hd}/${hl}${hTag}`;
+      }
+
       const opts = [0,1,2].map(k => {
         const on = wdlSel[i].includes(k) ? `on-${k}` : '';
         const estCnt = Math.round(totalVotes * m.p[k] / 100);
@@ -2698,10 +2784,14 @@
       return `
         <div class="wdl-match ${isHot ? 'hot' : ''}">
           <div class="wdl-m-head">
-            <span class="wdl-m-no">${m.no} <span class="wdl-mult ${multCls}">x${mult}</span> ${m.lg} ${isHot ? `<span class="wdl-hot-badge">🔥 과몰림 ${maxP.toFixed(1)}%</span>` : ''}</span>
-            <span>${m.time}</span>
+            <span class="wdl-m-no">${m.no} <span class="wdl-mult ${multCls}">x${mult}</span> ${m.lg} ${isHot ? `<span class="wdl-hot-badge">🔥${maxP.toFixed(0)}%</span>` : ''}</span>
+            <span class="wdl-cum ${cumCls}">${i === 13 ? '최종 ' : '↓ '}${cumTxt}</span>
           </div>
-          <div class="wdl-teams"><span>${m.h}</span><span class="vs">vs</span><span>${m.a}</span></div>
+          <div class="wdl-pat-bar">
+            <span><strong>일반 ${gp} · ${patHLabel(pat)} ${hp}</strong> (추정) · ${statHtml}</span>
+            <button class="wdl-pat-btn" data-pat-i="${i}">패턴 변경</button>
+          </div>
+          <div class="wdl-teams"><span>${m.h}</span><span class="vs">${m.time}</span><span>${m.a}</span></div>
           <div class="wdl-opts">${opts}</div>
         </div>
       `;
@@ -2716,6 +2806,12 @@
       cur.sort((a,b) => a - b);
       wdlSel[mi] = cur;
       wdlMode = 'manual';
+      renderWdl();
+    }));
+    mEl.querySelectorAll('[data-pat-i]').forEach(btn => btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.patI);
+      const ci = WDL_PAT_LIST.indexOf(wdlPats[i]);
+      wdlPats[i] = WDL_PAT_LIST[(ci + 1) % WDL_PAT_LIST.length];
       renderWdl();
     }));
 
@@ -2744,10 +2840,19 @@
     document.querySelectorAll('#wdl-hot-row .wdl-pill').forEach(b => b.addEventListener('click', () => { wdlHotTh = Number(b.dataset.hot); renderWdl(); }));
     document.querySelectorAll('#wdl-budget-row .wdl-pill').forEach(b => b.addEventListener('click', () => { wdlCap = Number(b.dataset.cap); wdlMode = 'auto'; renderWdl(); }));
     document.getElementById('wdl-btn-disperse').addEventListener('click', () => { wdlMode = 'auto'; renderWdl(); });
-    document.getElementById('wdl-btn-chalk').addEventListener('click', () => {
-      wdlSel = WDL_MATCHES.map(m => [topIdx(m.p)]);
+    document.getElementById('wdl-btn-autoclick').addEventListener('click', () => {
+      const gen = generateDispersedCombos();
+      if (!gen.list.length) {
+        renderWdl();
+        return;
+      }
+      const picked = gen.list[wdlAutoIdx % gen.list.length];
+      wdlAutoIdx++;
+      wdlSel = picked.picks.map(k => [k]);
       wdlMode = 'manual';
       renderWdl();
+      const el = document.getElementById('wdl-matches');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     document.getElementById('wdl-btn-mode').addEventListener('click', () => {
       wdlMode = (wdlMode === 'auto') ? 'manual' : 'auto';
@@ -2758,7 +2863,7 @@
       const saved = loadWdlSaved();
       const now = new Date();
       const stamp = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      const fltTxt = wdlFilter === 'solo' ? '독식(<1명)' : (wdlFilter === 'lt3' ? '<3명' : '전체');
+      const fltTxt = wdlFilter === 'solo' ? '독식(<1명)' : (wdlFilter === 'lt3' ? '<3명' : '<5명');
       saved.unshift({ date: stamp, count: wdlCombos.length, meta: `판매액 ${wdlSalesEok}억 · 과몰림 ${wdlHotTh}%↑ · ${fltTxt}`, combos: wdlCombos });
       saveWdlSaved(saved.slice(0, 15));
       renderWdlSaved();
