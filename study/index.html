@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>종합 공부방</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#14181F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="종합공부방">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f8f9fb;
+    --ink: #17191d;
+    --muted: #5d6470;
+    --line: #e4e7ec;
+    --accent: #2563eb;
+    --accent-soft: #eaf1ff;
+    --green: #15803d;
+    --green-soft: #e8f6ed;
+    --red: #c2410c;
+    --red-soft: #fff1eb;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 6px 20px rgba(15, 23, 42, .04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --surface: #181b21;
+      --surface-2: #20242c;
+      --ink: #f1f3f7;
+      --muted: #a1a8b5;
+      --line: #2a2f39;
+      --accent: #60a5fa;
+      --accent-soft: #1b2840;
+      --green: #4ade80;
+      --green-soft: #162a1f;
+      --red: #fb923c;
+      --red-soft: #311f16;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: 15px; line-height: 1.5;
+  }
+  body {
+    padding: 16px 14px calc(32px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  .hero {
+    background: linear-gradient(135deg, #14181F 0%, #1d3557 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 20px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .hero-left h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .hero-sub { margin: 4px 0 0; font-size: 13px; opacity: .88; }
+  .hero-stat {
+    text-align: right; flex-shrink: 0;
+    background: rgba(255,255,255,.14);
+    border-radius: 14px; padding: 10px 13px;
+  }
+  .hero-stat .lbl { font-size: 11px; opacity: .85; display: block; }
+  .hero-stat .val { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 4px;
+  }
+  .tab {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    min-height: 44px; border-radius: 10px; padding: 0 1px;
+    font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    transition: background .15s, color .15s; white-space: nowrap;
+  }
+  .tab.active { background: var(--accent); color: #fff; }
+  .tab:active { transform: scale(.98); }
+
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 16px; font-weight: 800;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card .hint { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+
+  /* Timer */
+  .timer-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .filter-4 { grid-template-columns: repeat(4, 1fr); }
+  .chip {
+    appearance: none; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    min-height: 44px; border-radius: 12px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  }
+  .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .timer-display {
+    text-align: center; padding: 22px 12px; border-radius: 16px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .timer-time {
+    font-size: 52px; font-weight: 800; letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums; line-height: 1.05;
+  }
+  .timer-state { margin-top: 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .timer-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .btn {
+    appearance: none; border: 0; min-height: 46px; border-radius: 12px;
+    font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    background: var(--accent); color: #fff;
+  }
+  .btn.sub { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  .btn:active { transform: scale(.98); }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-box {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  }
+  .stat-box .k { font-size: 12px; color: var(--muted); }
+  .stat-box .v { font-size: 20px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* Todo */
+  .add-row { display: flex; gap: 8px; }
+  .input, .textarea, .select {
+    width: 100%; min-height: 44px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    padding: 10px 12px; font: inherit; font-size: 14.5px;
+  }
+  .textarea { min-height: 92px; resize: vertical; }
+  .add-btn { flex-shrink: 0; padding: 0 18px; min-height: 44px; }
+  .todo-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .todo-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface-2);
+    min-height: 48px; cursor: pointer;
+  }
+  .todo-item.done { opacity: .62; }
+  .todo-check {
+    width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    font-size: 14px; font-weight: 800; color: #fff;
+  }
+  .todo-item.done .todo-check { background: var(--green); border-color: var(--green); }
+  .todo-text { flex: 1; font-size: 14.5px; word-break: break-word; }
+  .todo-item.done .todo-text { text-decoration: line-through; }
+  .icon-del {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    min-width: 36px; min-height: 36px; border-radius: 8px; font-size: 18px; cursor: pointer;
+  }
+  .empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 18px 8px; }
+
+  /* Lists & copyable commands */
+  .search-wrap { margin-bottom: 10px; }
+  .cmd-list { display: flex; flex-direction: column; gap: 10px; }
+  .cmd-item {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 11px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cmd-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cmd-rank {
+    font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent); flex-shrink: 0;
+  }
+  .cmd-rank.mid { background: var(--green-soft); color: var(--green); }
+  .cmd-rank.adv { background: var(--red-soft); color: var(--red); }
+  .cmd-code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 13px; font-weight: 700; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 9px; word-break: break-all;
+    user-select: text; -webkit-user-select: text;
+  }
+  .cmd-desc { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+  .cmd-copy {
+    appearance: none; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent);
+    min-height: 36px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .cmd-copy.ok { background: var(--green); border-color: var(--green); color: #fff; }
+  .cmd-all-box {
+    width: 100%; min-height: 112px; border-radius: 12px; margin-top: 10px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    padding: 10px 12px; font: inherit; font-size: 13px; line-height: 1.55;
+    user-select: text; -webkit-user-select: text;
+  }
+  .tip-box {
+    margin-top: 12px; padding: 12px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    font-size: 13px; color: var(--muted); line-height: 1.5;
+  }
+
+  /* Quiz */
+  .quiz-score {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 13px; border-radius: 12px; background: var(--accent-soft); color: var(--accent);
+    font-weight: 800; font-size: 14px; margin-bottom: 12px;
+  }
+  .q-card {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2);
+    padding: 13px; margin-bottom: 10px;
+  }
+  .q-meta { font-size: 11.5px; font-weight: 700; color: var(--accent); margin-bottom: 5px; }
+  .q-title { font-size: 14.5px; font-weight: 700; margin-bottom: 10px; line-height: 1.45; }
+  .q-opts { display: flex; flex-direction: column; gap: 7px; }
+  .q-opt {
+    appearance: none; text-align: left; width: 100%; min-height: 44px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 13.5px; cursor: pointer;
+  }
+  .q-opt.correct { background: var(--green-soft); border-color: var(--green); color: var(--green); font-weight: 700; }
+  .q-opt.wrong { background: var(--red-soft); border-color: var(--red); color: var(--red); font-weight: 700; }
+  .q-exp {
+    margin-top: 9px; padding: 9px 11px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--line);
+    font-size: 13px; color: var(--muted); line-height: 1.45; display: none;
+  }
+  .q-exp.show { display: block; }
+  .cbt-link {
+    display: flex; align-items: center; justify-content: space-between;
+    text-decoration: none; color: var(--ink); font-weight: 700; font-size: 14px;
+    border: 1px solid var(--line); background: var(--surface-2);
+    border-radius: 12px; padding: 13px 14px; min-height: 50px;
+  }
+  .cbt-link small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Notes */
+  .note-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .note-item {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 12px;
+  }
+  .note-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .note-badge { font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .note-date { font-size: 12px; color: var(--muted); }
+  .note-body { font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+
+  /* Recipes */
+  .rec-card {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2);
+    overflow: hidden; margin-bottom: 10px;
+  }
+  .rec-head {
+    width: 100%; border: 0; background: transparent; color: var(--ink);
+    min-height: 52px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+    font: inherit; font-size: 14.5px; font-weight: 800; text-align: left; cursor: pointer; gap: 8px;
+  }
+  .rec-meta { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-top: 2px; }
+  .rec-body { display: none; padding: 0 14px 14px; font-size: 13.5px; line-height: 1.55; }
+  .rec-card.open .rec-body { display: block; }
+  .rec-sub { font-weight: 800; font-size: 12.5px; color: var(--accent); margin: 10px 0 4px; }
+  .rec-ing { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .ing-pill {
+    font-size: 12.5px; padding: 5px 10px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+  }
+  .ing-pill.have { background: var(--green-soft); border-color: var(--green); color: var(--green); font-weight: 700; text-decoration: line-through; }
+  .rec-tip { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 600; }
+  .rand-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); margin-bottom: 12px;
+  }
+  .rand-name { font-size: 15px; font-weight: 800; color: var(--accent); }
+
+  /* Food (유튜버 맛집) */
+  .food-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .food-card {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2);
+    padding: 13px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .food-card.visited { border-color: var(--green); background: var(--green-soft); }
+  .food-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .food-name { font-size: 15.5px; font-weight: 800; line-height: 1.3; }
+  .food-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .food-badge {
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .food-badge.pung { background: #fce7f3; color: #be185d; }
+  .food-badge.baek { background: #fef3c7; color: #b45309; }
+  .food-badge.reg { background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+  @media (prefers-color-scheme: dark) {
+    .food-badge.pung { background: #3b192b; color: #f472b6; }
+    .food-badge.baek { background: #382a12; color: #fbbf24; }
+  }
+  .food-menu { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .food-addr { font-size: 12.5px; color: var(--muted); }
+  .food-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .food-btn {
+    appearance: none; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 36px; padding: 0 11px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .food-btn.map { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .food-btn.check.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .region-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .city-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .city-chip {
+    appearance: none; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    min-height: 36px; padding: 0 11px; border-radius: 99px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .city-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px); opacity: 0; pointer-events: none;
+    background: #17191d; color: #fff; padding: 10px 16px; border-radius: 99px;
+    font-size: 13.5px; font-weight: 700; transition: opacity .18s, transform .18s; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (min-width: 680px) {
+    body { padding: 24px 20px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-left">
+      <h1>종합 공부방</h1>
+      <p class="hero-sub">타이머 · 할 일 · 엑셀 · 기출 · 요리 · 맛집</p>
+    </div>
+    <div class="hero-stat">
+      <span class="lbl">오늘 집중</span>
+      <span class="val" id="hero-mins">0분</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="timer">타이머</button>
+    <button class="tab" data-tab="todo">할 일</button>
+    <button class="tab" data-tab="excel">엑셀</button>
+    <button class="tab" data-tab="quiz">기출</button>
+    <button class="tab" data-tab="cook">요리</button>
+    <button class="tab" data-tab="food">맛집</button>
+  </nav>
+
+  <!-- 1. 타이머 -->
+  <section class="panel active" id="panel-timer">
+    <div class="card">
+      <h2>집중 타이머</h2>
+      <div class="timer-presets">
+        <button class="chip active" data-min="25">25분 집중</button>
+        <button class="chip" data-min="50">50분 몰입</button>
+        <button class="chip" data-min="5">5분 휴식</button>
+      </div>
+      <div class="timer-display">
+        <div class="timer-time" id="timer-time">25:00</div>
+        <div class="timer-state" id="timer-state">준비됐어요. 시작 버튼을 눌러 주세요.</div>
+      </div>
+      <div class="timer-actions">
+        <button class="btn" id="timer-toggle">시작</button>
+        <button class="btn sub" id="timer-reset">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>공부 기록</h2>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="k">오늘 누적 시간</div>
+          <div class="v" id="stat-today">0분</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">오늘 완료 세션</div>
+          <div class="v" id="stat-sess">0회</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 할 일 -->
+  <section class="panel" id="panel-todo">
+    <div class="card">
+      <h2>오늘 공부 할 일 <span id="todo-count" style="font-size:13px;color:var(--muted);font-weight:700;"></span></h2>
+      <div class="add-row">
+        <input class="input" id="todo-input" type="text" placeholder="할 일을 적고 추가를 눌러 주세요">
+        <button class="btn add-btn" id="todo-add">추가</button>
+      </div>
+      <div class="todo-list" id="todo-list"></div>
+    </div>
+  </section>
+
+  <!-- 3. 엑셀 자료방 -->
+  <section class="panel" id="panel-excel">
+    <div class="card">
+      <h2>🧮 직장인 필수 엑셀 함수 12선</h2>
+      <p class="hint">수식을 길게 누르거나 <strong>선택</strong> 버튼으로 복사해서 엑셀에 바로 붙여 넣어 보세요.</p>
+      <div class="timer-presets filter-4" id="fn-filter">
+        <button class="chip active" data-lv="all">전체</button>
+        <button class="chip" data-lv="기초">기초</button>
+        <button class="chip" data-lv="중급">중급</button>
+        <button class="chip" data-lv="고급">고급</button>
+      </div>
+      <div class="cmd-list" id="fn-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>⌨️ 엑셀 단축키 25선 (기초 → 고급)</h2>
+      <div class="timer-presets filter-4" id="xl-filter">
+        <button class="chip active" data-lv="all">전체</button>
+        <button class="chip" data-lv="기초">기초</button>
+        <button class="chip" data-lv="중급">중급</button>
+        <button class="chip" data-lv="고급">고급</button>
+      </div>
+      <div class="search-wrap">
+        <input class="input" id="xl-search" type="text" placeholder="단축키 검색 (예: 필터, 합계, 행, 복사)">
+      </div>
+      <div class="cmd-list" id="xl-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>💡 실무 엑셀 핵심 팁 5가지</h2>
+      <div class="cmd-list">
+        <div class="cmd-item"><div class="cmd-desc"><strong>1.</strong> 표 만들 때 <strong>병합(셀 합치기) 금지</strong> — 정렬·필터·피벗 다 깨져요.</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>2.</strong> 원본 데이터는 건드리지 말고 <strong>복사본 시트</strong>에서 작업하세요.</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>3.</strong> <code>Ctrl + T</code>로 표를 만들면 새 행 추가할 때 수식·서식이 자동으로 따라와요.</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>4.</strong> 필터 건 뒤 복사할 땐 꼭 <strong><code>Alt + ;</code></strong> 누르고 복사해야 숨겨진 행이 안 딸려 와요.</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>5.</strong> <strong><code>SUMIFS + IFERROR + XLOOKUP</code></strong> 세 개만 익히면 직장인 실무 80%는 끝나요.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 자격증 기출 연습 -->
+  <section class="panel" id="panel-quiz">
+    <div class="card">
+      <h2>무료 실제 기출문제 CBT</h2>
+      <p class="hint">실제 공식·복원 기출문제는 아래 무료 전자문제집 CBT에서 회차별로 바로 풀고 자동 채점할 수 있어요.</p>
+      <div class="cmd-list">
+        <a class="cbt-link" href="https://www.comcbt.com/xe/c2">
+          <span>컴퓨터활용능력 2급 필기 CBT<small>최신 개편안·회차별 해설집 무료 (comcbt.com)</small></span>
+          <span>→</span>
+        </a>
+        <a class="cbt-link" href="https://www.comcbt.com/">
+          <span>전자문제집 CBT 전체 자격증<small>컴활 1급·워드·정보처리 등 700여 종 무료</small></span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>핵심 연습 퀴즈 10문항 <button class="cmd-copy" id="quiz-reset" type="button">초기화</button></h2>
+      <p class="hint">컴활(엑셀)·SQL 기초·AI 핵심 개념으로 만든 <strong>연습용 자체 문제</strong>예요. (실제 기출문제 원문 아님)</p>
+      <div class="quiz-score">
+        <span id="quiz-stat">진행 0 / 10</span>
+        <span id="quiz-right">정답 0개</span>
+      </div>
+      <div id="quiz-list"></div>
+    </div>
+  </section>
+
+  <!-- 5. 1인 자취 국 요리 -->
+  <section class="panel" id="panel-cook">
+    <div class="card">
+      <h2>🍲 1인 자취 요리 방</h2>
+      <p class="hint">눌러서 레시피를 펼치고, 있는 재료를 톡 눌러 체크해 보세요!</p>
+      <div class="timer-presets" id="cook-filter">
+        <button class="chip active" data-cat="all">전체 (11)</button>
+        <button class="chip" data-cat="soup">🍲 국·찌개 (7)</button>
+        <button class="chip" data-cat="dish">🥘 조림·요리 (4)</button>
+      </div>
+      <div class="rand-box">
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);font-weight:700;">오늘 뭐 해 먹지?</div>
+          <div class="rand-name" id="rand-result">버튼을 눌러 골라 보세요</div>
+        </div>
+        <button class="cmd-copy" id="rand-btn" type="button">랜덤 뽑기</button>
+      </div>
+      <div id="recipe-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>🥄 자취 국 요리 황금비율 (물 500ml · 1~2인분)</h2>
+      <div class="cmd-list">
+        <div class="cmd-item"><div class="cmd-desc"><strong>맑은 국(계란·미역·콩나물)</strong> — 국간장 1 + 참치액(또는 멸치액젓) 1 + 다진마늘 0.5</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>김치찌개</strong> — 묵은지 1컵 + 김치국물 2 + 참치(or 돼지) + 알룰로스 0.5~0.7 + 고춧가루 0.5</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>된장찌개</strong> — 된장 1.5 + 고춧가루 0.5 + 다진마늘 0.5 (쌈장 0.3 넣으면 식당 맛!)</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>순두부찌개</strong> — 식용유 1 + 파 0.5 + 고춧가루 1(약불 파기름) + 진간장 1 + 굴소스 0.5</div></div>
+        <div class="cmd-item"><div class="cmd-desc"><strong>만능 조림장 (감자·두부·무)</strong> — 진간장 3 + 알룰로스 1.5 + 다진마늘 0.5 + 참치액 0.5 + 물 150ml</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 유튜버 맛집 -->
+  <section class="panel" id="panel-food">
+    <div class="card">
+      <h2>🍜 우리 동네 유튜버 맛집 <span id="food-count" style="font-size:13px;color:var(--muted);font-weight:700;"></span></h2>
+      <p class="hint"><strong>양산(덕계·웅상·평산)</strong> + <strong>평택·안성·천안·이천·오산·용인</strong> 유튜버·방송 검증 맛집 27곳만 딱 모았어요!</p>
+      <div class="region-row" id="food-reg-filter">
+        <button class="chip active" data-reg="all">전체 (27)</button>
+        <button class="chip" data-reg="양산">양산·웅상 (6)</button>
+        <button class="chip" data-reg="경기천안">경기·천안 (21)</button>
+      </div>
+      <div class="city-row" id="food-city-filter">
+        <button class="city-chip active" data-city="all">전체 동네</button>
+        <button class="city-chip" data-city="양산">덕계·웅상·평산</button>
+        <button class="city-chip" data-city="평택">평택</button>
+        <button class="city-chip" data-city="안성">안성</button>
+        <button class="city-chip" data-city="천안">천안</button>
+        <button class="city-chip" data-city="이천">이천</button>
+        <button class="city-chip" data-city="오산">오산</button>
+        <button class="city-chip" data-city="용인">용인</button>
+      </div>
+      <div class="search-wrap">
+        <input class="input" id="food-search" type="text" placeholder="식당·메뉴·채널 검색 (예: 국밥, 또간집, 곰장어, 갈비)">
+      </div>
+      <div class="rand-box">
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);font-weight:700;">오늘 어디 가지?</div>
+          <div class="rand-name" id="food-rand-result">버튼을 눌러 골라 보세요</div>
+        </div>
+        <button class="cmd-copy" id="food-rand-btn" type="button">랜덤 뽑기</button>
+      </div>
+      <div class="food-list" id="food-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>➕ 나만의 동네 맛집 추가</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <select class="select" id="food-in-city">
+          <option value="양산">양산 (덕계·웅상·평산)</option>
+          <option value="평택">평택</option>
+          <option value="안성">안성</option>
+          <option value="천안">천안</option>
+          <option value="이천">이천</option>
+          <option value="오산">오산</option>
+          <option value="용인">용인</option>
+        </select>
+        <input class="input" id="food-in-ch" type="text" placeholder="출처 (예: 또간집, 쯔양, 직접발견)">
+        <input class="input" id="food-in-name" type="text" placeholder="식당 이름">
+        <input class="input" id="food-in-menu" type="text" placeholder="대표 메뉴">
+        <input class="input" id="food-in-addr" type="text" placeholder="주소 (선택)">
+        <button class="btn" id="food-add" type="button">맛집 저장</button>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast">복사했어요!</div>
+
+<script>
+(() => {
+  /* ---- 탭 전환 ---- */
+  const tabs = document.querySelectorAll('.tab');
+  const panels = {
+    timer: document.getElementById('panel-timer'),
+    todo: document.getElementById('panel-todo'),
+    excel: document.getElementById('panel-excel'),
+    quiz: document.getElementById('panel-quiz'),
+    cook: document.getElementById('panel-cook'),
+    food: document.getElementById('panel-food'),
+  };
+  function showTab(name) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    Object.entries(panels).forEach(([k, el]) => el.classList.toggle('active', k === name));
+    try { sessionStorage.setItem('study_tab', name); } catch {}
+  }
+  tabs.forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+  try { const s = sessionStorage.getItem('study_tab'); if (s && panels[s]) showTab(s); } catch {}
+
+  /* ---- 유틸 ---- */
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function lsGet(k, def = null) {
+    try { const v = localStorage.getItem(k); return v === null ? def : v; } catch { return def; }
+  }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  function lsRemove(k) { try { localStorage.removeItem(k); } catch {} }
+  function lsKeys(prefix) {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) out.push(k);
+      }
+    } catch {}
+    return out;
+  }
+
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+  }
+  function selectAndCopyEl(el, btn) {
+    let copied = false;
+    try {
+      if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+        el.focus(); el.select();
+        if (el.setSelectionRange) el.setSelectionRange(0, el.value.length);
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(range);
+      }
+      copied = document.execCommand && document.execCommand('copy');
+    } catch {}
+    showToast(copied ? '복사했어요!' : '선택됐어요! 길게 눌러 복사하세요');
+    if (btn) {
+      const old = btn.textContent;
+      btn.classList.add('ok'); btn.textContent = copied ? '복사됨' : '선택됨';
+      setTimeout(() => { btn.classList.remove('ok'); btn.textContent = old; }, 1300);
+    }
+  }
+
+  /* ---- 1. 집중 타이머 ---- */
+  let presetMin = 25;
+  let remainSec = 25 * 60;
+  let running = false;
+  let tickId = null;
+  const timeEl = document.getElementById('timer-time');
+  const stateEl = document.getElementById('timer-state');
+  const toggleBtn = document.getElementById('timer-toggle');
+  function fmt(sec) {
+    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  function refreshStats() {
+    const tk = todayKey();
+    const mins = parseInt(lsGet(`study_mins_${tk}`, '0'), 10) || 0;
+    const sess = parseInt(lsGet(`study_sess_${tk}`, '0'), 10) || 0;
+    document.getElementById('hero-mins').textContent = `${mins}분`;
+    document.getElementById('stat-today').textContent = `${mins}분`;
+    document.getElementById('stat-sess').textContent = `${sess}회`;
+  }
+  function stopTimer() {
+    running = false;
+    if (tickId) { clearInterval(tickId); tickId = null; }
+    toggleBtn.textContent = '시작';
+  }
+  document.querySelectorAll('#panel-timer .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopTimer();
+      document.querySelectorAll('#panel-timer .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      presetMin = parseInt(btn.dataset.min, 10);
+      remainSec = presetMin * 60;
+      timeEl.textContent = fmt(remainSec);
+      stateEl.textContent = presetMin === 5 ? '잠깐 숨 돌릴 시간이에요.' : '준비됐어요. 시작 버튼을 눌러 주세요.';
+    });
+  });
+  toggleBtn.addEventListener('click', () => {
+    if (running) { stopTimer(); stateEl.textContent = '잠시 멈췄어요.'; return; }
+    running = true; toggleBtn.textContent = '일시정지';
+    stateEl.textContent = presetMin === 5 ? '편하게 쉬고 계세요.' : '집중하는 중이에요!';
+    tickId = setInterval(() => {
+      remainSec -= 1;
+      if (remainSec <= 0) {
+        stopTimer(); remainSec = presetMin * 60; timeEl.textContent = fmt(remainSec);
+        if (presetMin !== 5) {
+          const tk = todayKey();
+          lsSet(`study_mins_${tk}`, String((parseInt(lsGet(`study_mins_${tk}`, '0'), 10) || 0) + presetMin));
+          lsSet(`study_sess_${tk}`, String((parseInt(lsGet(`study_sess_${tk}`, '0'), 10) || 0) + 1));
+          refreshStats();
+          stateEl.textContent = `${presetMin}분 집중 완료! 오늘 기록에 저장됐어요.`;
+        } else {
+          stateEl.textContent = '휴식 끝! 다시 달려 볼까요?';
+        }
+        return;
+      }
+      timeEl.textContent = fmt(remainSec);
+    }, 1000);
+  });
+  document.getElementById('timer-reset').addEventListener('click', () => {
+    stopTimer(); remainSec = presetMin * 60; timeEl.textContent = fmt(remainSec);
+    stateEl.textContent = '초기화했어요. 시작 버튼을 눌러 주세요.';
+  });
+  refreshStats();
+
+  /* ---- 2. 할 일 ---- */
+  const DEFAULT_TODOS = [
+    { key: 'study_todo_ex_1', text: '엑셀 단축키 기초 8개 손으로 눌러 보기' },
+    { key: 'study_todo_ex_2', text: 'SUMIFS · IFERROR · XLOOKUP 수식 익히기' },
+    { key: 'study_todo_ex_3', text: '기출 탭 핵심 퀴즈 10문항 풀어 보기' },
+  ];
+  function renderTodos() {
+    const box = document.getElementById('todo-list');
+    box.innerHTML = '';
+    const customKeys = lsKeys('study_todo_u_').sort();
+    const items = [];
+    DEFAULT_TODOS.forEach(d => {
+      if (lsGet(`${d.key}_del`) === '1') return;
+      items.push({ key: d.key, text: d.text, done: lsGet(`${d.key}_done`) === '1' });
+    });
+    customKeys.forEach(k => {
+      try {
+        const obj = JSON.parse(lsGet(k, '{}'));
+        if (obj && obj.text) items.push({ key: k, text: obj.text, done: !!obj.done, custom: true });
+      } catch {}
+    });
+    document.getElementById('todo-count').textContent = `${items.filter(x => x.done).length}/${items.length}`;
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">아직 할 일이 없어요. 위에서 하나 추가해 보세요!</div>';
+      return;
+    }
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'todo-item' + (item.done ? ' done' : '');
+      const chk = document.createElement('span');
+      chk.className = 'todo-check'; chk.textContent = item.done ? '✓' : '';
+      const txt = document.createElement('span');
+      txt.className = 'todo-text'; txt.textContent = item.text;
+      const del = document.createElement('button');
+      del.className = 'icon-del'; del.type = 'button'; del.textContent = '×';
+      row.addEventListener('click', (e) => {
+        if (e.target === del) return;
+        if (item.custom) lsSet(item.key, JSON.stringify({ text: item.text, done: !item.done }));
+        else lsSet(`${item.key}_done`, item.done ? '0' : '1');
+        renderTodos();
+      });
+      del.addEventListener('click', () => {
+        if (item.custom) lsRemove(item.key);
+        else lsSet(`${item.key}_del`, '1');
+        renderTodos();
+      });
+      row.appendChild(chk); row.appendChild(txt); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  const todoInput = document.getElementById('todo-input');
+  function addTodo() {
+    const val = todoInput.value.trim();
+    if (!val) return;
+    lsSet(`study_todo_u_${Date.now()}`, JSON.stringify({ text: val, done: false }));
+    todoInput.value = ''; renderTodos();
+  }
+  document.getElementById('todo-add').addEventListener('click', addTodo);
+  todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTodo(); });
+  renderTodos();
+
+  /* ---- 3. 엑셀 자료방 ---- */
+  function lvClass(lv) { return lv === '중급' ? ' mid' : lv === '고급' ? ' adv' : ''; }
+
+  const XL_FNS = [
+    { lv: '기초', name: 'SUM / AVERAGE', ex: '=SUM(B2:B10)', d: '범위 합계 / 평균 내기. 가장 기본!' },
+    { lv: '기초', name: 'COUNT / COUNTA', ex: '=COUNTA(A2:A100)', d: 'COUNT는 숫자 칸만, COUNTA는 글자 포함 빈칸 아닌 모든 칸 개수 세기.' },
+    { lv: '기초', name: 'IF', ex: '=IF(B2>=70,"합격","불합격")', d: '조건에 따라 다른 값 출력.' },
+    { lv: '기초', name: 'ROUND', ex: '=ROUND(B2, -3)', d: '반올림. 소수 둘째 자리는 (2), 천 단위 반올림은 (-3).' },
+    { lv: '중급', name: 'SUMIF / SUMIFS', ex: '=SUMIFS(C:C, A:A, "영업", B:B, "12월")', d: '조건에 맞는 것만 합계! SUMIFS는 다중 조건 가능(실무 1티어).' },
+    { lv: '중급', name: 'COUNTIF / COUNTIFS', ex: '=COUNTIF(B2:B50, "완료")', d: '특정 값이 몇 개인지 조건부 개수 세기.' },
+    { lv: '중급', name: 'IFERROR', ex: '=IFERROR(A2/B2, 0)', d: '#DIV/0!, #N/A 같은 오류를 0이나 ""(빈칸)로 감추기.' },
+    { lv: '중급', name: 'LEFT / RIGHT / MID', ex: '=MID(A2, 3, 2)', d: '글자에서 왼쪽·오른쪽·중간 원하는 만큼만 떼어내기.' },
+    { lv: '중급', name: 'TEXT', ex: '=TEXT(A2, "yyyy-mm-dd (aaa)")', d: '날짜·숫자를 원하는 표시 형식으로 바꾸기.' },
+    { lv: '고급', name: 'VLOOKUP', ex: '=VLOOKUP(A2, $E$2:$G$50, 2, FALSE)', d: '다른 표에서 값 가져오기. FALSE(0)는 정확히 일치 필수!' },
+    { lv: '고급', name: 'XLOOKUP', ex: '=XLOOKUP(A2, E:E, F:F, "없음")', d: 'VLOOKUP 상위 호환! 왼쪽 값 조회도 가능, 없으면 대체값 표시.' },
+    { lv: '고급', name: 'INDEX + MATCH', ex: '=INDEX(F:F, MATCH(A2, E:E, 0))', d: '구버전 엑셀 최강 조회 조합. 열 삽입해도 안 깨짐!' },
+  ];
+  let fnLv = 'all';
+  function renderFns() {
+    const box = document.getElementById('fn-list'); box.innerHTML = '';
+    XL_FNS.filter(x => fnLv === 'all' || x.lv === fnLv).forEach(item => {
+      const wrap = document.createElement('div'); wrap.className = 'cmd-item';
+      const top = document.createElement('div'); top.className = 'cmd-top';
+      const left = document.createElement('div');
+      left.style.display = 'flex'; left.style.alignItems = 'center'; left.style.gap = '8px'; left.style.flexWrap = 'wrap';
+      const rk = document.createElement('span'); rk.className = 'cmd-rank' + lvClass(item.lv); rk.textContent = item.lv;
+      const nm = document.createElement('strong'); nm.style.fontSize = '14px'; nm.textContent = item.name;
+      left.appendChild(rk); left.appendChild(nm);
+      const copyBtn = document.createElement('button'); copyBtn.type = 'button'; copyBtn.className = 'cmd-copy'; copyBtn.textContent = '선택';
+      top.appendChild(left); top.appendChild(copyBtn);
+      const cd = document.createElement('span'); cd.className = 'cmd-code'; cd.textContent = item.ex;
+      copyBtn.addEventListener('click', () => selectAndCopyEl(cd, copyBtn));
+      const desc = document.createElement('div'); desc.className = 'cmd-desc'; desc.textContent = item.d;
+      wrap.appendChild(top); wrap.appendChild(cd); wrap.appendChild(desc);
+      box.appendChild(wrap);
+    });
+  }
+  document.querySelectorAll('#fn-filter .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#fn-filter .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); fnLv = btn.dataset.lv; renderFns();
+    });
+  });
+  renderFns();
+
+  const XL_KEYS = [
+    { lv: '기초', k: 'Ctrl + C / V / X', d: '복사 / 붙여넣기 / 잘라내기' },
+    { lv: '기초', k: 'Ctrl + Z / Y', d: '실행 취소 / 다시 실행' },
+    { lv: '기초', k: 'Ctrl + S', d: '저장 (습관처럼 눌러 주기!)' },
+    { lv: '기초', k: 'Ctrl + F / H', d: '찾기 / 찾아 바꾸기' },
+    { lv: '기초', k: 'Ctrl + A', d: '현재 표 전체 선택 (두 번: 시트 전체)' },
+    { lv: '기초', k: 'F2', d: '선택한 셀 바로 편집 모드' },
+    { lv: '기초', k: 'Alt + Enter', d: '한 셀 안에서 줄바꿈' },
+    { lv: '기초', k: 'Ctrl + ;', d: '오늘 날짜 바로 입력 (Shift 추가: 현재 시간)' },
+    { lv: '중급', k: 'Ctrl + 방향키', d: '데이터 끝 셀로 점프' },
+    { lv: '중급', k: 'Ctrl + Shift + 방향키', d: '데이터 끝까지 블록 지정' },
+    { lv: '중급', k: 'Shift + Space / Ctrl + Space', d: '행 전체 / 열 전체 선택' },
+    { lv: '중급', k: 'Ctrl + + / -', d: '행·열 삽입 / 삭제' },
+    { lv: '중급', k: 'Ctrl + Shift + L', d: '필터 켜기 / 끄기' },
+    { lv: '중급', k: 'Alt + =', d: '자동 합계(SUM) 한 방에 입력' },
+    { lv: '중급', k: 'Ctrl + 1', d: '셀 서식 창 열기' },
+    { lv: '중급', k: 'Ctrl + D / R', d: '위 셀 아래로 / 왼쪽 셀 오른쪽으로 채우기' },
+    { lv: '고급', k: 'Ctrl + E', d: '빠른 채우기 — 패턴 알아서 분리·합치기!' },
+    { lv: '고급', k: 'Ctrl + T', d: '표(Table)로 변환' },
+    { lv: '고급', k: 'Ctrl + Alt + V', d: '선택하여 붙여넣기 (값만 V · 서식 T · 행열 바꿈 E)' },
+    { lv: '고급', k: 'Alt + ;', d: '필터링된 화면에 보이는 셀만 선택 (복사 필수!)' },
+    { lv: '고급', k: 'F4', d: '절대참조($A$1) 전환 / 직전 작업 반복' },
+    { lv: '고급', k: 'Ctrl + Shift + 1 / 4 / 5', d: '쉼표 숫자 / 통화(₩) / 백분율(%)' },
+    { lv: '고급', k: 'Alt → N → V', d: '피벗 테이블 바로 만들기' },
+    { lv: '고급', k: 'Alt → A → M', d: '중복된 항목 제거' },
+    { lv: '고급', k: 'Ctrl + ~', d: '모든 셀 수식 한눈에 보기 / 되돌리기' },
+  ];
+  let xlLv = 'all';
+  function renderXl() {
+    const box = document.getElementById('xl-list'); box.innerHTML = '';
+    const kw = (document.getElementById('xl-search').value || '').trim().toLowerCase();
+    const list = XL_KEYS.filter(x =>
+      (xlLv === 'all' || x.lv === xlLv) &&
+      (!kw || x.k.toLowerCase().includes(kw) || x.d.toLowerCase().includes(kw) || x.lv.includes(kw))
+    );
+    if (!list.length) { box.innerHTML = '<div class="empty">맞는 단축키가 없어요.</div>'; return; }
+    list.forEach(item => {
+      const wrap = document.createElement('div'); wrap.className = 'cmd-item';
+      const top = document.createElement('div'); top.className = 'cmd-top';
+      const left = document.createElement('div');
+      left.style.display = 'flex'; left.style.alignItems = 'center'; left.style.gap = '8px'; left.style.flexWrap = 'wrap';
+      const rk = document.createElement('span'); rk.className = 'cmd-rank' + lvClass(item.lv); rk.textContent = item.lv;
+      const cd = document.createElement('span'); cd.className = 'cmd-code'; cd.textContent = item.k;
+      left.appendChild(rk); left.appendChild(cd); top.appendChild(left);
+      const desc = document.createElement('div'); desc.className = 'cmd-desc'; desc.textContent = item.d;
+      wrap.appendChild(top); wrap.appendChild(desc); box.appendChild(wrap);
+    });
+  }
+  document.querySelectorAll('#xl-filter .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#xl-filter .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); xlLv = btn.dataset.lv; renderXl();
+    });
+  });
+  document.getElementById('xl-search').addEventListener('input', renderXl);
+  renderXl();
+
+  /* ---- 4. 자격증 연습 퀴즈 ---- */
+  const QUIZ = [
+    { id: 1, cat: '컴활 · 엑셀', q: '수식을 복사할 때 참조 셀 주소가 바뀌지 않도록 고정(절대참조)하는 단축키는?', opts: ['F2', 'F4', 'F5', 'Ctrl + F'], ans: 1, exp: '수식 편집 중 셀 주소에 커서를 두고 F4를 누르면 $A$1 → A$1 → $A1 → A1 순으로 바뀝니다.' },
+    { id: 2, cat: '컴활 · 엑셀', q: '빈칸이 아닌 셀(문자·숫자 포함)의 개수를 모두 세는 함수는?', opts: ['COUNT', 'COUNTA', 'COUNTBLANK', 'SUM'], ans: 1, exp: 'COUNT는 숫자 셀만 세고, COUNTA는 비어 있지 않은 모든 셀을 셉니다.' },
+    { id: 3, cat: '컴활 · 엑셀', q: '필터를 적용한 뒤 화면에 보이는 셀만 선택해서 복사하고 싶을 때 쓰는 단축키는?', opts: ['Ctrl + ;', 'Alt + ;', 'Ctrl + E', 'Alt + ='], ans: 1, exp: 'Alt + ;(세미콜론)은 숨겨진 행을 빼고 현재 보이는 셀만 정확히 선택합니다.' },
+    { id: 4, cat: '컴활 · 엑셀', q: 'VLOOKUP(A2, E2:G20, 3, FALSE)에서 네 번째 인수 FALSE의 의미는?', opts: ['오름차순 정렬', '근사값 일치', '정확히 일치', '오류 무시'], ans: 2, exp: 'FALSE(또는 0)는 찾을 값과 정확히 일치하는 항목만 가져옵니다. 실무에서 거의 항상 FALSE를 씁니다.' },
+    { id: 5, cat: '컴활 · 엑셀', q: '나눗셈 오류(#DIV/0!) 같은 에러가 뜰 때 대신 0을 표시하게 감싸는 함수는?', opts: ['IFERROR', 'ISBLANK', 'ROUND', 'COUNTIF'], ans: 0, exp: '=IFERROR(수식, 0)처럼 쓰면 오류가 발생했을 때 0을 보여 주어 표가 깔끔해집니다.' },
+    { id: 6, cat: '컴활 · 컴퓨터일반', q: '다음 중 휘발성 메모리로 전원이 꺼지면 내용이 사라지는 것은?', opts: ['SSD', 'HDD', 'RAM', 'ROM'], ans: 2, exp: 'RAM(주기억장치)은 전원이 꺼지면 데이터가 사라지는 휘발성 메모리입니다.' },
+    { id: 7, cat: '컴활 · 엑셀', q: '한 셀 안에서 강제로 줄을 바꿀 때 누르는 단축키는?', opts: ['Enter', 'Shift + Enter', 'Alt + Enter', 'Ctrl + Enter'], ans: 2, exp: 'Alt + Enter는 셀 내 줄바꿈, Ctrl + Enter는 선택한 여러 셀에 같은 값을 동시 입력합니다.' },
+    { id: 8, cat: 'SQL 기초', q: 'SQL에서 테이블의 데이터를 조회할 때 반드시 사용하는 명령어는?', opts: ['INSERT', 'SELECT', 'UPDATE', 'DELETE'], ans: 1, exp: 'SELECT는 데이터 조회, INSERT는 추가, UPDATE는 수정, DELETE는 삭제입니다.' },
+    { id: 9, cat: 'SQL 기초', q: 'SQL에서 조건에 맞는 행만 걸러 내기 위해 사용하는 절은?', opts: ['ORDER BY', 'GROUP BY', 'WHERE', 'DISTINCT'], ans: 2, exp: 'WHERE 절은 행을 필터링하고, ORDER BY는 정렬, GROUP BY는 그룹 집계에 사용합니다.' },
+    { id: 10, cat: 'AI 기초', q: 'AI가 사실과 다른 내용을 그럴듯하게 지어내 말하는 현상을 뜻하는 용어는?', opts: ['오버피팅', '할루시네이션', '파인튜닝', '토큰화'], ans: 1, exp: '할루시네이션(Hallucination, 환각)은 AI가 근거 없는 내용을 사실처럼 답하는 현상입니다.' },
+  ];
+  function renderQuiz() {
+    const box = document.getElementById('quiz-list'); box.innerHTML = '';
+    let answered = 0, right = 0;
+    QUIZ.forEach(item => {
+      const saved = lsGet(`study_q_${item.id}`);
+      const pick = saved !== null ? parseInt(saved, 10) : null;
+      if (pick !== null && !isNaN(pick)) { answered++; if (pick === item.ans) right++; }
+      const card = document.createElement('div'); card.className = 'q-card';
+      const meta = document.createElement('div'); meta.className = 'q-meta'; meta.textContent = `Q${item.id} · ${item.cat}`;
+      const title = document.createElement('div'); title.className = 'q-title'; title.textContent = item.q;
+      const opts = document.createElement('div'); opts.className = 'q-opts';
+      item.opts.forEach((op, idx) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'q-opt';
+        b.textContent = `${idx + 1}. ${op}`;
+        if (pick !== null) {
+          if (idx === item.ans) b.classList.add('correct');
+          else if (idx === pick) b.classList.add('wrong');
+        }
+        b.addEventListener('click', () => {
+          lsSet(`study_q_${item.id}`, String(idx));
+          renderQuiz();
+        });
+        opts.appendChild(b);
+      });
+      const exp = document.createElement('div');
+      exp.className = 'q-exp' + (pick !== null ? ' show' : '');
+      exp.textContent = pick !== null
+        ? `${pick === item.ans ? '✅ 정답! ' : '❌ 오답! '} ${item.exp}`
+        : '';
+      card.appendChild(meta); card.appendChild(title); card.appendChild(opts); card.appendChild(exp);
+      box.appendChild(card);
+    });
+    document.getElementById('quiz-stat').textContent = `진행 ${answered} / ${QUIZ.length}`;
+    document.getElementById('quiz-right').textContent = `정답 ${right}개`;
+  }
+  document.getElementById('quiz-reset').addEventListener('click', () => {
+    QUIZ.forEach(item => lsRemove(`study_q_${item.id}`));
+    renderQuiz(); showToast('퀴즈를 초기화했어요!');
+  });
+  renderQuiz();
+
+  /* ---- 5. 1인 자취 국 요리 ---- */
+  const RECIPES = [
+    {
+      id: 'gim', cat: 'soup', title: '⭐ 초간단 김국', time: '3분 · 최애 1티어',
+      ings: ['조미김(또는 김자반) 1봉', '계란 1개(선택)', '물 450ml', '국간장 1', '참치액 0.5', '다진마늘 0.3', '참기름 몇 방울', '대파'],
+      steps: ['물 450ml에 국간장 1·참치액 0.5·다진마늘 0.3 넣고 끓여요.', '끓으면 부순 김을 넣고 1분만 바글 끓여요(계란 있으면 이때 톡!).', '불 끄고 대파·참기름 몇 방울 떨어뜨리면 3분 완성!'],
+      tip: '조미김은 이미 간이 돼 있어서 국간장은 먼저 0.7~1만 넣고 마지막에 간 보세요!'
+    },
+    {
+      id: 'doenjang', cat: 'soup', title: '⭐ 우삼겹 된장찌개', time: '12분 · 최애 · 밥 순삭',
+      ings: ['우삼겹 한 줌', '된장 1.5', '쌈장 0.3', '애호박 1/3', '두부 반모', '양파 1/4', '물 500ml', '다진마늘 0.5', '청양고추'],
+      steps: ['냄비에 우삼겹 먼저 볶아 기름을 냅니다.', '물 500ml 붓고 된장 1.5·쌈장 0.3·다진마늘 0.5를 풀어요.', '애호박·양파 넣고 5분 → 두부·고추 넣고 2분 끓이면 끝!'],
+      tip: '쌈장 딱 0.3스푼 넣으면 집 된장도 고깃집 된장찌개 맛이 확 살아나요.'
+    },
+    {
+      id: 'kong', cat: 'soup', title: '⭐ 콩나물국', time: '10분 · 최애 · 시원 칼칼',
+      ings: ['콩나물 한 봉지 반', '물 600ml', '국간장 1', '참치액 1', '다진마늘 0.5', '청양고추', '대파', '고춧가루(선택)'],
+      steps: ['물 600ml에 씻은 콩나물 넣고 뚜껑 닫고 끓여요.', '끓어오르고 4~5분은 절대 뚜껑 열지 마세요(비린내 방지!).', '국간장 1·참치액 1·마늘·대파·고추 넣고 1분 끓이면 완성!'],
+      tip: '계란 하나 톡 까 넣고 고춧가루 0.5 뿌리면 기사식당 스타일 해장국이에요.'
+    },
+    {
+      id: 'kimchi', cat: 'soup', title: '⭐ 참치찌개 (참치김치)', time: '10분 · 최애 · 국룰 1위',
+      ings: ['신김치 1컵', '참치캔 1개', '물 450ml', '김치국물 2', '고춧가루 0.5', '알룰로스 0.5', '대파', '두부 반모'],
+      steps: ['냄비에 참치 기름 1스푼 두르고 김치를 중불에서 2분 볶아요.', '물 450ml·김치국물 2·고춧가루 0.5·알룰로스 0.5~0.7 넣고 5분 끓여요.', '참치·두부·대파 넣고 2~3분 더 끓이면 완성!'],
+      tip: '김치를 먼저 볶고 알룰로스 반 스푼(취향 따라 0.7)만 넣으면 설탕 없이도 신맛이 딱 잡혀요.'
+    },
+    {
+      id: 'egg', cat: 'soup', title: '초간단 계란국', time: '5분 · 해장/아침 최강',
+      ings: ['계란 2개', '물 500ml', '대파 조금', '국간장 1', '참치액 1', '다진마늘 0.5', '후추 톡톡'],
+      steps: ['물 500ml에 국간장 1·참치액 1·다진마늘 0.5 넣고 끓여요.', '팔팔 끓으면 중불로 줄이고 푼 계란을 빙 둘러 부어요.', '10초 동안 절대 젓지 말고 기다린 뒤 대파·후추 올리면 끝!'],
+      tip: '계란 넣고 바로 저으면 국물이 탁해져요. 10초만 참으면 맑고 몽글해요!'
+    },
+    {
+      id: 'miyeok', cat: 'soup', title: '참치(or 소고기) 미역국', time: '15분 · 2끼 든든',
+      ings: ['건미역 한 줌', '참치 1캔(or 소고기)', '참기름 1', '국간장 1.5', '참치액 1', '다진마늘 0.5', '물 650ml'],
+      steps: ['미역은 찬물에 10분 불려 물기를 꼭 짜서 먹기 좋게 잘라요.', '참기름 1스푼에 미역과 고기(또는 참치)를 2분 달달 볶아요.', '물 650ml 붓고 끓으면 국간장·참치액·마늘로 간 맞추고 10분 중불!'],
+      tip: '미역국은 다음 날 데워 먹으면 2배 더 맛있어요. 넉넉히 2인분 끓여 두세요!'
+    },
+    {
+      id: 'sundubu', cat: 'soup', title: '스팸 순두부찌개', time: '12분 · 만능 파기름',
+      ings: ['순두부 1봉', '스팸(or 돼지) 100g', '계란 1개', '식용유 1', '고춧가루 1', '진간장 1', '굴소스 0.5', '물 300ml', '대파'],
+      steps: ['약불에 식용유 1·대파·고춧가루 1을 1분 볶아 고추기름을 내요(타지 않게!).', '다진 스팸 넣고 살짝 볶다 물 300ml·진간장 1·굴소스 0.5를 넣어요.', '순두부 큼직하게 넣고 4분 끓인 뒤 계란 톡 올리고 1분 더!'],
+      tip: '순두부에서 물이 많이 나와서 물은 300ml만 잡는 게 진하고 맛있어요.'
+    },
+    {
+      id: 'gamja_spam', cat: 'dish', title: '⭐ 감자 스팸(or 어묵) 간장조림', time: '15분 · 밥도둑 반찬',
+      ings: ['감자 1~2개', '스팸 1/2캔(or 어묵)', '진간장 2.5', '알룰로스 1.5', '다진마늘 0.5', '참기름 0.5', '물 150ml', '깨'],
+      steps: ['감자·스팸을 한입 크기로 썰어 기름 살짝 두르고 2분 볶아요.', '물 150ml·진간장 2.5·알룰로스 1.5·다진마늘 0.5 붓고 중불로 졸여요.', '국물이 거의 없어지면 불 끄고 참기름 0.5·깨 톡톡!'],
+      tip: '감자를 먼저 코팅하듯 볶으면 부서지지 않고 쫀득해요!'
+    },
+    {
+      id: 'dubu_k', cat: 'dish', title: '⭐ 칼칼한 들기름 두부조림', time: '10분 · 겉바속촉',
+      ings: ['두부 1모', '들기름(or 식용유) 1', '진간장 2', '고춧가루 1', '알룰로스 1', '다진마늘 0.5', '물 80ml', '대파'],
+      steps: ['두부를 키친타월로 물기 닦고 노릇하게 앞뒤로 굽습니다.', '진간장 2·고춧가루 1·알룰로스 1·마늘·대파·물 80ml 섞어 부어요.', '중약불로 3~4분 자작하게 졸이면 완성!'],
+      tip: '다진 청양고추 반 개나 스팸 조금 추가하면 밥 한 공기 순삭이에요.'
+    },
+    {
+      id: 'mu_fish', cat: 'dish', title: '⭐ 참치(or 고등어) 무조림', time: '20분 · 무가 주인공',
+      ings: ['무 1/4토막', '참치 1캔(or 고등어통조림)', '진간장 3', '고춧가루 1.5', '알룰로스 1.5', '다진마늘 1', '참치액 0.5', '물 250ml', '대파'],
+      steps: ['무는 1cm 두께로 썰어 바닥에 깔고 물 250ml+양념장 부어 10분 먼저 익혀요.', '무가 투명해지면 참치(또는 고등어)·대파 올리고 8~10분 더 졸여요.', '국물 끼얹으며 마무리하면 푹 익은 무가 최고!'],
+      tip: '무만 먼저 10분 익혀야 생선·참치 살이 안 부서지고 양념이 쏙 배어요.'
+    },
+    {
+      id: 'gamja_mu_dubu', cat: 'dish', title: '한냄비 감자·두부·무 닭(or 스팸)조림', time: '20분 · 냉장고 털이',
+      ings: ['감자 1개', '무 1토막', '두부 반모', '진간장 3', '고춧가루 1', '알룰로스 1.5', '다진마늘 0.5', '참치액 0.5', '물 250ml'],
+      steps: ['단단한 무·감자를 아래에 깔고 물 250ml+양념장 넣고 10분 끓여요.', '위쪽에 두부(및 스팸·닭가슴살 등)를 올리고 7~8분 더 졸여요.', '국물이 자작해지면 대파 올리고 1분 뜸 들이면 끝!'],
+      tip: '이 조합 하나면 한 냄비로 2끼 반찬+국물까지 동시에 해결돼요.'
+    },
+  ];
+  let cookCat = 'all';
+  function renderRecipes(openId) {
+    const box = document.getElementById('recipe-list'); box.innerHTML = '';
+    RECIPES.filter(r => cookCat === 'all' || r.cat === cookCat).forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'rec-card' + (openId === r.id ? ' open' : '');
+      const head = document.createElement('button'); head.type = 'button'; head.className = 'rec-head';
+      head.innerHTML = `<span>${r.title}<span class="rec-meta">${r.time}</span></span><span>${openId === r.id ? '−' : '+'}</span>`;
+      head.addEventListener('click', () => {
+        const isOpen = card.classList.toggle('open');
+        head.lastChild.textContent = isOpen ? '−' : '+';
+      });
+      const body = document.createElement('div'); body.className = 'rec-body';
+      const s1 = document.createElement('div'); s1.className = 'rec-sub'; s1.textContent = '재료 (터치해서 보유 체크)';
+      const ings = document.createElement('div'); ings.className = 'rec-ing';
+      r.ings.forEach((ing, i) => {
+        const k = `cook_ing_${r.id}_${i}`;
+        const pill = document.createElement('button'); pill.type = 'button';
+        pill.className = 'ing-pill' + (lsGet(k) === '1' ? ' have' : '');
+        pill.textContent = ing;
+        pill.addEventListener('click', () => {
+          const next = pill.classList.toggle('have');
+          lsSet(k, next ? '1' : '0');
+        });
+        ings.appendChild(pill);
+      });
+      const s2 = document.createElement('div'); s2.className = 'rec-sub'; s2.textContent = '만드는 순서';
+      const steps = document.createElement('div');
+      r.steps.forEach((st, i) => {
+        const p = document.createElement('div'); p.style.marginBottom = '4px';
+        p.textContent = `${i + 1}. ${st}`; steps.appendChild(p);
+      });
+      const tip = document.createElement('div'); tip.className = 'rec-tip'; tip.textContent = `💡 ${r.tip}`;
+      body.appendChild(s1); body.appendChild(ings); body.appendChild(s2); body.appendChild(steps); body.appendChild(tip);
+      card.appendChild(head); card.appendChild(body); box.appendChild(card);
+    });
+  }
+  document.querySelectorAll('#cook-filter .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#cook-filter .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cookCat = btn.dataset.cat;
+      renderRecipes();
+    });
+  });
+  document.getElementById('rand-btn').addEventListener('click', () => {
+    const pool = RECIPES.filter(r => cookCat === 'all' || r.cat === cookCat);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById('rand-result').textContent = `${pick.cat === 'soup' ? '🍲' : '🥘'} ${pick.title} (${pick.time.split('·')[0].trim()})`;
+    renderRecipes(pick.id);
+  });
+  renderRecipes();
+
+  /* ---- 6. 우리 동네 유튜버 맛집 (양산 덕계·웅상·평산 + 경기남부·천안) ---- */
+  const YOUTUBE_FOODS = [
+    // 양산 (덕계·웅상·평산)
+    { id: 'ys_1', reg: '양산', city: '양산', area: '양산 평산', ch: '양산시선정', name: '더웅촌', menu: '명품순대국', addr: '경남 양산시 평산남3길 4', note: '평산동 현지인 국밥' },
+    { id: 'ys_2', reg: '양산', city: '양산', area: '양산 웅상·서창', ch: '백반기행', name: '자갈치산곰장어', menu: '곰장어 소금구이 · 양념구이', addr: '경남 양산시 서창서1길 26-6', note: '2025.07 방영' },
+    { id: 'ys_3', reg: '양산', city: '양산', area: '양산 덕계', ch: '방송맛집', name: '하씨전통추어탕', menu: '전통추어탕', addr: '경남 양산시 덕계2길 5-21', note: '모닝와이드 외고집' },
+    { id: 'ys_4', reg: '양산', city: '양산', area: '양산 웅상', ch: '양산시선정', name: '산맞이골', menu: '보쌈정식', addr: '경남 양산시 웅상대로 979', note: '양산시 공식 선정' },
+    { id: 'ys_5', reg: '양산', city: '양산', area: '양산 웅상·소주', ch: '방송맛집', name: '우드앤숲', menu: '대형 베이커리 카페', addr: '경남 양산시 백동길 160', note: '생방송 투데이 2025.08' },
+    { id: 'ys_6', reg: '양산', city: '양산', area: '양산 웅상·명동', ch: '섬마을훈태', name: '석천 명동점', menu: '연탄불고기 · 고추튀김 · 된장찌개', addr: '경남 양산시 명동', note: '가성비 연탄불고기' },
+    // 평택
+    { id: 'pt_1', reg: '경기천안', city: '평택', area: '평택 포승읍', ch: '또간집', name: '호성식당', menu: '꽃게탕 · 간장게장 정식', addr: '경기 평택시 포승읍 포승아산로 374', note: '평택편 1등 픽' },
+    { id: 'pt_2', reg: '경기천안', city: '평택', area: '평택 합정동', ch: '또간집', name: '된장박이진성집', menu: '된장박이 생삼겹살', addr: '경기 평택시 조개터로26번길 20', note: 'EP.85 평택' },
+    { id: 'pt_3', reg: '경기천안', city: '평택', area: '평택 신장동', ch: '또간집', name: '포호치민', menu: '소고기 안심 양지 쌀국수', addr: '경기 평택시 쇼핑로 7 2층', note: 'EP.85 평택' },
+    { id: 'pt_4', reg: '경기천안', city: '평택', area: '평택 중앙시장', ch: '백종원', name: '세모분식', menu: '당면떡볶이 · 순대볶음', addr: '경기 평택시 중앙시장로9번길 22-4', note: '3대천왕 · 하이갱스' },
+    // 안성
+    { id: 'as_1', reg: '경기천안', city: '안성', area: '안성 석정동', ch: '맛있겠다', name: '대원갈비', menu: '삼겹살 · 연탄갈비', addr: '경기 안성시 내혜홀2길 63', note: '현지인 고깃집' },
+    { id: 'as_2', reg: '경기천안', city: '안성', area: '안성 시내', ch: '정육왕', name: '빠박이생고기', menu: '한우 생고기', addr: '경기 안성시 중앙로399번길 42', note: '숨은 한우 맛집' },
+    { id: 'as_3', reg: '경기천안', city: '안성', area: '안성 낙원동', ch: '정육왕', name: '안성 철렵특수부위', menu: '연탄 특수부위 구이', addr: '경기 안성시 낙원길 167', note: '연탄집' },
+    { id: 'as_4', reg: '경기천안', city: '안성', area: '안성 양성면', ch: '히밥', name: '나무향기 간장게장', menu: '꽃게 간장게장', addr: '경기 안성시 양성면 덕봉서원로 316', note: '양념게장 예약제' },
+    // 천안
+    { id: 'ca_1', reg: '경기천안', city: '천안', area: '천안 병천', ch: '또간집', name: '충남집순대', menu: '병천 순대국밥 · 순대접시', addr: '충남 천안시 동남구 병천면 충절로 1748', note: '3대 전통 원조' },
+    { id: 'ca_2', reg: '경기천안', city: '천안', area: '천안 성환', ch: '또간집', name: '진주회관', menu: '왕돈까스 · 우거지갈비탕', addr: '충남 천안시 서북구 성환읍 성환11길 15', note: '허영만 식객 동시 출연' },
+    { id: 'ca_3', reg: '경기천안', city: '천안', area: '천안 불당', ch: '또간집', name: '긍정식당', menu: '연어뱃살덮밥 · 명란로제우동', addr: '충남 천안시 서북구 불당21로 40', note: '천안편' },
+    // 이천
+    { id: 'ic_1', reg: '경기천안', city: '이천', area: '이천 모가면', ch: '또간집', name: '경림수산', menu: '가리비회 · 모듬조개구이', addr: '경기 이천시 모가면 진상미로 1319', note: '이천편 1등 픽 · 전화예약 필수' },
+    { id: 'ic_2', reg: '경기천안', city: '이천', area: '이천 중리동', ch: '또간집', name: '호반닭갈비', menu: '철판닭갈비 · 우동사리', addr: '경기 이천시 중리천로70번길 12', note: '30년 전통' },
+    { id: 'ic_3', reg: '경기천안', city: '이천', area: '이천 신둔면', ch: '또간집', name: '호운', menu: '고등어 정식 · 이천 쌀 찰솥밥', addr: '경기 이천시 신둔면 황무로 200', note: '정식 2인분~' },
+    // 오산
+    { id: 'os_1', reg: '경기천안', city: '오산', area: '오산 외삼미', ch: '정육왕', name: '민들레화로', menu: '갈매기살 한 판 · 김치말이국수', addr: '경기 오산시 외삼미로 7', note: '정육왕 · 하이갱스' },
+    { id: 'os_2', reg: '경기천안', city: '오산', area: '오산 가장동', ch: '하이갱스', name: '웍하이', menu: '불맛 간짜장 · 1인 탕수육', addr: '경기 오산시 가장로530번길 3', note: '2026.02 소개' },
+    { id: 'os_3', reg: '경기천안', city: '오산', area: '오산 오산동', ch: '하이갱스', name: '오산할머니집', menu: '설렁탕 · 수육', addr: '경기 오산시 오산로300번길 3', note: '노포 설렁탕' },
+    { id: 'os_4', reg: '경기천안', city: '오산', area: '오산 역광장', ch: '하이갱스', name: '두꺼비숯불생갈비', menu: '마늘양념 갈비 · 물냉면', addr: '경기 오산시 역광장로 93', note: '고기 시 냉면 3천원' },
+    // 용인
+    { id: 'yi_1', reg: '경기천안', city: '용인', area: '용인 수지구', ch: '또간집', name: '산사랑', menu: '산채정식 (22첩)', addr: '경기 용인시 수지구 샘말로89번길 9', note: '용인편 1등 픽' },
+    { id: 'yi_2', reg: '경기천안', city: '용인', area: '용인 처인구', ch: '또간집', name: '엄마손칼국수', menu: '사골 칼국수 · 수제비', addr: '경기 용인시 처인구 금학로 343', note: 'EP.36 용인' },
+    { id: 'yi_3', reg: '경기천안', city: '용인', area: '용인 수지구', ch: '또간집', name: '명태인생 수지본점', menu: '명태조림 · 갑오징어조림', addr: '경기 용인시 수지구 수지로342번길 7', note: 'EP.36 용인' },
+  ];
+  let foodReg = 'all';
+  let foodCity = 'all';
+  function getAllFoods() {
+    const out = [...YOUTUBE_FOODS];
+    lsKeys('food_loc_u_').sort().reverse().forEach(k => {
+      try {
+        const o = JSON.parse(lsGet(k, '{}'));
+        if (o && o.name) out.unshift({ ...o, id: k, custom: true });
+      } catch {}
+    });
+    return out;
+  }
+  function getFilteredFoods() {
+    const kw = (document.getElementById('food-search').value || '').trim().toLowerCase();
+    return getAllFoods().filter(f => {
+      const regOk = foodReg === 'all' || f.reg === foodReg;
+      const cityOk = foodCity === 'all' || f.city === foodCity;
+      const kwOk = !kw || [f.name, f.menu, f.area, f.addr, f.ch, f.city, f.note || ''].join(' ').toLowerCase().includes(kw);
+      return regOk && cityOk && kwOk;
+    });
+  }
+  function chBadgeClass(ch) {
+    if (ch === '또간집') return 'food-badge pung';
+    if (ch === '백종원' || ch === '백반기행') return 'food-badge baek';
+    return 'food-badge';
+  }
+  function renderFoods() {
+    const box = document.getElementById('food-list'); box.innerHTML = '';
+    const all = getAllFoods();
+    const list = getFilteredFoods();
+    const visitedCnt = all.filter(f => lsGet(`food_vis_${f.id}`) === '1').length;
+    document.getElementById('food-count').textContent = `${list.length}곳 · 방문 ${visitedCnt}`;
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">조건에 맞는 맛집이 없어요.</div>';
+      return;
+    }
+    list.forEach(f => {
+      const vis = lsGet(`food_vis_${f.id}`) === '1';
+      const card = document.createElement('div');
+      card.className = 'food-card' + (vis ? ' visited' : '');
+      const top = document.createElement('div'); top.className = 'food-top';
+      const left = document.createElement('div');
+      const nm = document.createElement('div'); nm.className = 'food-name'; nm.textContent = f.name;
+      const badges = document.createElement('div'); badges.className = 'food-badges';
+      const b1 = document.createElement('span'); b1.className = chBadgeClass(f.ch); b1.textContent = f.ch;
+      const b2 = document.createElement('span'); b2.className = 'food-badge reg'; b2.textContent = f.area || f.city;
+      badges.appendChild(b1); badges.appendChild(b2);
+      if (f.note) {
+        const b3 = document.createElement('span'); b3.className = 'food-badge reg'; b3.textContent = f.note;
+        badges.appendChild(b3);
+      }
+      left.appendChild(nm); left.appendChild(badges);
+      top.appendChild(left);
+      if (f.custom) {
+        const del = document.createElement('button'); del.className = 'icon-del'; del.type = 'button'; del.textContent = '×';
+        del.addEventListener('click', () => { lsRemove(f.id); lsRemove(`food_vis_${f.id}`); renderFoods(); });
+        top.appendChild(del);
+      }
+      const menu = document.createElement('div'); menu.className = 'food-menu'; menu.textContent = `대표메뉴: ${f.menu || '정보 없음'}`;
+      const addr = document.createElement('div'); addr.className = 'food-addr'; addr.textContent = `📍 ${f.addr || f.area || ''}`;
+      const acts = document.createElement('div'); acts.className = 'food-actions';
+      const mapA = document.createElement('a');
+      mapA.className = 'food-btn map';
+      mapA.href = `https://map.naver.com/p/search/${encodeURIComponent(`${f.city || ''} ${f.name}`.trim())}`;
+      mapA.textContent = '네이버 지도';
+      const chkBtn = document.createElement('button');
+      chkBtn.type = 'button'; chkBtn.className = 'food-btn check' + (vis ? ' on' : '');
+      chkBtn.textContent = vis ? '✓ 가봤음' : '가봤음 체크';
+      chkBtn.addEventListener('click', () => {
+        lsSet(`food_vis_${f.id}`, vis ? '0' : '1');
+        renderFoods();
+      });
+      acts.appendChild(mapA); acts.appendChild(chkBtn);
+      card.appendChild(top); card.appendChild(menu); card.appendChild(addr); card.appendChild(acts);
+      box.appendChild(card);
+    });
+  }
+  document.querySelectorAll('#food-reg-filter .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#food-reg-filter .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); foodReg = btn.dataset.reg;
+      if (foodReg === '양산') {
+        foodCity = '양산';
+      } else {
+        foodCity = 'all';
+      }
+      document.querySelectorAll('#food-city-filter .city-chip').forEach(b => b.classList.toggle('active', b.dataset.city === foodCity));
+      renderFoods();
+    });
+  });
+  document.querySelectorAll('#food-city-filter .city-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#food-city-filter .city-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); foodCity = btn.dataset.city;
+      if (foodCity === '양산') foodReg = '양산';
+      else if (foodCity === 'all') foodReg = 'all';
+      else foodReg = '경기천안';
+      document.querySelectorAll('#food-reg-filter .chip').forEach(b => b.classList.toggle('active', b.dataset.reg === foodReg));
+      renderFoods();
+    });
+  });
+  document.getElementById('food-search').addEventListener('input', renderFoods);
+  document.getElementById('food-rand-btn').addEventListener('click', () => {
+    const pool = getFilteredFoods();
+    if (!pool.length) { document.getElementById('food-rand-result').textContent = '조건에 맞는 곳이 없어요'; return; }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById('food-rand-result').textContent = `🍜 ${pick.name} (${pick.area})`;
+    showToast(`${pick.name} 당첨!`);
+  });
+  document.getElementById('food-add').addEventListener('click', () => {
+    const nameEl = document.getElementById('food-in-name');
+    const menuEl = document.getElementById('food-in-menu');
+    const addrEl = document.getElementById('food-in-addr');
+    const chEl = document.getElementById('food-in-ch');
+    const city = document.getElementById('food-in-city').value;
+    const name = nameEl.value.trim(); if (!name) return;
+    const ch = chEl.value.trim() || '직접저장';
+    const menu = menuEl.value.trim() || '추천 메뉴';
+    const addr = addrEl.value.trim() || city;
+    const reg = city === '양산' ? '양산' : '경기천안';
+    lsSet(`food_loc_u_${Date.now()}`, JSON.stringify({ ch, reg, city, area: city, name, menu, addr }));
+    nameEl.value = ''; menuEl.value = ''; addrEl.value = ''; chEl.value = '';
+    renderFoods(); showToast('맛집을 저장했어요!');
+  });
+  renderFoods();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {}); }
+</script>
+</body>
+</html>
