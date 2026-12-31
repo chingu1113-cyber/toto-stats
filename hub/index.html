@@ -1633,7 +1633,45 @@
     const hLabel = hs === -1 ? 'H -1.0' : 'H +1.0';
     const hCls = hs === -1 ? 'hsign-m' : 'hsign-p';
     if (!v) {
-      out.innerHTML = `<div class="note" style="padding:10px 0;"><strong>${lgName} · ${key} <span class="hsign-pill ${hCls}">${hLabel}</span></strong><br>2026년 105~154회차에는 아직 나오지 않은 조합이에요.</div>`;
+      const av = (selLg !== 'all' && DOM_BY_LG.all) ? DOM_BY_LG.all[key] : null;
+      if (!av) {
+        out.innerHTML = `<div class="note" style="padding:10px 0;"><strong>${lgName} · ${key} <span class="hsign-pill ${hCls}">${hLabel}</span></strong><br>2026년 105~154회차에는 나오지 않은 조합이에요. (전체 리그도 0경기)</div>`;
+      } else {
+        const [n, gw, gd, gl, hw, hd, hl] = av;
+        const gHot = hotLabel(gw, gd, gl, n);
+        const hHot = hotLabel(hw, hd, hl, n);
+        const hlPct = n > 0 ? (hl / n * 100) : 0;
+        const hlBadge = hlPct >= 60 ? `<span class="hl-badge">🔵 핸패 ${Math.round(hlPct)}% 안전빵</span>` : '';
+        const safeNote = hs === -1
+          ? `<div class="safe-note blue">💡 H -1.0 · 일반 무·패면 핸디 패 확실 (전체 ${gd + gl}/${n}경기)</div>`
+          : `<div class="safe-note green">💡 H +1.0 · 일반 승·무면 핸디 승 확실 (전체 ${gw + gd}/${n}경기)</div>`;
+        out.innerHTML = `
+          <div style="font-size:13px;font-weight:700;color:var(--warn, #d97706);background:rgba(245,158,11,.12);padding:8px 10px;border-radius:10px;margin-bottom:10px;">
+            <strong>${lgName} · ${key}</strong>는 2026년 105~154회차에 <strong>0경기</strong>예요.<br>
+            아래는 <strong>참고용 · 전체 42개 리그</strong> 기준 결과입니다!
+          </div>
+          <div style="font-size:15px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">전체 참고 · 패턴 ${key} <span class="hsign-pill ${hCls}">${hLabel}</span> · 총 ${n}경기</div>
+          ${hlBadge}
+          ${safeNote}
+          <div class="combo-grid" style="margin-top:8px;">
+            <div class="combo-row">
+              <div class="combo-lbl">일반${gHot ? ` <span class="hot-badge">🔥 70%↑</span>` : ''}</div>
+              <div class="combo-vals">
+                <span class="${gHot==='w'?'hot-num':''}">승 <b>${gw}</b></span>
+                <span class="${gHot==='d'?'hot-num':''}">무 <b>${gd}</b></span>
+                <span class="${gHot==='l'?'hot-num':''}">패 <b>${gl}</b></span>
+              </div>
+            </div>
+            <div class="combo-row">
+              <div class="combo-lbl ${hs===-1?'lbl-hm':'lbl-hp'}">${hs===-1?'핸-1':'핸+1'}${hHot ? ` <span class="hot-badge">🔥 70%↑</span>` : ''}</div>
+              <div class="combo-vals">
+                <span class="${hHot==='w'?'hot-num':''}">승 <b>${hw}</b></span>
+                <span class="${hHot==='d'?'hot-num':''}">무 <b>${hd}</b></span>
+                <span class="hl-blue ${hHot==='l'?'hot-num':''}">패 <b>${hl}</b></span>
+              </div>
+            </div>
+          </div>`;
+      }
     } else {
       const [n, gw, gd, gl, hw, hd, hl] = v;
       const gHot = hotLabel(gw, gd, gl, n);
