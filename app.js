@@ -1008,7 +1008,7 @@
     var orderText = p.split('').map(function (d) { return DIGITS[d].name; }).join(' < ');
     var overlap = (p === '132' || p === '312') ? ' 이 패턴은 최고배당이 무승부라 무승부율과 역배 적중률이 같은 값입니다.' : '';
     descEl.innerHTML = '<span class="code">' + p + '</span> = <b>' + esc(orderText) + '</b> · 정배(최저배당)는 ' + fav.name +
-      ', 역배(최고배당)는 ' + dog.name + '입니다. 아래는 각 리그의 ' + p + ' 표본에서 정배 적중률·무승부율·역배 적중률을 비교한 값입니다.' + overlap;
+      ', 역배(최고배당)는 ' + dog.name + '입니다. 아래는 <b>승 · 무 · 패 고정 순서</b>로 각 리그의 ' + p + ' 결과를 비교한 값입니다.' + overlap;
 
     var items = [];
     LEAGUES.forEach(function (l, idx) {
@@ -1027,16 +1027,23 @@
       return (b.favRate - a.favRate) || (b.drawRate - a.drawRate) || (a.idx - b.idx);
     });
 
+    var wCls = p[0] === '1' ? 'fav' : (p[2] === '1' ? 'dog' : '');
+    var wLbl = p[0] === '1' ? '정배(승) 적중률' : (p[2] === '1' ? '역배(승) 적중률' : '승 적중률');
+    var dLbl = p[2] === '2' ? '무승부율(역배)' : '무승부율';
+    var lCls = p[0] === '3' ? 'fav' : (p[2] === '3' ? 'dog' : '');
+    var lLbl = p[0] === '3' ? '정배(패) 적중률' : (p[2] === '3' ? '역배(패) 적중률' : '패 적중률');
+
     var html = items.map(function (x) {
       var selected = x.l.id === state.patternLeague;
+      var wRate = pct(x.b.w, x.n), lRate = pct(x.b.l, x.n);
       return '<button type="button" class="cross-row' + (selected ? ' is-selected' : '') + '" data-cross-league="' + x.l.id + '" aria-pressed="' + selected + '">' +
         '<div class="xr-head"><div class="xr-league"><strong>' + esc(x.l.ko) + '</strong>' +
           '<span>' + esc(x.o.oddsShort) + ' · N ' + x.n + ' · ' + fmtDate(x.o.cutoff) + ' 기준</span></div>' +
           '<span class="xr-badge">' + (selected ? '현재 선택' : '정배 ' + fav.name) + '</span></div>' +
         '<div class="xr-metrics">' +
-          '<div class="xr-metric fav"><span>정배(' + fav.name + ') 적중률</span><strong>' + p1(x.favRate) + '%</strong><small>' + x.favCount + '/' + x.n + '경기</small></div>' +
-          '<div class="xr-metric draw"><span>무승부율</span><strong>' + p1(x.drawRate) + '%</strong><small>' + x.b.d + '/' + x.n + '경기</small></div>' +
-          '<div class="xr-metric dog"><span>역배(' + dog.name + ') 적중률</span><strong>' + p1(x.dogRate) + '%</strong><small>' + x.dogCount + '/' + x.n + '경기</small></div>' +
+          '<div class="xr-metric ' + wCls + '"><span>' + wLbl + '</span><strong>' + p1(wRate) + '%</strong><small>' + x.b.w + '/' + x.n + '경기</small></div>' +
+          '<div class="xr-metric draw"><span>' + dLbl + '</span><strong>' + p1(x.drawRate) + '%</strong><small>' + x.b.d + '/' + x.n + '경기</small></div>' +
+          '<div class="xr-metric ' + lCls + '"><span>' + lLbl + '</span><strong>' + p1(lRate) + '%</strong><small>' + x.b.l + '/' + x.n + '경기</small></div>' +
         '</div></button>';
     }).join('');
 
