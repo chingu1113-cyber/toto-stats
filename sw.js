@@ -1,6 +1,6 @@
 /* 토토 통계 — cache-first service worker
    설치 시 cache: 'reload'로 네트워크 원본을 받아 HTTP 캐시의 옛 파일이 섞이지 않게 합니다. */
-const CACHE_NAME = 'toto-stats-v28';
+const CACHE_NAME = 'toto-stats-v29';
 const APP_SHELL = [
   './',
   './index.html',

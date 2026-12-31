@@ -1099,7 +1099,7 @@
       <div class="wdl-summary-grid">
         <div class="wdl-stat"><span>전체 투표수</span><strong id="wdl-total-votes">-</strong></div>
         <div class="wdl-stat"><span>1등 총 적중금</span><strong class="gold" id="wdl-pool-amt">-</strong></div>
-        <div class="wdl-stat"><span>과몰림 경기</span><strong class="sky" id="wdl-hot-count">-</strong></div>
+        <div class="wdl-stat"><span>💪 강축 경기</span><strong class="sky" id="wdl-hot-count">-</strong></div>
       </div>
     </div>
 
@@ -1111,9 +1111,9 @@
         <button class="wdl-pill warn" data-flt="solo">독식 (&lt;1명)</button>
       </div>
       <div class="wdl-sim-row" id="wdl-hot-row">
-        <button class="wdl-pill warn" data-hot="70">과몰림 70%↑</button>
-        <button class="wdl-pill warn" data-hot="75">과몰림 75%↑</button>
-        <button class="wdl-pill warn active" data-hot="80">과몰림 80%↑</button>
+        <button class="wdl-pill warn active" data-hot="70">💪 강축 70%↑</button>
+        <button class="wdl-pill warn" data-hot="75">강축 75%↑</button>
+        <button class="wdl-pill warn" data-hot="80">초강축 80%↑</button>
       </div>
       <div class="wdl-sim-row" id="wdl-budget-row">
         <button class="wdl-pill" data-cap="10">10장 (1만원)</button>
@@ -1122,7 +1122,7 @@
         <button class="wdl-pill" data-cap="50">50장 (5만원)</button>
       </div>
       <div class="wdl-actions">
-        <button class="wdl-btn" id="wdl-btn-disperse">🔥 과몰림 분산 자동 생성</button>
+        <button class="wdl-btn" id="wdl-btn-disperse">💥 강축 2개 깨기 자동 생성</button>
         <button class="wdl-btn save" id="wdl-btn-autoclick">⚡ 자동 클릭 (5명 미만)</button>
       </div>
       <div class="wdl-actions" style="margin-top:6px;">
@@ -2530,7 +2530,7 @@
   let wdlPats = WDL_MATCHES.map(m => inferWdlPat(m.p));
   let wdlAutoIdx = 0;
 
-  let wdlHotTh = 80;
+  let wdlHotTh = 70;
   let wdlCap = 20;
   let wdlMode = 'auto';
   let wdlSel = WDL_MATCHES.map(m => [topIdx(m.p)]);
@@ -2578,60 +2578,58 @@
       .sort((a, b) => b.maxP - a.maxP)
       .map(x => x.i);
     const dispersePool = hotIdxs.length >= 2 ? hotIdxs : WDL_MATCHES.map((m, i) => ({ i, maxP: Math.max(...m.p) }))
-      .sort((a, b) => b.maxP - a.maxP).slice(0, 4).map(x => x.i);
-    const swingPool = WDL_MATCHES.map((m, i) => ({ i, maxP: Math.max(...m.p) }))
-      .sort((a, b) => a.maxP - b.maxP).slice(0, 5).map(x => x.i);
+      .sort((a, b) => b.maxP - a.maxP).slice(0, 5).map(x => x.i);
+    const breakTwoMode = hotIdxs.length >= 5; // 강축 5~6경기면 무조건 2개 조합으로 부러뜨리기!
 
     const seen = new Set();
     const cands = [];
-    function push(arr) {
+    function push(arr, brkLabel) {
       const k = arr.join('');
       if (seen.has(k)) return;
       seen.add(k);
       const st = wdlStats(arr);
-      cands.push({ picks: arr.slice(), ...st });
+      cands.push({ picks: arr.slice(), brk: brkLabel || '', ...st });
     }
-    // #1 Single-game upsets on each over-concentrated game
-    for (const hi of dispersePool) {
-      const a1 = base.slice(); a1[hi] = secondIdx(WDL_MATCHES[hi].p); push(a1);
-      const a2 = base.slice(); a2[hi] = thirdIdx(WDL_MATCHES[hi].p); push(a2);
-    }
-    // #2 Pairs of upsets across over-concentrated games
+    // 강축 2개 조합 부러뜨리기 (C(n,2) 모든 쌍: 무·무, 무·패, 패·무)
     for (let x = 0; x < dispersePool.length; x++) {
       for (let y = x + 1; y < dispersePool.length; y++) {
         const i1 = dispersePool[x], i2 = dispersePool[y];
-        const a = base.slice(); a[i1] = secondIdx(WDL_MATCHES[i1].p); a[i2] = secondIdx(WDL_MATCHES[i2].p); push(a);
-        const b = base.slice(); b[i1] = thirdIdx(WDL_MATCHES[i1].p); b[i2] = secondIdx(WDL_MATCHES[i2].p); push(b);
-        const c = base.slice(); c[i1] = secondIdx(WDL_MATCHES[i1].p); c[i2] = thirdIdx(WDL_MATCHES[i2].p); push(c);
+        const s2_1 = secondIdx(WDL_MATCHES[i1].p), s3_1 = thirdIdx(WDL_MATCHES[i1].p);
+        const s2_2 = secondIdx(WDL_MATCHES[i2].p), s3_2 = thirdIdx(WDL_MATCHES[i2].p);
+        const n1 = WDL_MATCHES[i1].no, n2 = WDL_MATCHES[i2].no;
+        const a = base.slice(); a[i1] = s2_1; a[i2] = s2_2; push(a, `💥${n1}${WDL_LABELS[s2_1]}·${n2}${WDL_LABELS[s2_2]}`);
+        const b = base.slice(); b[i1] = s3_1; b[i2] = s2_2; push(b, `💥${n1}${WDL_LABELS[s3_1]}·${n2}${WDL_LABELS[s2_2]}`);
+        const c = base.slice(); c[i1] = s2_1; c[i2] = s3_2; push(c, `💥${n1}${WDL_LABELS[s2_1]}·${n2}${WDL_LABELS[s3_2]}`);
+        const d = base.slice(); d[i1] = s3_1; d[i2] = s3_2; push(d, `💥${n1}${WDL_LABELS[s3_1]}·${n2}${WDL_LABELS[s3_2]}`);
       }
     }
-    // #3 1 hot upset + 1 tight-match pivot
-    for (const hi of dispersePool) {
-      for (const si of swingPool) {
-        if (si === hi) continue;
-        const a = base.slice(); a[hi] = secondIdx(WDL_MATCHES[hi].p); a[si] = secondIdx(WDL_MATCHES[si].p); push(a);
-        const b = base.slice(); b[hi] = thirdIdx(WDL_MATCHES[hi].p); b[si] = secondIdx(WDL_MATCHES[si].p); push(b);
-        const c = base.slice(); c[hi] = secondIdx(WDL_MATCHES[hi].p); c[si] = thirdIdx(WDL_MATCHES[si].p); push(c);
+    // 강축이 5~6경기 미만일 때만 단일 부러뜨리기 보조
+    if (!breakTwoMode) {
+      for (const hi of dispersePool) {
+        const s2 = secondIdx(WDL_MATCHES[hi].p), s3 = thirdIdx(WDL_MATCHES[hi].p);
+        const a1 = base.slice(); a1[hi] = s2; push(a1, `💥${WDL_MATCHES[hi].no}${WDL_LABELS[s2]}`);
+        const a2 = base.slice(); a2[hi] = s3; push(a2, `💥${WDL_MATCHES[hi].no}${WDL_LABELS[s3]}`);
       }
     }
-    // #4 2 tight-match pivots + 1 hot draw
-    for (let s1 = 0; s1 < swingPool.length; s1++) {
-      for (let s2 = s1 + 1; s2 < swingPool.length; s2++) {
-        for (const hi of dispersePool.slice(0, 3)) {
-          const i1 = swingPool[s1], i2 = swingPool[s2];
-          if (i1 === hi || i2 === hi) continue;
-          const a = base.slice();
-          a[hi] = secondIdx(WDL_MATCHES[hi].p);
-          a[i1] = secondIdx(WDL_MATCHES[i1].p);
-          a[i2] = secondIdx(WDL_MATCHES[i2].p);
-          push(a);
+    // 5명 미만 필터 통과 조합만! 부족하면 박빙 1경기 추가 분산으로 <5명 충족
+    let filtered = cands.filter(c => passWdlFilter(c.expWinners));
+    if (filtered.length < wdlCap) {
+      const swingPool = WDL_MATCHES.map((m, i) => ({ i, maxP: Math.max(...m.p) }))
+        .sort((a, b) => a.maxP - b.maxP).slice(0, 4).map(x => x.i);
+      for (const c of cands.slice()) {
+        for (const si of swingPool) {
+          if (dispersePool.includes(si)) continue;
+          const a = c.picks.slice(); a[si] = secondIdx(WDL_MATCHES[si].p);
+          const st = wdlStats(a);
+          if (passWdlFilter(st.expWinners)) push(a, c.brk);
         }
       }
+      filtered = cands.filter(c => passWdlFilter(c.expWinners));
     }
-    const filtered = cands.filter(c => passWdlFilter(c.expWinners));
     filtered.sort((a, b) => b.prob - a.prob);
-    return { list: filtered.slice(0, wdlCap), excluded: cands.length - filtered.length, totalHot: hotIdxs.length };
+    return { list: filtered.slice(0, wdlCap), excluded: cands.length - filtered.length, totalHot: hotIdxs.length, breakTwoMode };
   }
+
   function generateManualCombos() {
     let acc = [[]];
     let capped = false;
@@ -2710,9 +2708,9 @@
       const wTxt = c.expWinners < 0.01 ? c.expWinners.toFixed(4) : c.expWinners.toFixed(2);
       const bCls = c.expWinners < 1 ? 'wdl-badge-solo' : (c.expWinners < 3 ? 'wdl-badge-few' : 'wdl-badge-many');
       const chips = c.picks.map(p => `<td><span class="wdl-chip c${p}">${WDL_LABELS[p]}</span></td>`).join('');
-      return `<tr><td class="st-no">${String(idx+1).padStart(2,'0')}</td><td class="st-w"><span class="${bCls}">${wTxt}명</span></td><td style="font-weight:800;color:#d97706;">${fmtWon(c.estPrize)}</td>${chips}</tr>`;
+      return `<tr><td class="st-no">${String(idx+1).padStart(2,'0')}</td><td class="st-w"><span class="${bCls}">${wTxt}명</span></td><td style="font-weight:800;color:#d97706;">${fmtWon(c.estPrize)}</td><td style="font-size:10px;color:#f59e0b;font-weight:700;">${c.brk || '-'}</td>${chips}</tr>`;
     }).join('');
-    tbl.innerHTML = `<thead><tr><th class="st-no">No</th><th class="st-w">예상인원</th><th>예상적중금</th>${thMatches}</tr></thead><tbody>${rows}</tbody>`;
+    tbl.innerHTML = `<thead><tr><th class="st-no">No</th><th class="st-w">예상인원</th><th>예상적중금</th><th>부러뜨림</th>${thMatches}</tr></thead><tbody>${rows}</tbody>`;
   }
   function renderWdl() {
     const panel = document.getElementById('panel-wdl');
@@ -2723,7 +2721,7 @@
     const hotCnt = WDL_MATCHES.filter(m => Math.max(...m.p) >= wdlHotTh).length;
     document.getElementById('wdl-total-votes').textContent = Math.round(totalVotes).toLocaleString() + '표';
     document.getElementById('wdl-pool-amt').textContent = fmtWon(poolWon);
-    document.getElementById('wdl-hot-count').textContent = `${hotCnt}경기 (${wdlHotTh}%↑)`;
+    document.getElementById('wdl-hot-count').textContent = `${hotCnt}경기${hotCnt >= 5 ? ' (2개 깨기)' : ''} · ${wdlHotTh}%↑`;
 
     const res = wdlMode === 'auto' ? generateDispersedCombos() : generateManualCombos();
     wdlCombos = res.list;
@@ -2784,7 +2782,7 @@
       return `
         <div class="wdl-match ${isHot ? 'hot' : ''}">
           <div class="wdl-m-head">
-            <span class="wdl-m-no">${m.no} <span class="wdl-mult ${multCls}">x${mult}</span> ${m.lg} ${isHot ? `<span class="wdl-hot-badge">🔥${maxP.toFixed(0)}%</span>` : ''}</span>
+            <span class="wdl-m-no">${m.no} <span class="wdl-mult ${multCls}">x${mult}</span> ${m.lg} ${isHot ? `<span class="wdl-hot-badge">💪 강축 ${maxP.toFixed(0)}%</span>` : ''}</span>
             <span class="wdl-cum ${cumCls}">${i === 13 ? '최종 ' : '↓ '}${cumTxt}</span>
           </div>
           <div class="wdl-pat-bar">
