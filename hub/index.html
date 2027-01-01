@@ -4659,10 +4659,11 @@ if ('serviceWorker' in navigator) {
         if (c.s[i] !== FAV[i]) brk.push('#' + (i + 1) + LAB[c.s[i]]);
       }
       const no = ('0' + (j + 1)).slice(-2);
+      const pe = c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw);
       return '<div class="wldc-cmb-card' + (appliedCombo === j ? ' on' : '') + '">' +
         '<div class="wldc-cmb-line">' + no + ': ' + seq.join('-') + '</div>' +
         '<div class="wldc-cmb-bot">' +
-          '<span class="wldc-cmb-meta">[LOCK: ' + (lk.length ? lk.join(', ') : '없음') + ' | 꺾기: ' + (brk.length ? brk.join(', ') : '없음') + ' | 예상 ' + fmtPeople(c.e.expw) + ' | ' + c.sc + '점]</span>' +
+          '<span class="wldc-cmb-meta">[LOCK: ' + (lk.length ? lk.join(', ') : '없음') + ' | 꺾기: ' + (brk.length ? brk.join(', ') : '없음') + ' | 예상 ' + pe + ' | ' + c.sc + '점]</span>' +
           '<button type="button" class="wldc-cmb-apply" data-c="' + j + '">' + (appliedCombo === j ? '적용됨' : '적용') + '</button>' +
         '</div>' +
       '</div>';
@@ -4959,7 +4960,7 @@ if ('serviceWorker' in navigator) {
     updateCalc();
     renderCombos();
     const R = evalFilters();
-    toast('조합 ' + ('0' + (j + 1)).slice(-2) + ' 적용 · 4필터 ' + R.pass + '/4 통과 · 예상 ' + fmtPeople(c.e.expw));
+    toast('조합 ' + ('0' + (j + 1)).slice(-2) + ' 적용 · 4필터 ' + R.pass + '/4 통과 · 예상 ' + (c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw)));
   });
   if (lockBtn) lockBtn.addEventListener('click', () => {
     lockOn = !lockOn;
