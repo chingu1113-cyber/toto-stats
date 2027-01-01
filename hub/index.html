@@ -933,6 +933,46 @@
   .lp-ev-code.pk { color: var(--lp-pk); }
   .lp-ev-code.red { color: var(--lp-red); }
   .lp-ev-code.og { color: var(--lp-og); }
+  .lp-mp { background: var(--fill); border-radius: 14px; padding: 10px 10px 9px; margin: 2px 0 10px; }
+  .lp-mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; margin-bottom: 7px; }
+  .lp-mp-title { font-size: 12.5px; font-weight: 800; }
+  .lp-mp-sub { font-size: 10.5px; color: var(--quiet); font-weight: 600; }
+  .lp-mp-pick { display: grid; grid-template-columns: minmax(0,1fr) 40px minmax(0,1fr); gap: 6px; align-items: end; }
+  .lp-mp-sel { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .lp-mp-sel span { font-size: 10.5px; font-weight: 700; color: var(--quiet); padding-left: 2px; }
+  .lp-mp-sel select {
+    width: 100%; appearance: none; border: 0;
+    background: var(--card); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 700;
+    min-height: 44px; padding: 0 8px; border-radius: 10px; outline: none;
+    text-overflow: ellipsis;
+  }
+  .lp-mp-swap {
+    appearance: none; border: 0; cursor: pointer;
+    width: 40px; height: 44px; border-radius: 10px;
+    background: var(--card); color: var(--text); font-size: 17px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .lp-mp-swap:active { transform: scale(.94); }
+  .lp-mp-result { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+  .lp-mp-tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 999px; line-height: 1.35; }
+  .lp-mp-tag.over { background: var(--lp-att-bg); color: var(--lp-att); }
+  .lp-mp-tag.under { background: var(--lp-def-bg); color: var(--lp-def); }
+  .lp-mp-tag.home { background: var(--lp-att-bg); color: var(--lp-att); }
+  .lp-mp-tag.away { background: var(--lp-def-bg); color: var(--lp-def); }
+  .lp-mp-tag.mid { background: var(--card); color: var(--text); }
+  .lp-mp-sc { font-size: 12px; color: var(--quiet); font-weight: 600; }
+  .lp-mp-sc b { color: var(--text); font-weight: 800; }
+  .lp-mp-cmp { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; margin-top: 8px; }
+  .lp-mp-col { background: var(--card); border-radius: 10px; padding: 7px 8px; min-width: 0; }
+  .lp-mp-col-h { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; font-weight: 800; }
+  .lp-mp-side { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; }
+  .lp-mp-side.h { background: var(--lp-def-bg); color: var(--lp-def); }
+  .lp-mp-side.a { background: var(--lp-att-bg); color: var(--lp-att); }
+  .lp-mp-rank { color: var(--quiet); font-size: 10.5px; font-weight: 700; }
+  .lp-mp-col-l { font-size: 10.5px; color: var(--quiet); line-height: 1.5; margin-top: 2px; }
+  .lp-mp-col-l b { color: var(--text); font-weight: 700; }
+  .lp-mp-note { font-size: 10px; color: var(--faint); line-height: 1.45; margin-top: 7px; }
   .lp-kr-note { text-align: center; font-size: 11.5px; color: var(--quiet); padding: 2px 0 12px; }
 
 </style>
@@ -1190,6 +1230,20 @@
         <span class="sec-meta" id="lp-meta"></span>
       </div>
       <div class="lp-chips" id="lp-chips" role="tablist" aria-label="리그 선택"></div>
+      <div class="lp-mp" id="lp-mp" aria-label="홈팀 vs 원정팀 성향 매치업 예측기">
+        <div class="lp-mp-head">
+          <span class="lp-mp-title">홈팀 vs 원정팀 매치업 예측</span>
+          <span class="lp-mp-sub">배당 없이 홈·원정 성적만으로 계산</span>
+        </div>
+        <div class="lp-mp-pick">
+          <label class="lp-mp-sel"><span>홈팀</span><select id="lp-mp-home" aria-label="홈팀 선택"></select></label>
+          <button type="button" class="lp-mp-swap" id="lp-mp-swap" aria-label="홈·원정 바꾸기">⇄</button>
+          <label class="lp-mp-sel"><span>원정팀</span><select id="lp-mp-away" aria-label="원정팀 선택"></select></label>
+        </div>
+        <div class="lp-mp-result" id="lp-mp-result"></div>
+        <div class="lp-mp-cmp" id="lp-mp-cmp"></div>
+        <div class="lp-mp-note">계산 기준: 홈 예상 득점 = (홈팀 홈 경기당 득점 + 원정팀 원정 경기당 실점) ÷ 2, 원정 예상 득점도 같은 방식의 단순 평균 모델이라 참고용이에요. 점유율·유효슈팅은 수집된 홈/원정 경기 평균, 패·퇴·자는 최근 10경기 횟수예요.</div>
+      </div>
       <div class="lp-rule" id="lp-rule"></div>
       <div class="lp-tbl-wrap">
         <table class="lp-tbl" id="lp-table" aria-label="리그 순위표"></table>
@@ -3398,6 +3452,12 @@ if ('serviceWorker' in navigator) {
   const metaEl = document.getElementById('lp-meta');
   const ruleEl = document.getElementById('lp-rule');
   if (ruleEl) ruleEl.textContent = LP.rule || '';
+  const mpHomeEl = document.getElementById('lp-mp-home');
+  const mpAwayEl = document.getElementById('lp-mp-away');
+  const mpSwapEl = document.getElementById('lp-mp-swap');
+  const mpResultEl = document.getElementById('lp-mp-result');
+  const mpCmpEl = document.getElementById('lp-mp-cmp');
+  let mpHome = 0, mpAway = 1, mpLgId = null;
 
   let curLg = 0;
   let openTeam = -1;
@@ -3530,6 +3590,122 @@ if ('serviceWorker' in navigator) {
     </div>`;
   }
 
+  function teamStats(lg, ti) {
+    const h = { n: 0, gf: 0, ga: 0, poss: 0, possN: 0, sot: 0, sotN: 0 };
+    const a = { n: 0, gf: 0, ga: 0, poss: 0, possN: 0, sot: 0, sotN: 0 };
+    (lg.matches || []).forEach((m) => {
+      const hp = num(m[5]), ap = num(m[6]), hsot = num(m[7]), asot = num(m[8]);
+      if (m[1] === ti) {
+        h.n++; h.gf += m[3]; h.ga += m[4];
+        if (hp !== null) { h.poss += hp; h.possN++; }
+        if (hsot !== null) { h.sot += hsot; h.sotN++; }
+      } else if (m[2] === ti) {
+        a.n++; a.gf += m[4]; a.ga += m[3];
+        if (ap !== null) { a.poss += ap; a.possN++; }
+        if (asot !== null) { a.sot += asot; a.sotN++; }
+      }
+    });
+    const rec = { p: 0, r: 0, o: 0 };
+    const t = lg.teams[ti];
+    (t.rec || []).forEach((mi) => {
+      const m = lg.matches[mi];
+      if (!m) return;
+      const side = (m[1] === ti) ? 0 : (m[2] === ti ? 1 : -1);
+      if (side < 0) return;
+      (m[9] || []).forEach((e) => {
+        if (Number(e[3]) !== side) return;
+        if (e[1] === 'P' || e[1] === 'M') rec.p++;
+        else if (e[1] === 'R') rec.r++;
+        else if (e[1] === 'O') rec.o++;
+      });
+    });
+    const avg = (s, n) => (n ? s / n : null);
+    return {
+      h: { n: h.n, gf: avg(h.gf, h.n), ga: avg(h.ga, h.n), poss: avg(h.poss, h.possN), sot: avg(h.sot, h.sotN) },
+      a: { n: a.n, gf: avg(a.gf, a.n), ga: avg(a.ga, a.n), poss: avg(a.poss, a.possN), sot: avg(a.sot, a.sotN) },
+      rec,
+    };
+  }
+
+  function renderMatchup(lg) {
+    if (!lg || !mpHomeEl || !mpAwayEl || !mpResultEl || !mpCmpEl) return;
+    if (mpLgId !== lg.id || mpHomeEl.options.length !== lg.teams.length) {
+      const opts = lg.teams.map((t, i) => `<option value="${i}">${esc(koName(t))}</option>`).join('');
+      mpHomeEl.innerHTML = opts;
+      mpAwayEl.innerHTML = opts;
+      mpLgId = lg.id;
+      if (mpHome >= lg.teams.length) mpHome = 0;
+      if (mpAway >= lg.teams.length) mpAway = 1;
+    }
+    if (mpAway === mpHome) mpAway = (mpHome + 1) % lg.teams.length;
+    mpHomeEl.value = String(mpHome);
+    mpAwayEl.value = String(mpAway);
+
+    const ht = lg.teams[mpHome], at = lg.teams[mpAway];
+    const hs = teamStats(lg, mpHome), as = teamStats(lg, mpAway);
+    const L = lg.avg || {};
+    const fb = (v, d) => (v === null || v === undefined || Number.isNaN(Number(v))) ? Number(d) : Number(v);
+    const hAtt = hs.h.n ? hs.h.gf : fb(L.hgf, 1.3);
+    const hDef = hs.h.n ? hs.h.ga : fb(L.hga, 1.3);
+    const aAtt = as.a.n ? as.a.gf : fb(L.agf, 1.2);
+    const aDef = as.a.n ? as.a.ga : fb(L.aga, 1.3);
+    const hExp = (hAtt + aDef) / 2;
+    const aExp = (aAtt + hDef) / 2;
+    const total = hExp + aExp;
+    const diff = hExp - aExp;
+    const hScore = Math.round(hExp), aScore = Math.round(aExp);
+    const hBadge = (ht.ha || []).includes('홈공') ? '공' : ((ht.ha || []).includes('홈수') ? '수' : '반');
+    const aBadge = (at.ha || []).includes('원공') ? '공' : ((at.ha || []).includes('원정수') ? '수' : '반');
+
+    const tag = (text, cls) => `<span class="lp-mp-tag ${cls}">${esc(text)}</span>`;
+    let tagHtml;
+    if (hBadge === '공' && aBadge === '공') {
+      tagHtml = tag('오버(2.5↑) 유력', 'over');
+    } else if (hBadge === '수' && aBadge === '수') {
+      tagHtml = tag('언더(2.5↓) · 무승부 후보', 'under');
+    } else if (hBadge === '수' && aBadge === '공') {
+      tagHtml = tag('원정 우세 · 핸디패(H-1.0 패) 유리', 'away');
+    } else if (hBadge === '공' && aBadge === '수') {
+      tagHtml = tag('홈 우세 · 일반승 참고' + (Math.abs(diff) < 0.5 ? ' · 1점차 주의' : ''), 'home');
+    } else {
+      const parts = [];
+      if (total >= 2.7) parts.push('오버 기대');
+      else if (total <= 2.2) parts.push('언더 기대');
+      else parts.push('총점 균형');
+      if (diff >= 0.4) parts.push('홈 우세');
+      else if (diff <= -0.4) parts.push('원정 우세');
+      if (Math.abs(diff) <= 0.3) parts.push('무승부 가능성');
+      const sh = hs.h.sot, sa = as.a.sot;
+      if (sh !== null && sa !== null && Math.abs(sh - sa) >= 1.0) parts.push(sh > sa ? '홈 유효슈팅 우위' : '원정 유효슈팅 우위');
+      let cls = 'mid';
+      if (parts.includes('홈 우세')) cls = 'home';
+      else if (parts.includes('원정 우세')) cls = 'away';
+      else if (total >= 2.7) cls = 'over';
+      else if (total <= 2.2) cls = 'under';
+      tagHtml = tag(parts.join(' · '), cls);
+    }
+    mpResultEl.innerHTML = tagHtml
+      + `<span class="lp-mp-sc">홈 <b>${hExp.toFixed(1)}</b> - <b>${aExp.toFixed(1)}</b> 원정 · 총 <b>${total.toFixed(1)}</b> · 예상 스코어 <b>${hScore}-${aScore}</b></span>`;
+
+    const f1 = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '-' : Number(v).toFixed(1);
+    const colHtml = (sideCls, sideTxt, t, S, badgeTxt, badgeCls, rec) => {
+      const gLine = S.n ? `${sideTxt === '홈' ? '홈' : '원정'} ${f1(S.gf)}득 · ${f1(S.ga)}실 (${S.n}경기)` : `${sideTxt} 경기 데이터 없음`;
+      const pLine = (S.poss !== null) ? `점유율 ${S.poss.toFixed(1)}% · 유효슈팅 ${S.sot !== null ? S.sot.toFixed(1) : '-'}` : '점유율 · 유효슈팅 -';
+      return `<div class="lp-mp-col">
+        <div class="lp-mp-col-h"><span class="lp-mp-side ${sideCls}">${sideTxt}</span><span>${esc(koName(t))}</span><span class="lp-mp-rank">${t.r}위</span><span class="lp-b ${badgeCls}">${esc(badgeTxt)}</span></div>
+        <div class="lp-mp-col-l">${gLine}</div>
+        <div class="lp-mp-col-l">${pLine}</div>
+        <div class="lp-mp-col-l">최근10 <b>패 ${rec.p}</b> · <b>퇴 ${rec.r}</b> · <b>자 ${rec.o}</b></div>
+      </div>`;
+    };
+    const hBadgeTxt = hBadge === '공' ? '홈공' : (hBadge === '수' ? '홈수' : '홈 반반');
+    const hBadgeCls = hBadge === '공' ? 'ha-att' : (hBadge === '수' ? 'ha-def' : 'st-mid');
+    const aBadgeTxt = aBadge === '공' ? '원공' : (aBadge === '수' ? '원정수' : '원정 반반');
+    const aBadgeCls = aBadge === '공' ? 'ha-att' : (aBadge === '수' ? 'ha-def' : 'st-mid');
+    mpCmpEl.innerHTML = colHtml('h', '홈', ht, hs.h, hBadgeTxt, hBadgeCls, hs.rec)
+      + colHtml('a', '원정', at, as.a, aBadgeTxt, aBadgeCls, as.rec);
+  }
+
   function render() {
     const lg = LP.leagues[curLg];
     if (!lg) return;
@@ -3564,6 +3740,7 @@ if ('serviceWorker' in navigator) {
       if (open) body.push(`<tr class="lp-detail-tr"><td colspan="8">${buildDetail(lg, t, ti)}</td></tr>`);
     });
     tableEl.innerHTML = head + body.join('') + '</tbody>';
+    renderMatchup(lg);
   }
 
   LP.leagues.forEach((lg, i) => {
@@ -3574,7 +3751,7 @@ if ('serviceWorker' in navigator) {
     b.setAttribute('aria-selected', i === curLg ? 'true' : 'false');
     b.textContent = lg.name || lg.id;
     b.addEventListener('click', () => {
-      curLg = i; openTeam = -1;
+      curLg = i; openTeam = -1; mpHome = 0; mpAway = 1;
       try { sessionStorage.setItem('four_rooms_power_lg', lg.id); } catch {}
       render();
       const wrap = tableEl.closest('.lp-tbl-wrap');
@@ -3597,6 +3774,25 @@ if ('serviceWorker' in navigator) {
         row.scrollIntoView({ block: 'start', behavior: 'smooth' });
       }
     }
+  });
+
+  if (mpHomeEl) mpHomeEl.addEventListener('change', () => {
+    const v = parseInt(mpHomeEl.value, 10);
+    if (Number.isNaN(v)) return;
+    if (v === mpAway) mpAway = mpHome;
+    mpHome = v;
+    renderMatchup(LP.leagues[curLg]);
+  });
+  if (mpAwayEl) mpAwayEl.addEventListener('change', () => {
+    const v = parseInt(mpAwayEl.value, 10);
+    if (Number.isNaN(v)) return;
+    if (v === mpHome) mpHome = mpAway;
+    mpAway = v;
+    renderMatchup(LP.leagues[curLg]);
+  });
+  if (mpSwapEl) mpSwapEl.addEventListener('click', () => {
+    const tmp = mpHome; mpHome = mpAway; mpAway = tmp;
+    renderMatchup(LP.leagues[curLg]);
   });
 
   if (chipsEl) chipsEl.scrollLeft = 0;
