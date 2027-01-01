@@ -1289,7 +1289,7 @@
     <a class="legacy-link" href="../">기존 전체 통계(토토 통계) 열기 →</a>
     <div class="hero">
       <div class="hero-label">빅보스 공식 전적 (폴더 단위 · 실제 구매 기준)</div>
-      <div class="hero-big" id="toto-hero-rec">0<span class="unit">승</span> 4<span class="unit">패</span></div>
+      <div class="hero-big" id="toto-hero-rec">0<span class="unit">승</span> 5<span class="unit">패</span></div>
       <div class="hero-sub">한 장에 묶인 경기 다 맞아야 적중 · 1개라도 틀리면 미적중!<br>공식 전적은 실제 구매 슬립 기준 · 검증 슬립은 배팅 내역에 별도 표시</div>
     </div>
 
@@ -1312,7 +1312,7 @@
         <button class="slip-head" id="room-draw-head" type="button">
           <div class="slip-left">
             <div class="slip-title">무도전방</div>
-            <div class="slip-sub" id="room-draw-sub">1/1~1/4 · 남은 12 / 12</div>
+            <div class="slip-sub" id="room-draw-sub">1/1~1/4 · 남은 8 / 8</div>
           </div>
           <div class="slip-right">
             <span class="tag wait">도전</span>
@@ -1323,7 +1323,7 @@
           <div class="note" style="margin:8px 0 8px;">터치해서 뺄 경기만 지우면서 고르세요. (마감 시간대 1~4차별 보기 가능)</div>
           <div class="bet-tier-bar" id="ana-tier-bar" role="tablist" aria-label="무도전방 시간대 분류"></div>
           <div class="ana-bar">
-            <span id="ana-count">남은 경기 12 / 12</span>
+            <span id="ana-count">남은 경기 8 / 8</span>
             <button class="ana-reset" id="ana-reset" type="button">제외 초기화</button>
           </div>
           <div id="ana-list"></div>
@@ -1334,7 +1334,7 @@
         <button class="slip-head" id="room-fav-head" type="button">
           <div class="slip-left">
             <div class="slip-title">정배방</div>
-            <div class="slip-sub" id="room-fav-sub">1/1~1/4 · 남은 21 / 21</div>
+            <div class="slip-sub" id="room-fav-sub">1/1~1/4 · 남은 13 / 13</div>
           </div>
           <div class="slip-right">
             <span class="tag ok">본전용</span>
@@ -1345,7 +1345,7 @@
           <div class="note" style="margin:8px 0 8px;">적중 우선 정배 · 안전빵 후보예요. (마감 시간대 1~4차별 보기 가능)</div>
           <div class="bet-tier-bar" id="fav-tier-bar" role="tablist" aria-label="정배방 시간대 분류"></div>
           <div class="ana-bar">
-            <span id="fav-count">남은 경기 10 / 10</span>
+            <span id="fav-count">남은 경기 13 / 13</span>
             <button class="ana-reset" id="fav-reset" type="button">제외 초기화</button>
           </div>
           <div id="fav-list"></div>
@@ -2123,10 +2123,10 @@
       verify: true,
       title: '1/1(금) · 2회차 해외축구 최종 ① 오늘 밤 적중 한 장 (본빵 2폴더)',
       odds: '약 2.83배',
-      note: '22:00 최종 확정 · 검증 슬립(미구매 · 공식 전적 미포함) · WBA Nzingoula 징계 / 스토크 3명 복귀 · 카디프 Salech 징계 / Moylan 19골 정상 · 소튼 주전 3명 결장',
+      note: '22:00 최종 확정 · 검증 슬립(미구매 · 공식 전적 미포함) · 최종 채점 0/2 미적중 · WBA Nzingoula 징계 / 스토크 3명 복귀 · 카디프 Salech 징계 / Moylan 19골 정상 · 소튼 주전 3명 결장',
       legs: [
-        { match: 'WBA vs 스토크', lg: '챔피언십', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.60', res: 'wait', score: '1/2 00:00 예정 (825 ! · 132·321 핸패 61.5%)' },
-        { match: '사우샘프턴 vs 카디프', lg: '챔피언십', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.77', res: 'wait', score: '1/2 00:00 예정 (813 · 132·312 핸패 55.8%)' },
+        { match: 'WBA vs 스토크', lg: '챔피언십', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.60', res: 'lose', score: "1-0 종료 (핸 0-0 무) · Styles 57′ (825 !)" },
+        { match: '사우샘프턴 vs 카디프', lg: '챔피언십', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.77', res: 'lose', score: "2-1 종료 (핸 1-1 무) · Manning 40′·53′ / Willock 87′ (813)" },
       ],
     },
     {
@@ -2135,10 +2135,10 @@
       verify: true,
       title: '1/1(금) · 2회차 해외축구 최종 ② 도전 한 장 (무 고배당 2폴더 · 소액 분리)',
       odds: '약 10.40배',
-      note: '22:00 최종 확정 · 검증 슬립(미구매 · 공식 전적 미포함) · 번리 홈 12G 8무 · Cullen 징계 · 셰필드 GK Cooper 결장 의심 · 820 무 구매율 62.6% 과열',
+      note: '22:00 최종 확정 · 검증 슬립(미구매 · 공식 전적 미포함) · 최종 채점 0/2 미적중 · 번리 홈 12G 8무 · Cullen 징계 · 셰필드 GK Cooper 결장 의심 · 820 무 구매율 62.6% 과열',
       legs: [
-        { match: '번리 vs 셰필드U', lg: '챔피언십', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.30', res: 'wait', score: '1/2 02:30 예정 (832 · 312·123 무 29.0%)' },
-        { match: '왓포드 vs QPR', lg: '챔피언십', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.15', res: 'wait', score: '1/2 00:00 예정 (820 ! · 긴급공지 3.35→3.15▼)' },
+        { match: '번리 vs 셰필드U', lg: '챔피언십', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.30', res: 'lose', score: '4-2 종료 · 0-2→4-2 역전 (832)' },
+        { match: '왓포드 vs QPR', lg: '챔피언십', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.15', res: 'lose', score: "0-1 종료 · Chair 3′ (820 !)" },
       ],
     },
     {
@@ -2152,6 +2152,19 @@
         { match: 'AS로마 vs 프로시노네', lg: '세리에A', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 0, odd: '1.39', res: 'wait', score: '1/3 02:00 예정 (957)' },
         { match: '브렌트퍼드 vs 크리스털 팰리스', lg: 'EPL', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 0, odd: '1.51', res: 'wait', score: '1/3 00:00 예정 (928)' },
         { match: '레알 소시에다드 vs 오사수나', lg: '라리가', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 0, odd: '1.57', res: 'wait', score: '1/3 02:30 예정 (968)' },
+      ],
+    },
+    {
+      id: 'slip-2027-2-real-4p-0101',
+      tier: '4',
+      title: '1/1(금) · 2회차 실구매 4폴더 (은철님)',
+      odds: '9.7배 · 2,000원',
+      note: '27.01.01 18:04 구매 · 투표권 E25D-DF0C-2339-FC40 · 1/2 05:53 최종 채점 (2/4 미적중)',
+      legs: [
+        { match: '더비 vs 블랙번', lg: '챔피언십', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.58', res: 'win', score: "1-1 종료 (핸 0-1 패) · Cantwell 18′ ⚽ PK / Cashin 74′ (799)" },
+        { match: '사우샘프턴 vs 카디프', lg: '챔피언십', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.77', res: 'lose', score: "2-1 종료 (핸 1-1 무) · Manning 40′·53′ / Willock 87′ (813)" },
+        { match: '왓포드 vs QPR', lg: '챔피언십', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 2, odd: '2.17', res: 'win', score: "0-1 종료 · Chair 3′ (820)" },
+        { match: 'WBA vs 스토크', lg: '챔피언십', type: '축구 핸디캡', h: 'H -1.0', opts: ['승','무','패'], sel: 2, odd: '1.60', res: 'lose', score: "1-0 종료 (핸 0-0 무) · Styles 57′ (825 !)" },
       ],
     },
     {
@@ -2363,26 +2376,15 @@
   /* ---------------- 예상 분석 (터치해서 제외/선택) ---------------- */
   const ANALYSIS_ITEMS = [
     { id: 1, lg: '라리가', dt: '1/4 04:00', m: '셀타 vs 데포르티보', info: '[일반무 · TOP] 평균무 44.1% · 312·123 (핸패 위험↓)' },
-    { id: 2, lg: '챔피언십', dt: '1/2 00:00', m: '왓퍼드 vs QPR', info: '[일반무 · TOP] 35.4% · 312·123 (H+1 핸승 커버)' },
     { id: 3, lg: '라리가', dt: '1/2 23:15', m: '레반테 vs 발렌시아', info: '[일반무 · TOP] 35.3% · 312·123 (저득점·팽팽)' },
-    { id: 4, lg: '챔피언십', dt: '1/2 00:00', m: '더비 vs 블랙번', info: '[일반무] 29.2% · 312·123' },
     { id: 5, lg: '라리가', dt: '1/4 01:30', m: '라싱 vs 빌바오', info: '[일반무] 26.5% · 312·123' },
     { id: 6, lg: '세리에A', dt: '1/3 23:00', m: '우디네세 vs 아탈란타', info: '[일반무] 25.0% · 312·123' },
     { id: 7, lg: '세리에A', dt: '1/4 04:45', m: '볼로냐 vs 유벤투스', info: '[일반무] 21.9% · 순위차 2 · 312·123' },
     { id: 8, lg: 'EPL', dt: '1/3 02:30', m: '본머스 vs 애스턴 빌라', info: '[일반무 · 주의] 35.3% · 312·123 (빌라 밍스 퇴장 변수)' },
     { id: 9, lg: 'EPL', dt: '1/3 00:00', m: '브렌트퍼드 vs 팰리스', info: '[핸디무] 123·321 (홈 1골차 진땀승)' },
     { id: 10, lg: '리그1', dt: '1/3 04:00', m: '로리앙 vs 오세르', info: '[핸디무] 123·312' },
-    { id: 11, lg: '챔피언십', dt: '1/2 00:00', m: '버밍엄 vs 포츠머스', info: '[핸디무] 123·321' },
-    { id: 12, lg: '챔피언십', dt: '1/1 21:30', m: '밀월 vs 울버햄프턴', info: '[핸디무] 123·312 (발매 후 확정)' },
   ];
   const FAV_ITEMS = [
-    { id: 101, lg: '여배 최종', dt: '1/1 16:00', m: 'GS칼텍스 vs SOOP 수퍼스', info: '🛡️ [12:00 확정] GS 일반 승 1.13 (구매율 90.7% · 양팀 부상 0 · 2전 2승 3-0 · -2.5 금지)' },
-    { id: 102, lg: '남배 최종', dt: '1/1 14:00', m: '대한항공 vs 삼성화재', info: '🛡️ [12:00 확정] 대한항공 일반 승 1.45 (구매율 83.6% · 대한 부상0·왕빈 결장표기 · -1.5 금지)' },
-    { id: 103, lg: '남농 최종', dt: '1/1 14:00', m: '원주DB vs 창원LG', info: '⚖️ [12:00 확정] 창원LG 일반 승 1.62 (구매율 78.6% · 3폴더용 · LG 윤원상 OUT·3연패 변수)' },
-    { id: 104, lg: '남농 패스', dt: '1/1 16:30', m: '울산현대모비스 vs 서울SK', info: '🚫 [12:00 확정] 패스 (SK 1.72 · 79.5% 몰림 · 힉스/김형빈/에디 OUT · 모비스 프림 복귀)' },
-    { id: 105, lg: '챔피언십', dt: '1/2 00:00', m: '미들즈브러 vs 프레스턴', info: '🌙 [적중 한 장 후보] 미들즈브러 승 1.24 (밤 22시 확정 예정)' },
-    { id: 106, lg: '챔피언십', dt: '1/2 00:00', m: '스완지 시티 vs 찰턴', info: '🌙 [적중 한 장 후보] 스완지 승 1.45 (밤 22시 확정 예정)' },
-    { id: 107, lg: '챔피언십', dt: '1/2 00:00', m: '브리스틀 vs 웨스트햄', info: '🌙 [적중 한 장 후보] 웨스트햄 승 1.54 (3폴더 합 약 2.77배)' },
     { id: 1, lg: 'EPL', dt: '1/3 00:00', m: '아스널 vs 입스위치', info: '아스널 승 (1위 vs 20위 · 순위차 19 · 123·123 예상)' },
     { id: 2, lg: '라리가', dt: '1/3 05:00', m: '에스파뇰 vs 바르셀로나', info: '바르셀로나 승 (17승 1패 · 321·321 예상)' },
     { id: 3, lg: '라리가', dt: '1/3 23:15', m: '레알 마드리드 vs 헤타페', info: '레알 승 (2위 vs 16위 · 순위차 14 · 123·123 예상)' },
@@ -2395,7 +2397,6 @@
     { id: 10, lg: 'EPL', dt: '1/3 02:30', m: '본머스 vs 애스턴 빌라', info: '안전빵: 본머스 H+1 핸승 (312·123 예상 · 홈 무패 커버)' },
     { id: 11, lg: 'EPL', dt: '1/3 00:00', m: '노팅엄 vs 풀럼', info: '🔵 안전빵: 핸-1 패 (132·321 · EPL 67% · 일반 박빙)' },
     { id: 12, lg: 'EPL', dt: '1/3 00:00', m: '선덜랜드 vs 헐 시티', info: '🔵 안전빵: 핸-1 패 (132·321 · EPL 67% · 결장 변수)' },
-    { id: 13, lg: '챔피언십', dt: '1/2 00:00', m: '스완지 vs 찰턴', info: '🔵 안전빵: 핸-1 패 (132·312 · 발매 후 확인)' },
     { id: 14, lg: '리그1', dt: '1/3 04:00', m: '툴루즈 vs 앙제', info: '🔵 안전빵: 핸-1 패 (132·312 · 발매 후 확인)' },
   ];
   let openAnaRoom = null;
