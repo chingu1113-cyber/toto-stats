@@ -1534,12 +1534,11 @@
   /* ---------------- 배팅 내역 (베트맨 영수증 스타일 · 폴더 단위 자동 채점) ---------------- */
   const BET_TIERS = [
     { key: 'all', label: '전체' },
-    { key: '1', label: '1차 · 14시 마감' },
-    { key: '2', label: '2차 · 17시 마감' },
-    { key: '3', label: '3차 · 19시 마감' },
-    { key: '4', label: '4차 · 23시 마감' },
+    { key: '1', label: '1·2차 · 14~17시' },
+    { key: '3', label: '3차 · 19시' },
+    { key: '4', label: '4차 · 23시' },
   ];
-  const BET_TIER_LABEL = { '1': '1차 14시', '2': '2차 17시', '3': '3차 19시', '4': '4차 23시' };
+  const BET_TIER_LABEL = { '1': '1·2차 14~17시', '3': '3차 19시', '4': '4차 23시' };
   const BET_SLIPS = [
     {
       id: 'slip-2027-2-dom-1',
@@ -1620,7 +1619,7 @@
     const bar = document.getElementById('bet-tier-bar');
     if (!box) return;
     let wins = 0, losses = 0;
-    const tierCnt = { all: BET_SLIPS.length, '1': 0, '2': 0, '3': 0, '4': 0 };
+    const tierCnt = { all: BET_SLIPS.length, '1': 0, '3': 0, '4': 0 };
     BET_SLIPS.forEach(slip => {
       const st = slipStatus(slip);
       if (st.key === 'ok') wins++;
@@ -1808,15 +1807,14 @@
     const m = String(dt || '').match(/(\d{1,2}):(\d{2})/);
     if (!m) return '4';
     const h = Number(m[1]);
-    if (h >= 12 && h <= 16) return '1';
-    if (h >= 17 && h <= 18) return '2';
+    if (h >= 12 && h <= 18) return '1';
     if (h >= 19 && h <= 20) return '3';
     return '4';
   }
   function renderTierBar(barId, items, activeKey, onPick) {
     const bar = document.getElementById(barId);
     if (!bar) return;
-    const cnt = { all: items.length, '1': 0, '2': 0, '3': 0, '4': 0 };
+    const cnt = { all: items.length, '1': 0, '3': 0, '4': 0 };
     items.forEach(it => { cnt[anaTierOf(it.dt)]++; });
     bar.innerHTML = '';
     BET_TIERS.forEach(t => {
