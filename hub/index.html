@@ -3384,7 +3384,29 @@
   let wdlHotTh = 70;
   let wdlCap = 20;
   let wdlMode = 'auto';
-  let wdlSel = WDL_MATCHES.map(m => [topIdx(m.p)]);
+  /* v51: 위 실시간 계산기(wldc)와 양방향 연동 — 첫 로드부터 wldc_sel_v1(+고정 강축)을 따라 같은 마킹으로 시작 */
+  const wldSync = window.__wldSync || (window.__wldSync = { active: false });
+  function wdlInitSelFromWldc() {
+    const def = WDL_MATCHES.map(m => [topIdx(m.p)]);
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('wldc_sel_v1') || 'null'); } catch (e) { saved = null; }
+    if (!Array.isArray(saved) || saved.length !== 14) return def;
+    const out = [];
+    for (let i = 0; i < 14; i++) {
+      const r = Array.isArray(saved[i]) ? saved[i].filter(k => k === 0 || k === 1 || k === 2) : [];
+      const u = [];
+      [0, 1, 2].forEach(k => { if (r.indexOf(k) >= 0) u.push(k); });
+      out.push(u);
+    }
+    try {
+      const locks = JSON.parse(localStorage.getItem('wldc_locks_v2') || 'null');
+      if (Array.isArray(locks) && locks.length === 14) {
+        for (let i = 0; i < 14; i++) if (locks[i] === 0 || locks[i] === 1 || locks[i] === 2) out[i] = [locks[i]];
+      }
+    } catch (e) {}
+    return out;
+  }
+  let wdlSel = wdlInitSelFromWldc();
   let wdlCombos = [];
 
   function topIdx(arr) {
@@ -3649,11 +3671,15 @@
     mEl.querySelectorAll('.wdl-opt').forEach(btn => btn.addEventListener('click', () => {
       const mi = Number(btn.dataset.mi);
       const k = Number(btn.dataset.k);
+      if (wldSync.active) return;
       const cur = wdlSel[mi].slice();
       const idx = cur.indexOf(k);
       if (idx >= 0 && cur.length > 1) cur.splice(idx, 1);
       else if (idx < 0) cur.push(k);
       cur.sort((a,b) => a - b);
+      /* v51: bottom → top 미러링 — wldc에서 🔒 고정한 경기는 막고 토스트 */
+      const bridge = window.__wldcBridge;
+      if (bridge && bridge.acceptFromBottom && !bridge.acceptFromBottom(mi, cur)) return;
       wdlSel[mi] = cur;
       wdlMode = 'manual';
       renderWdl();
@@ -3671,6 +3697,19 @@
     document.querySelectorAll('#wdl-budget-row .wdl-pill').forEach(b => b.classList.toggle('active', Number(b.dataset.cap) === wdlCap));
     renderWdlSaved();
   }
+  /* v51: 위 계산기(wldc) → 아래 그리드 미러링 (top → bottom) */
+  window.__wdlLegacy = {
+    applyFromTop(arr) {
+      if (!Array.isArray(arr) || arr.length !== 14) return;
+      for (let i = 0; i < 14; i++) {
+        const r = Array.isArray(arr[i]) ? arr[i].filter(k => k === 0 || k === 1 || k === 2) : [];
+        const u = [];
+        [0, 1, 2].forEach(k => { if (r.indexOf(k) >= 0) u.push(k); });
+        wdlSel[i] = u;
+      }
+      renderWdl();
+    }
+  };
   if (document.getElementById('panel-wdl')) {
     document.querySelectorAll('#wdl-sales-presets .wdl-pill').forEach(b => b.addEventListener('click', () => {
       wdlSalesEok = Number(b.dataset.sales);
@@ -3698,7 +3737,11 @@
       }
       const picked = gen.list[wdlAutoIdx % gen.list.length];
       wdlAutoIdx++;
-      wdlSel = picked.picks.map(k => [k]);
+      let nextSel = picked.picks.map(k => [k]);
+      /* v51: bottom → top 미러링 — 🔒 고정 강축은 유지한 채 나머지 경기를 위 계산기에 반영 */
+      const bridge = window.__wldcBridge;
+      if (bridge && bridge.applyBulkFromBottom) nextSel = bridge.applyBulkFromBottom(nextSel);
+      wdlSel = nextSel;
       wdlMode = 'manual';
       renderWdl();
       const el = document.getElementById('wdl-matches');
@@ -4267,6 +4310,7 @@ if ('serviceWorker' in navigator) {
 (() => {
   const root = document.getElementById('wldc');
   if (!root) return;
+  const wldSync = window.__wldSync || (window.__wldSync = { active: false });
 
   const TOTAL = 386242;      /* 전체 투표수 (386,242표) */
   const PRIZE = 96560500;    /* 1등 배당 재원 (이월금 미포함) */
@@ -4760,6 +4804,16 @@ if ('serviceWorker' in navigator) {
     elMultiBadge.classList.toggle('over', multiNos.length > 2);
     updateCluster();
     updateFilters();
+    pushToBottom();
+  }
+  /* v51: top → bottom 미러링 (sel 변경 시마다 아래 5명 미만 그리드로 복사 · 재진입 가드) */
+  function pushToBottom() {
+    const L = window.__wdlLegacy;
+    if (!L || typeof L.applyFromTop !== 'function') return;
+    if (wldSync.active) return;
+    wldSync.active = true;
+    try { L.applyFromTop(sel.map(r => r.slice())); }
+    finally { wldSync.active = false; }
   }
 
   /* ---------- 3파전 비교 (나 · 피클 · 제미) ---------- */
@@ -5081,6 +5135,47 @@ if ('serviceWorker' in navigator) {
   });
   const sum3 = document.getElementById('wldc-sum-3way');
   if (sum3) sum3.addEventListener('click', () => setMode('three'));
+
+  /* v51: bottom(5명 미만 그리드) → top 미러링 브리지 */
+  window.__wldcBridge = {
+    acceptFromBottom(i, arr) {
+      if (!(i >= 0 && i < 14)) return false;
+      if (locks[i] >= 0) { toast('🔒 고정 강축입니다. 잠금 해제 후 바꾸세요'); return false; }
+      if (wldSync.active) return true;
+      const r = Array.isArray(arr) ? arr.filter(k => k === 0 || k === 1 || k === 2) : [];
+      const u = [];
+      [0, 1, 2].forEach(k => { if (r.indexOf(k) >= 0) u.push(k); });
+      wldSync.active = true;
+      try {
+        sel[i] = u;
+        sv(K.sel, sel);
+        appliedCombo = -1;
+        if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+        updateCalc();
+      } finally { wldSync.active = false; }
+      return true;
+    },
+    applyBulkFromBottom(arr) {
+      if (wldSync.active) return sel.map(r => r.slice());
+      wldSync.active = true;
+      let kept = 0;
+      try {
+        for (let i = 0; i < 14; i++) {
+          if (locks[i] >= 0) { sel[i] = [locks[i]]; kept++; continue; }
+          const r = Array.isArray(arr) && Array.isArray(arr[i]) ? arr[i].filter(k => k === 0 || k === 1 || k === 2) : [];
+          const u = [];
+          [0, 1, 2].forEach(k => { if (r.indexOf(k) >= 0) u.push(k); });
+          sel[i] = u;
+        }
+        sv(K.sel, sel);
+        appliedCombo = -1;
+        if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+        updateCalc();
+      } finally { wldSync.active = false; }
+      if (kept) toast('🔒 고정 ' + kept + '경기 유지');
+      return sel.map(r => r.slice());
+    }
+  };
 
   renderLock();
   updateCalc();
