@@ -3419,6 +3419,16 @@ if ('serviceWorker' in navigator) {
     return `${hCell} - ${aCell}`;
   }
 
+  // 점유율(홈% - 원정%): 선택한 팀 숫자만 홈=파랑 / 원정=주황으로 강조
+  function posFmt(hpn, apn, isHome) {
+    if (hpn === null) return '-';
+    const hTxt = `${hpn.toFixed(1)}%`;
+    const aTxt = `${(apn === null ? 0 : apn).toFixed(1)}%`;
+    const hCell = isHome ? `<span class="lp-sot-hi h">${hTxt}</span>` : hTxt;
+    const aCell = isHome ? aTxt : `<span class="lp-sot-hi a">${aTxt}</span>`;
+    return `${hCell} - ${aCell}`;
+  }
+
   function buildDetail(lg, t, ti) {
     const rec = t.rec || [];
     if (!rec.length) return '<div class="lp-detail"><div class="lp-empty">최근 완료 경기 데이터가 아직 없어요.</div></div>';
@@ -3468,7 +3478,7 @@ if ('serviceWorker' in navigator) {
       }
 
       const hpn = num(hp), apn = num(ap), hsn = num(hsot), asn = num(asot);
-      const possTxt = hpn !== null ? `${hpn.toFixed(1)}% - ${(apn === null ? 0 : apn).toFixed(1)}%` : '-';
+      const possTxt = posFmt(hpn, apn, isHome);
       const sotTxt = sotFmt(hsn, asn, isHome);
 
       rows.push(`<div class="lp-m">
@@ -3641,7 +3651,7 @@ if ('serviceWorker' in navigator) {
       if (ev.some(e => e[1] === 'P' || e[1] === 'M')) badges.push('<span class="lp-b pk">패</span>');
       if (ev.some(e => e[1] === 'R')) badges.push('<span class="lp-b red">퇴</span>');
       if (ev.some(e => e[1] === 'O')) badges.push('<span class="lp-b og">자</span>');
-      const possTxt = hp !== null ? `${hp.toFixed(1)}% - ${(ap === null ? 0 : ap).toFixed(1)}%` : '-';
+      const possTxt = posFmt(hp, ap, isHome);
       const sotTxt = sotFmt(hsn, asn, isHome);
       // 탭하면 펼쳐지는 골·PK·퇴장·자책 2줄 상세 (순위표 최근 10경기 상세와 같은 형식)
       let evHtml;
