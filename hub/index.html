@@ -945,17 +945,31 @@
   .lp-mp-rec { background: var(--card); border-radius: 10px; padding: 7px 8px; min-width: 0; }
   .lp-mp-rec-h { font-size: 11.5px; font-weight: 800; color: var(--text); margin-bottom: 2px; line-height: 1.4; }
   .lp-mp-rec-empty { font-size: 10.5px; color: var(--quiet); padding: 4px 0; }
-  .lp-mp-g { padding: 6px 0; }
+  .lp-mp-g { padding: 0; }
   .lp-mp-g + .lp-mp-g { border-top: 1px solid rgba(128,128,128,.14); }
+  .lp-mp-g-btn {
+    display: block; width: 100%; appearance: none; -webkit-appearance: none;
+    background: transparent; border: 0; margin: 0; padding: 6px 0;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+    min-height: 44px; -webkit-tap-highlight-color: transparent;
+  }
+  .lp-mp-g-btn:active { opacity: .65; }
+  .lp-mp-g.open > .lp-mp-g-btn { padding-bottom: 3px; }
   .lp-mp-g-top { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; font-size: 11px; line-height: 1.4; min-width: 0; }
+  .lp-mp-g-top .lp-ha-tag { font-size: 9px; padding: 1px 4px; }
   .lp-mp-g-date { color: var(--quiet); font-size: 10px; font-weight: 700; }
   .lp-mp-g-teams { font-weight: 600; color: var(--text); min-width: 0; }
   .lp-mp-g-teams b { font-weight: 800; }
   .lp-mp-g-score { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .lp-mp-g-top .lp-res { width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }
   .lp-mp-g-badges { display: inline-flex; gap: 3px; }
-  .lp-mp-g-sub { font-size: 10px; color: var(--quiet); line-height: 1.45; margin-top: 2px; }
+  .lp-mp-g-sub { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--quiet); line-height: 1.45; margin-top: 2px; }
+  .lp-mp-g-subtxt { flex: 1 1 auto; min-width: 0; }
+  .lp-mp-g-chev { flex: 0 0 auto; font-size: 10px; color: var(--quiet); line-height: 1; padding-left: 2px; }
   .lp-mp-g-sub b { color: var(--text); font-weight: 700; }
+  .lp-mp-ev-box { background: var(--fill); border-radius: 8px; padding: 6px 7px; margin: 0 0 6px; }
+  .lp-mp-ev-box .lp-m-ev { margin-top: 0; }
+  .lp-mp-ev-none { font-size: 10.5px; color: var(--faint); line-height: 1.45; }
   .lp-kr-note { text-align: center; font-size: 11.5px; color: var(--quiet); padding: 2px 0 12px; }
 
 </style>
@@ -3597,17 +3611,12 @@ if ('serviceWorker' in navigator) {
     mpCmpEl.innerHTML = colHtml('h', '홈', ht, hs.h, hBadgeTxt, hBadgeCls, hs.rec)
       + colHtml('a', '원정', at, as.a, aBadgeTxt, aBadgeCls, as.rec);
 
-    // 홈팀은 최근 10경기 중 홈 경기만, 원정팀은 원정 경기만 최신순 최대 3경기
-    const recentVenue = (ti, t, wantHome) => {
-      const out = [];
-      (t.rec || []).forEach((mi) => {
-        const m = lg.matches[mi];
-        if (!m) return;
-        if (wantHome ? m[1] === ti : m[2] === ti) out.push(mi);
-      });
-      return out.slice(0, 3).map((mi) => lg.matches[mi]);
-    };
-    const gameRowHtml = (m, ti) => {
+    // 홈·원정 구분 없이 최신순 최근 6경기 (rec는 최신순 정렬)
+    const recentSix = (t) => (t.rec || []).slice(0, 6)
+      .map((mi) => ({ mi, m: lg.matches[mi] }))
+      .filter((x) => !!x.m);
+    const gameRowHtml = (x, ti) => {
+      const mi = x.mi, m = x.m;
       const hi = m[1], ai = m[2], hs_ = m[3], as_ = m[4];
       const hp = num(m[5]), ap = num(m[6]), hsn = num(m[7]), asn = num(m[8]);
       const ev = m[9] || [];
@@ -3622,27 +3631,48 @@ if ('serviceWorker' in navigator) {
       if (ev.some(e => e[1] === 'O')) badges.push('<span class="lp-b og">자</span>');
       const possTxt = hp !== null ? `${hp.toFixed(1)}% - ${(ap === null ? 0 : ap).toFixed(1)}%` : '-';
       const sotTxt = hsn !== null ? `${hsn} - ${asn === null ? '-' : asn}` : '-';
-      return `<div class="lp-mp-g">
-        <div class="lp-mp-g-top">
-          <span class="lp-mp-g-date">${esc(fmtDate(m[0]))}</span>
-          <span class="lp-mp-g-teams">${hName} vs ${aName}</span>
-          <span class="lp-mp-g-score">${hs_} - ${as_}</span>
-          <span class="lp-res ${res[0]}">${res[1]}</span>
-          ${badges.length ? `<span class="lp-mp-g-badges">${badges.join('')}</span>` : ''}
-        </div>
-        <div class="lp-mp-g-sub">점유율 <b>${possTxt}</b> · 유효슈팅 <b>${sotTxt}</b></div>
+      // 탭하면 펼쳐지는 골·PK·퇴장·자책 2줄 상세 (순위표 최근 10경기 상세와 같은 형식)
+      let evHtml;
+      if (!ev.length) {
+        evHtml = '<div class="lp-mp-ev-none">기록된 골·카드 이벤트 없음</div>';
+      } else {
+        const evItem = (e) => {
+          const cls = EV_CLASS[e[1]] || '';
+          const label = EV_LABEL[e[1]] || '';
+          return `${esc(e[0])}${label ? ` <span class="lp-ev-code ${cls}">${esc(label)}</span>` : ''} ${esc(e[2])}`;
+        };
+        const evRow = (side, team) => {
+          const list = ev.filter(e => Number(e[3]) === side);
+          const body = list.length ? list.map(evItem).join(' · ') : '<span class="lp-ev-none">-</span>';
+          return `<div class="lp-ev-row"><span class="lp-ev-side ${side === 0 ? 'h' : 'a'}">${side === 0 ? '홈' : '원정'}</span><span class="lp-ev-name">${esc(koName(team))}</span><span class="lp-ev-list">${body}</span></div>`;
+        };
+        evHtml = '<div class="lp-m-ev">' + evRow(0, lg.teams[hi]) + evRow(1, lg.teams[ai]) + '</div>';
+      }
+      return `<div class="lp-mp-g" data-mi="${mi}">
+        <button type="button" class="lp-mp-g-btn" aria-expanded="false">
+          <span class="lp-mp-g-top">
+            <span class="lp-mp-g-date">${esc(fmtDate(m[0]))}</span>
+            <span class="lp-ha-tag ${isHome ? 'h' : 'a'}">${isHome ? '홈' : '원정'}</span>
+            <span class="lp-mp-g-teams">${hName} vs ${aName}</span>
+            <span class="lp-mp-g-score">${hs_} - ${as_}</span>
+            <span class="lp-res ${res[0]}">${res[1]}</span>
+            ${badges.length ? `<span class="lp-mp-g-badges">${badges.join('')}</span>` : ''}
+          </span>
+          <span class="lp-mp-g-sub"><span class="lp-mp-g-subtxt">점유율 <b>${possTxt}</b> · 유효슈팅 <b>${sotTxt}</b></span><span class="lp-mp-g-chev" aria-hidden="true">▾</span></span>
+        </button>
+        <div class="lp-mp-ev-box" hidden>${evHtml}</div>
       </div>`;
     };
-    const recSectionHtml = (t, ti, mos, venue) => {
-      const hdr = `<div class="lp-mp-rec-h">${esc(koName(t))} 최근 ${venue} ${mos.length}경기</div>`;
+    const recSectionHtml = (t, ti, mos) => {
+      const hdr = `<div class="lp-mp-rec-h">${esc(koName(t))} 최근 ${mos.length}경기</div>`;
       const body = mos.length
-        ? mos.map((m) => gameRowHtml(m, ti)).join('')
-        : `<div class="lp-mp-rec-empty">최근 ${venue} 경기 데이터가 없어요.</div>`;
+        ? mos.map((x) => gameRowHtml(x, ti)).join('')
+        : `<div class="lp-mp-rec-empty">최근 경기 데이터가 없어요.</div>`;
       return `<div class="lp-mp-rec">${hdr}${body}</div>`;
     };
     if (mpRecentEl) {
-      mpRecentEl.innerHTML = recSectionHtml(ht, mpHome, recentVenue(mpHome, ht, true), '홈')
-        + recSectionHtml(at, mpAway, recentVenue(mpAway, at, false), '원정');
+      mpRecentEl.innerHTML = recSectionHtml(ht, mpHome, recentSix(ht))
+        + recSectionHtml(at, mpAway, recentSix(at));
     }
   }
 
@@ -3733,6 +3763,20 @@ if ('serviceWorker' in navigator) {
   if (mpSwapEl) mpSwapEl.addEventListener('click', () => {
     const tmp = mpHome; mpHome = mpAway; mpAway = tmp;
     renderMatchup(LP.leagues[curLg]);
+  });
+  // 최근 경기 행 탭 → 골·PK·퇴장·자책 2줄 상세 펼침/접힘
+  if (mpRecentEl) mpRecentEl.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.lp-mp-g-btn') : null;
+    if (!btn) return;
+    const g = btn.closest('.lp-mp-g');
+    const box = g ? g.querySelector('.lp-mp-ev-box') : null;
+    if (!box) return;
+    const opening = box.hidden;
+    box.hidden = !opening;
+    g.classList.toggle('open', opening);
+    btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    const chev = btn.querySelector('.lp-mp-g-chev');
+    if (chev) chev.textContent = opening ? '▴' : '▾';
   });
 
   if (chipsEl) chipsEl.scrollLeft = 0;
