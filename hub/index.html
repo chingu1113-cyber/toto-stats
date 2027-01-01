@@ -3358,8 +3358,11 @@
     return '132·321';
   }
   function wdlLgKey(lg) {
-    if (lg === 'EPL') return 'EPL';
-    if (lg === '라리가') return '라리가';
+    /* v48 fix: 리그 이름 → LG_LIST 인덱스 키 ('0' EPL · '2' 라리가 …). DOM_BY_LG는 숫자 키로 저장돼 있음 */
+    if (!lg || lg === 'all' || lg === '전체') return 'all';
+    for (let i = 0; i < LG_LIST.length; i++) {
+      if (LG_LIST[i][1] === lg) return String(LG_LIST[i][0]);
+    }
     return 'all';
   }
   function getWdlPatStats(lg, pat) {
@@ -3619,7 +3622,8 @@
         const [tn, w, d, l, hw, hd, hl] = pst.arr;
         const hpPct = Math.round((hl / tn) * 100);
         const hTag = (patHLabel(pat) === 'H-1' && hpPct >= 60) ? ` <span style="color:#38bdf8;font-weight:800;">🔵핸패${hpPct}%</span>` : '';
-        statHtml = `${pst.src} ${tn}G · 일반 ${w}/${d}/${l} · ${patHLabel(pat)} ${hw}/${hd}/${hl}${hTag}`;
+        const srcTxt = pst.src === '전체' ? `전체 ${tn}경기` : `${pst.src} ${tn}G`;
+        statHtml = `${srcTxt} · 일반 ${w}/${d}/${l} · ${patHLabel(pat)} ${hw}/${hd}/${hl}${hTag}`;
       }
 
       const opts = [0,1,2].map(k => {
