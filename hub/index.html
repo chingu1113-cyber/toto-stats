@@ -1672,6 +1672,13 @@
     { id: 12, lg: '챔피언십', dt: '1/1 21:30', m: '밀월 vs 울버햄프턴', info: '[핸디무] 123·312 (발매 후 확정)' },
   ];
   const FAV_ITEMS = [
+    { id: 101, lg: '여배 1차', dt: '1/1 16:00', m: 'GS칼텍스 vs SOOP 수퍼스', info: '🛡️ GS 일반 승 1.13 (2전 2승 전부 3-0 · -2.5 금지 · 2폴더 핵심)' },
+    { id: 102, lg: '남배 1차', dt: '1/1 14:00', m: '대한항공 vs 삼성화재', info: '🛡️ 대한항공 일반 승 1.45 (정지석 복귀·왕빈 결장 · -1.5 똥줄 금지 · 2폴더 합 1.64배)' },
+    { id: 103, lg: '남농 1차', dt: '1/1 14:00', m: '원주DB vs 창원LG', info: '⚖️ 창원LG 일반 승 1.62 (마레이 복귀 vs DB 4연패 · 3폴더 합 2.65배 · LG 3연패 변수)' },
+    { id: 104, lg: '남농 패스', dt: '1/1 16:30', m: '울산현대모비스 vs 서울SK', info: '🚫 패스 권장 (SK 1.72 함정 · 힉스 결장 · 원정 3승6패 · 직전 모비스전 패)' },
+    { id: 105, lg: '챔피언십', dt: '1/2 00:00', m: '미들즈브러 vs 프레스턴', info: '🌙 [적중 한 장 후보] 미들즈브러 승 1.24 (밤 22시 확정 예정)' },
+    { id: 106, lg: '챔피언십', dt: '1/2 00:00', m: '스완지 시티 vs 찰턴', info: '🌙 [적중 한 장 후보] 스완지 승 1.45 (밤 22시 확정 예정)' },
+    { id: 107, lg: '챔피언십', dt: '1/2 00:00', m: '브리스틀 vs 웨스트햄', info: '🌙 [적중 한 장 후보] 웨스트햄 승 1.54 (3폴더 합 약 2.77배)' },
     { id: 1, lg: 'EPL', dt: '1/3 00:00', m: '아스널 vs 입스위치', info: '아스널 승 (1위 vs 20위 · 순위차 19 · 123·123 예상)' },
     { id: 2, lg: '라리가', dt: '1/3 05:00', m: '에스파뇰 vs 바르셀로나', info: '바르셀로나 승 (17승 1패 · 321·321 예상)' },
     { id: 3, lg: '라리가', dt: '1/3 23:15', m: '레알 마드리드 vs 헤타페', info: '레알 승 (2위 vs 16위 · 순위차 14 · 123·123 예상)' },
@@ -1781,7 +1788,7 @@
     const cnt = document.getElementById('fav-count');
     if (cnt) cnt.textContent = `남은 경기 ${rem} / ${FAV_ITEMS.length} (제외 ${cutCnt})`;
     const sub = document.getElementById('room-fav-sub');
-    if (sub) sub.textContent = `1/2~1/4 · 남은 ${rem} / ${FAV_ITEMS.length}`;
+    if (sub) sub.textContent = `1/1~1/4 · 남은 ${rem} / ${FAV_ITEMS.length}`;
   }
   const anaReset = document.getElementById('ana-reset');
   if (anaReset) {
