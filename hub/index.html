@@ -800,6 +800,12 @@
   .usage-step button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; }
   .usage-step span { min-width: 22px; text-align: center; font-size: 13px; font-weight: 700; }
   .usage-note { font-size: 11px; color: var(--faint); margin: 6px 0 0; line-height: 1.4; }
+  /* --- 배팅 내역 마감 시간대 분류 --- */
+  .bet-tier-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .bet-tier-bar::-webkit-scrollbar { display: none; }
+  .bet-tier-btn { flex: 0 0 auto; border: 1px solid rgba(128,128,128,.22); background: var(--fill); color: var(--quiet); border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .bet-tier-btn.active { background: var(--key); color: var(--on-key); border-color: var(--key); }
+  .slip-tier-pill { display: inline-block; font-size: 10px; font-weight: 700; color: var(--down); background: rgba(26,115,232,.10); padding: 2px 6px; border-radius: 6px; margin-right: 5px; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -931,6 +937,7 @@
         <h2 class="sec-title">배팅 내역</h2>
         <span class="sec-meta" id="bet-slip-meta">눌러서 한 장씩 보기</span>
       </div>
+      <div class="bet-tier-bar" id="bet-tier-bar" role="tablist" aria-label="마감 시간대 분류"></div>
       <div id="bet-slip-list"></div>
     </div>
 
@@ -1523,9 +1530,18 @@
   renderSavedLotto();
 
   /* ---------------- 배팅 내역 (베트맨 영수증 스타일 · 폴더 단위 자동 채점) ---------------- */
+  const BET_TIERS = [
+    { key: 'all', label: '전체' },
+    { key: '1', label: '1차 · 14시 마감' },
+    { key: '2', label: '2차 · 17시 마감' },
+    { key: '3', label: '3차 · 19시 마감' },
+    { key: '4', label: '4차 · 23시 마감' },
+  ];
+  const BET_TIER_LABEL = { '1': '1차 14시', '2': '2차 17시', '3': '3차 19시', '4': '4차 23시' };
   const BET_SLIPS = [
     {
       id: 'slip-155-dom-1231',
+      tier: '3',
       title: '12/31 · 155회차 국내 3폴더',
       odds: '카트 4.6배 (마감 4.38배)',
       note: '2027-01-01 09:28 채점 완료 (황연주 은퇴식 변수)',
@@ -1537,6 +1553,7 @@
     },
     {
       id: 'slip-155-epl',
+      tier: '4',
       title: '12/31 새벽 · 155회차 EPL 4폴더',
       odds: '91.99배',
       note: '12/31 07:36 채점 완료',
@@ -1549,6 +1566,7 @@
     },
     {
       id: 'slip-155-dom',
+      tier: '3',
       title: '12/30 · 155회차 국내 3폴더',
       odds: '4.93배',
       note: '농구·배구 혼합',
@@ -1559,6 +1577,8 @@
       ],
     },
   ];
+  let betTier = 'all';
+  try { const bt = sessionStorage.getItem('toto_bet_tier'); if (bt) betTier = bt; } catch {}
   let openSlipId = null;
   try { openSlipId = sessionStorage.getItem('toto_open_slip'); } catch {}
 
@@ -1572,16 +1592,46 @@
 
   function renderBetSlips() {
     const box = document.getElementById('bet-slip-list');
+    const bar = document.getElementById('bet-tier-bar');
     if (!box) return;
     let wins = 0, losses = 0;
-    box.innerHTML = '';
+    const tierCnt = { all: BET_SLIPS.length, '1': 0, '2': 0, '3': 0, '4': 0 };
     BET_SLIPS.forEach(slip => {
       const st = slipStatus(slip);
       if (st.key === 'ok') wins++;
       if (st.key === 'bad') losses++;
+      if (slip.tier && tierCnt[slip.tier] !== undefined) tierCnt[slip.tier]++;
+    });
+    if (bar) {
+      bar.innerHTML = '';
+      BET_TIERS.forEach(t => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bet-tier-btn' + (betTier === t.key ? ' active' : '');
+        const shortLabel = t.key === 'all' ? `전체 (${tierCnt.all})` : `${BET_TIER_LABEL[t.key]} (${tierCnt[t.key] || 0})`;
+        btn.textContent = shortLabel;
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(betTier === t.key));
+        btn.addEventListener('click', () => {
+          betTier = t.key;
+          try { sessionStorage.setItem('toto_bet_tier', betTier); } catch {}
+          renderBetSlips();
+        });
+        bar.appendChild(btn);
+      });
+    }
+    const visible = (betTier === 'all') ? BET_SLIPS : BET_SLIPS.filter(s => s.tier === betTier);
+    box.innerHTML = '';
+    if (!visible.length) {
+      const tObj = BET_TIERS.find(t => t.key === betTier);
+      box.innerHTML = `<div class="empty">${tObj ? tObj.label : ''} 배팅 내역이 아직 없어요.</div>`;
+    }
+    visible.forEach(slip => {
+      const st = slipStatus(slip);
       const wCnt = slip.legs.filter(l => l.res === 'win').length;
       const lCnt = slip.legs.filter(l => l.res === 'lose').length;
       const markLine = slip.legs.map(l => l.res === 'win' ? '○' : l.res === 'lose' ? '×' : '·').join(' ');
+      const tierBadge = slip.tier ? `<span class="slip-tier-pill">${BET_TIER_LABEL[slip.tier]}</span>` : '';
 
       const wrap = document.createElement('div');
       wrap.className = 'slip-item' + (openSlipId === slip.id ? ' open' : '');
@@ -1591,7 +1641,7 @@
       head.className = 'slip-head';
       head.innerHTML = `
         <div class="slip-left">
-          <div class="slip-title">${slip.title}</div>
+          <div class="slip-title">${tierBadge}${slip.title}</div>
           <div class="slip-sub">${slip.odds} · ${markLine} (${wCnt}○ ${lCnt}×)</div>
         </div>
         <div class="slip-right">
