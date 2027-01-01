@@ -1651,7 +1651,7 @@
             <span class="wldc-cmb-title">🎯 5필터 통과 조합 3선</span>
             <button type="button" class="wldc-cmb-x" id="wldc-cmb-x">닫기</button>
           </div>
-          <div class="wldc-cmb-note">점수(0~100) = 5필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) · 5단 필터 = 블록캡·동일 승무패 5연속 탈락·무 3~5·정배몰빵·승≤6/무≤6/패≤6(복수 포함 집계) · 꺾기 = 배당 1순위가 아닌 픽(배당 4.10 이하) · 🔒 고정 강축은 [승!]처럼 표시 · [적용]을 누르면 표에 바로 들어가요</div>
+          <div class="wldc-cmb-note">점수(0~100) = 5필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) · 5단 필터 = 리그·패턴 과반 쏠림 컷(N≥3·승·무·패 각각 floor(N/2) 이하)·연속 승5↑·무4↑·패5↑ 탈락·전·후반 무 3~5·정배몰빵·승7↑·무6↑·패7↑ 탈락(복수 포함 집계) · 꺾기 = 배당 1순위가 아닌 픽(배당 4.60 이하) · 🔒 고정 강축은 [승!]처럼 표시 · [적용]을 누르면 표에 바로 들어가요</div>
           <div id="wldc-cmb-list"></div>
         </div>
         <div class="wldc-thead">
@@ -1727,7 +1727,7 @@
           </button>
         </div>
       </div>
-      <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 5단 필터 = 블록캡 → 동일 승무패 5연속 탈락 → 전·후반 무 3~5 → 정배 몰빵 컷 → 승·무·패 상한(승≤6·무≤6·패≤6, 복수 포함 집계) · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
+      <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 5단 필터 = 리그·패턴 과반 쏠림 컷(같은 리그·패턴 3경기↑ 승·무·패 각각 floor(N/2) 이하) → 연속 승5↑·무4↑·패5↑ 탈락 → 전·후반 무 3~5 → 정배 몰빵 컷 → 승7↑·무6↑·패7↑ 탈락(승≤6·무≤5·패≤6, 복수 포함 집계) · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
       <div class="wldc-toast" id="wldc-toast" role="status" aria-live="polite"></div>
     </div>
     <!-- v53: 내 픽 저장함 (멀티 슬립) + 베트맨 카트 담기 복사 -->
@@ -4393,9 +4393,15 @@ if ('serviceWorker' in navigator) {
     const s = inv[0] + inv[1] + inv[2];
     return inv.map(v => (v / s) * 100);
   });
-  /* 같은 리그 + 같은 배당패턴 4경기 이상 그룹 (몰림방지 v47) — fav = 패턴 첫 자리(배당 1순위 결과)의 인덱스 */
+  /* 같은 리그 + 같은 배당패턴 과반 쏠림 방지 (v55) — N>=3 그룹, 기호별 상한 g.max = floor(N/2) (승·무·패 똑같이 적용)
+     예) N=5·4 → 최대 2개(3개면 탈락) · N=3 → 최대 1개(2개면 탈락) · 2경기 이하 그룹은 대상 아님
+     fav = 패턴 첫 자리(배당 1순위 결과)의 인덱스 (표시용) */
   const DIGIT_IDX = { '1': 0, '2': 1, '3': 2 };
   const IDX_LAB = ['승', '무', '패'];
+  const CL_MIN = 3;
+  /* v55: 연속 동일 기호 상한(승 4연속·무 3연속·패 4연속까지) · 승무패 총 개수 상한(승 6·무 5·패 6까지) */
+  const RUN_CAP = [4, 3, 4];
+  const SYM_CAP = [6, 5, 6];
   const CLUSTERS = (() => {
     const map = {};
     const out = [];
@@ -4404,11 +4410,12 @@ if ('serviceWorker' in navigator) {
       if (!map[key]) { map[key] = { key: key, lg: M[i].lg, pat: PAT[i], fav: DIGIT_IDX[PAT[i][0]], idx: [] }; out.push(map[key]); }
       map[key].idx.push(i);
     }
-    return out.filter(g => g.idx.length >= 4);
+    return out.filter(g => g.idx.length >= CL_MIN).map(g => {
+      g.total = g.idx.length;
+      g.max = Math.floor(g.total / 2);
+      return g;
+    });
   })();
-  function otherLabels(fav) {
-    return IDX_LAB.filter((_, k) => k !== fav).join('/');
-  }
 
   /* v48: 배당 1순위(최애) 인덱스 + 1.60~1.95 정배 구간(복수추천) */
   const FAV = M.map(m => { const o = [m.ow, m.od, m.ol]; let b = 0; for (let k = 1; k < 3; k++) if (o[k] < o[b]) b = k; return b; });
@@ -4492,39 +4499,63 @@ if ('serviceWorker' in navigator) {
     if (!isFinite(p)) p = 0;
     return Math.max(3, Math.min(100, p));
   }
-  function isSoleFav(i, g) {
-    const s = sel[i];
-    return s.length === 1 && s[0] === g.fav;
+  /* v55: 그룹 안 단독 선택 기호별 개수 [승, 무, 패] — 복수 선택은 쏠림 계산에서 제외 (evalFilters·자동마킹·추천 공통) */
+  function clusterCounts(g) {
+    const c = [0, 0, 0];
+    for (let q = 0; q < g.idx.length; q++) {
+      const s = sel[g.idx[q]];
+      if (s.length === 1) c[s[0]]++;
+    }
+    return c;
   }
   function clusterState() {
     return CLUSTERS.map(g => {
-      const sole = g.idx.filter(i => isSoleFav(i, g));
-      return { g: g, sole: sole, cnt: sole.length, total: g.idx.length };
+      const c = clusterCounts(g);
+      const over = c[0] > g.max || c[1] > g.max || c[2] > g.max;
+      return { g: g, cnt: c, max: g.max, total: g.total, over: over };
     });
   }
 
-  /* ---------- v48: 4단 필터 점검 (블록캡 → 연속 4컷 → 전·후반 무 3~5 → 1.60~1.95 정배 몰빵 컷) ---------- */
+  /* ---------- v48: 5단 필터 점검 (v55 기준: 리그·패턴 과반 쏠림 → 연속 승5·무4·패5↑ → 전·후반 무 3~5 → 1.60~1.95 정배 몰빵 → 승7·무6·패7↑) ---------- */
   function evalFilters() {
-    /* 1) 리그·패턴 블록 캡 — 4경기↑ 같은 리그·패턴에서 배당 1순위 단독 3경기 이하 */
+    /* 1) 같은 리그·같은 패턴 과반 쏠림 컷 (v55) — 그룹 N>=3, 승·무·패 각각 floor(N/2)개 이하 (단독 선택 기준) */
     const cl = clusterState();
     let f1 = true;
     const p1 = [];
     for (let j = 0; j < cl.length; j++) {
       const x = cl[j];
-      if (x.cnt > 3) f1 = false;
-      p1.push(x.g.lg + ' ' + x.g.pat + ' ' + IDX_LAB[x.g.fav] + ' ' + x.cnt + '/' + x.total);
+      if (x.over) f1 = false;
+      const parts = [];
+      for (let k = 0; k < 3; k++) {
+        if (x.cnt[k] > 0) parts.push(IDX_LAB[k] + ' ' + x.cnt[k] + '/' + x.max + (x.cnt[k] > x.max ? ' 초과' : ''));
+      }
+      p1.push(x.g.lg + ' ' + x.g.pat + '(N' + x.total + '·상한' + x.max + ') ' + (parts.length ? parts.join('·') : '없음'));
     }
-    const d1 = cl.length ? p1.join(' · ') : '블록 없음';
-    /* 2) 연속 동일 기호 컷 — 단독 선택만, 01→14 순서, 최대 4연속까지 통과 */
-    let best = 0, bestSt = 0, cur = 0, curVal = -1, curSt = 0;
+    const d1 = cl.length ? p1.join(' / ') : '대상 그룹 없음';
+    /* 2) 연속 동일 기호 컷 (v55) — 단독 선택만, 01→14 순서: 승 5연속↑ · 무 4연속↑ · 패 5연속↑ 탈락 */
+    const runMax = [0, 0, 0], runSt = [0, 0, 0];
+    let cur = 0, curVal = -1, curSt = 0;
     for (let i = 0; i < 14; i++) {
       const v = sel[i].length === 1 ? sel[i][0] : -1;
       if (v >= 0 && v === curVal) cur++;
       else { cur = v >= 0 ? 1 : 0; curVal = v; curSt = i; }
-      if (cur > best) { best = cur; bestSt = curSt; }
+      if (v >= 0 && cur > runMax[v]) { runMax[v] = cur; runSt[v] = curSt; }
     }
-    const f2 = best <= 4;
-    const d2 = best === 0 ? '연속 없음' : (f2 ? '최대 ' + best + '연속' : '연속 ' + best + ' (' + M[bestSt].no + '~' + M[bestSt + best - 1].no + ')');
+    const f2 = runMax[0] <= RUN_CAP[0] && runMax[1] <= RUN_CAP[1] && runMax[2] <= RUN_CAP[2];
+    let d2;
+    if (runMax[0] + runMax[1] + runMax[2] === 0) d2 = '연속 없음';
+    else {
+      const bad2 = [];
+      for (let k = 0; k < 3; k++) {
+        if (runMax[k] > RUN_CAP[k]) bad2.push(IDX_LAB[k] + ' ' + runMax[k] + '연속 (' + M[runSt[k]].no + '~' + M[runSt[k] + runMax[k] - 1].no + ')');
+      }
+      if (bad2.length) d2 = bad2.join(' · ');
+      else {
+        const ok2 = [];
+        for (let k = 0; k < 3; k++) if (runMax[k] > 0) ok2.push(IDX_LAB[k] + ' ' + runMax[k]);
+        d2 = '최대 ' + ok2.join(' · ') + '연속';
+      }
+    }
     /* 3) 전·후반 무 분산 — 무 선택(단독·복수 포함) 3~5개, 전반 01~07 ≥1, 후반 08~14 ≥1 */
     let tot = 0, h1 = 0, h2 = 0;
     for (let i = 0; i < 14; i++) if (sel[i].indexOf(1) >= 0) { tot++; if (i < 7) h1++; else h2++; }
@@ -4545,19 +4576,16 @@ if ('serviceWorker' in navigator) {
     }
     const f4 = ZONE.length === 0 || sf <= ZONE_THR;
     const d4 = f4 ? '1.60~1.95 ' + sf + '/' + ZONE.length + ' 분산 OK' : '정배몰빵 ' + sf + '/' + ZONE.length;
-    /* 5) 승·무·패 총 개수 상한 컷 (v50) — 선택된 기호 기준(복수 포함): 승 ≤6 · 무 ≤6 · 패 ≤6 (7개 이상이면 탈락) */
+    /* 5) 승·무·패 총 개수 상한 컷 (v55) — 선택된 기호 기준(복수 포함): 승 ≤6 · 무 ≤5 · 패 ≤6 (승·패 7개↑, 무 6개↑ 탈락) */
     const cnt = [0, 0, 0];
     for (let i = 0; i < 14; i++) for (let j = 0; j < sel[i].length; j++) cnt[sel[i][j]]++;
-    const f5 = cnt[0] <= 6 && cnt[1] <= 6 && cnt[2] <= 6;
+    const f5 = cnt[0] <= SYM_CAP[0] && cnt[1] <= SYM_CAP[1] && cnt[2] <= SYM_CAP[2];
     let d5;
     if (f5) d5 = '승 ' + cnt[0] + ' · 무 ' + cnt[1] + ' · 패 ' + cnt[2];
     else {
       const p5 = [];
-      if (cnt[0] >= 7) p5.push('승 ' + cnt[0] + '개');
-      if (cnt[1] >= 7) p5.push('무 ' + cnt[1] + '개');
-      if (cnt[2] >= 7) p5.push('패 ' + cnt[2] + '개');
-      if (p5.length === 1) d5 = p5[0] + ' · 6 이하 권장';
-      else d5 = p5.join('·') + ' · 상한 초과';
+      for (let k = 0; k < 3; k++) if (cnt[k] > SYM_CAP[k]) p5.push(IDX_LAB[k] + ' ' + cnt[k] + '개(상한 ' + SYM_CAP[k] + ')');
+      d5 = p5.join(' · ') + ' 탈락';
     }
     const pass = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
     return { f1: f1, f2: f2, f3: f3, f4: f4, f5: f5, d1: d1, d2: d2, d3: d3, d4: d4, d5: d5, pass: pass };
@@ -4608,15 +4636,16 @@ if ('serviceWorker' in navigator) {
     let html = '';
     clusterState().forEach(x => {
       const g = x.g;
-      const favLab = IDX_LAB[g.fav];
-      const others = otherLabels(g.fav);
-      if (x.cnt >= 4) {
-        html += '<div class="wldc-cl-alert' + (x.cnt >= x.total ? ' hot' : '') + '">' +
-          '<span class="wldc-cl-msg">⚠ ' + g.lg + ' ' + g.pat + ' ' + favLab + ' ' + x.cnt + '/' + x.total + ' 몰림 — 최소 1~2경기 ' + others + '로 깨기 권장</span>' +
+      const stat = IDX_LAB.map((lb, k) => lb + ' ' + x.cnt[k] + '/' + x.max).join(' · ');
+      if (x.over) {
+        const ov = [];
+        for (let k = 0; k < 3; k++) if (x.cnt[k] > x.max) ov.push(IDX_LAB[k] + ' ' + x.cnt[k] + '개');
+        html += '<div class="wldc-cl-alert hot">' +
+          '<span class="wldc-cl-msg">⚠ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·기호당 최대 ' + x.max + ') ' + ov.join('·') + ' 몰림 — 다른 기호로 분산 필요 (' + stat + ')</span>' +
           '<button type="button" class="wldc-cl-btn" data-key="' + g.key + '">1~2경기 자동 깨기</button>' +
         '</div>';
       } else {
-        html += '<div class="wldc-cl-ok">✓ ' + g.lg + ' ' + g.pat + ' 분산됨 (' + favLab + ' ' + x.cnt + '/' + x.total + ')</div>';
+        html += '<div class="wldc-cl-ok">✓ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·최대 ' + x.max + ') 분산됨 (' + stat + ')</div>';
       }
     });
     elCluster.innerHTML = html;
@@ -4631,11 +4660,11 @@ if ('serviceWorker' in navigator) {
     const R = evalFilters();
     if (fcRowsEl) {
       const rows = [
-        [R.f1, '리그·패턴 블록 캡', R.d1],
-        [R.f2, '동일 승무패 5개 연속 탈락', R.d2],
+        [R.f1, '같은 리그·패턴 승·무·패 과반 컷', R.d1],
+        [R.f2, '연속 승5↑ · 무4↑ · 패5↑ 탈락', R.d2],
         [R.f3, '전·후반 무 분산 3~5', R.d3],
         [R.f4, '1.60~1.95 정배 몰빵 컷', R.d4],
-        [R.f5, '승·무·패 총 개수 상한 컷', R.d5]
+        [R.f5, '승7↑ · 무6↑ · 패7↑ 탈락', R.d5]
       ];
       fcRowsEl.innerHTML = rows.map(r =>
         '<div class="wldc-fc-row' + (r[0] ? '' : ' fail') + '">' +
@@ -4666,7 +4695,8 @@ if ('serviceWorker' in navigator) {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const CMB_MAXODD = 4.10;
+  /* v55: 같은 리그·패턴 과반 컷(승·무·패·N>=3)을 지키려면 4.10 이하만으로는 EPL 123 세 경기(01·02·11)가 모두 승으로 고정돼 조합이 0건 — 컷을 4.60으로 올려 꺾기 허용 */
+  const CMB_MAXODD = 4.60;
   const CMB_W = PCT.map((row, i) => {
     const w = [0, 0, 0];
     for (let k = 0; k < 3; k++) if (ODD[i][k] <= CMB_MAXODD) w[k] = Math.pow(row[k] / 100, 0.4);
@@ -4674,20 +4704,23 @@ if ('serviceWorker' in navigator) {
     return s > 0 ? [w[0] / s, w[1] / s, w[2] / s] : [1 / 3, 1 / 3, 1 / 3];
   });
   function comboEval(s) {
+    /* v55 #1: 같은 리그·패턴 그룹에서 승·무·패 각각 g.max(=floor(N/2))개 이하 */
     let f1 = true;
     for (let j = 0; j < CLUSTERS.length; j++) {
       const g = CLUSTERS[j];
-      let c = 0;
-      for (let q = 0; q < g.idx.length; q++) if (s[g.idx[q]] === g.fav) c++;
-      if (c > 3) f1 = false;
+      const cc = [0, 0, 0];
+      for (let q = 0; q < g.idx.length; q++) cc[s[g.idx[q]]]++;
+      if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
     }
-    let best = 0, cur = 0, curVal = -1;
+    /* v55 #2: 연속 승 5↑ · 무 4↑ · 패 5↑ 탈락 */
+    const ru = [0, 0, 0];
+    let cur = 0, curVal = -1;
     for (let i = 0; i < 14; i++) {
       const v = s[i];
       if (v === curVal) cur++; else { cur = 1; curVal = v; }
-      if (cur > best) best = cur;
+      if (cur > ru[v]) ru[v] = cur;
     }
-    const f2 = best <= 4;
+    const f2 = ru[0] <= RUN_CAP[0] && ru[1] <= RUN_CAP[1] && ru[2] <= RUN_CAP[2];
     let tot = 0, h1 = 0;
     for (let i = 0; i < 14; i++) if (s[i] === 1) { tot++; if (i < 7) h1++; }
     const f3 = tot >= 3 && tot <= 5 && h1 >= 1 && (tot - h1) >= 1;
@@ -4696,7 +4729,7 @@ if ('serviceWorker' in navigator) {
     const f4 = ZONE.length === 0 || sf <= ZONE_THR;
     const cnt = [0, 0, 0];
     for (let i = 0; i < 14; i++) cnt[s[i]]++;
-    const f5 = cnt[0] <= 6 && cnt[1] <= 6 && cnt[2] <= 6;
+    const f5 = cnt[0] <= SYM_CAP[0] && cnt[1] <= SYM_CAP[1] && cnt[2] <= SYM_CAP[2];
     let expw = TOTAL;
     for (let i = 0; i < 14; i++) expw *= PCT[i][s[i]] / 100;
     const n = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
@@ -4724,23 +4757,26 @@ if ('serviceWorker' in navigator) {
 
     /* 5필터 평가 — evalFilters()와 같은 기준 (복수 선택은 무 분산·기호 개수에 포함, 연속·블록·정배몰빵은 단독만) */
     function evalSelArray(arr) {
+      /* v55 #1: 같은 리그·패턴 그룹 승·무·패 각각 g.max 이하 (단독 선택만 집계) */
       let f1 = true;
       for (let j = 0; j < CLUSTERS.length; j++) {
         const g = CLUSTERS[j];
-        let c = 0;
+        const cc = [0, 0, 0];
         for (let q = 0; q < g.idx.length; q++) {
           const i = g.idx[q];
-          if (arr[i].length === 1 && arr[i][0] === g.fav) c++;
+          if (arr[i].length === 1) cc[arr[i][0]]++;
         }
-        if (c > 3) { f1 = false; break; }
+        if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
       }
-      let maxRun2 = 0, run2 = 0, rv2 = -1;
+      /* v55 #2: 연속 승 5↑ · 무 4↑ · 패 5↑ 탈락 */
+      const ru2 = [0, 0, 0];
+      let run2 = 0, rv2 = -1;
       for (let i = 0; i < 14; i++) {
         const v = arr[i].length === 1 ? arr[i][0] : -1;
-        if (v >= 0 && v === rv2) run2++; else { run2 = v >= 0 ? 1 : 0; rv2 = v; }
-        if (run2 > maxRun2) maxRun2 = run2;
+        if (v >= 0) { if (v === rv2) run2++; else { run2 = 1; rv2 = v; } if (run2 > ru2[v]) ru2[v] = run2; }
+        else { run2 = 0; rv2 = -1; }
       }
-      const f2 = maxRun2 <= 4;
+      const f2 = ru2[0] <= RUN_CAP[0] && ru2[1] <= RUN_CAP[1] && ru2[2] <= RUN_CAP[2];
       let tot = 0, h1 = 0;
       for (let i = 0; i < 14; i++) if (arr[i].indexOf(1) >= 0) { tot++; if (i < 7) h1++; }
       const f3 = tot >= 3 && tot <= 5 && h1 >= 1 && (tot - h1) >= 1;
@@ -4749,7 +4785,7 @@ if ('serviceWorker' in navigator) {
       const f4 = ZONE.length === 0 || sf <= ZONE_THR;
       const cnt2 = [0, 0, 0];
       for (let i = 0; i < 14; i++) for (let q = 0; q < arr[i].length; q++) cnt2[arr[i][q]]++;
-      const f5 = cnt2[0] <= 6 && cnt2[1] <= 6 && cnt2[2] <= 6;
+      const f5 = cnt2[0] <= SYM_CAP[0] && cnt2[1] <= SYM_CAP[1] && cnt2[2] <= SYM_CAP[2];
       let expw = TOTAL;
       for (let i = 0; i < 14; i++) {
         let fp = 0;
@@ -4783,12 +4819,13 @@ if ('serviceWorker' in navigator) {
     if (nEmpty <= 11) {
       /* 빈 경기 11개 이하(내 선택 3개 이상)는 전수 탐색 — 3^11 = 17.7만 이하라 즉시 끝남 */
       const clOf = new Array(14).fill(-1);
-      const clFav = [];
+      const clMax = [];
       for (let j = 0; j < CLUSTERS.length; j++) {
-        clFav.push(CLUSTERS[j].fav);
+        clMax.push(CLUSTERS[j].max);
         for (let q = 0; q < CLUSTERS[j].idx.length; q++) clOf[CLUSTERS[j].idx[q]] = j;
       }
-      const clCnt = new Array(CLUSTERS.length).fill(0);
+      /* v55: 그룹 j 의 기호 k 카운트는 clCnt[j*3+k] */
+      const clCnt = new Array(CLUSTERS.length * 3).fill(0);
       let zoneCnt = 0;
       let c0 = 0, c1 = 0, c2 = 0;
       let dTot = 0, dHalf1 = 0;
@@ -4799,7 +4836,7 @@ if ('serviceWorker' in navigator) {
         if (arr.length === 1) {
           const k = arr[0];
           if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
-          if (clOf[i] >= 0 && k === clFav[clOf[i]]) clCnt[clOf[i]]++;
+          if (clOf[i] >= 0) clCnt[clOf[i] * 3 + k]++;
           if (IS_ZONE[i] && k === FAV[i]) zoneCnt++;
         } else {
           for (let q = 0; q < arr.length; q++) {
@@ -4811,16 +4848,19 @@ if ('serviceWorker' in navigator) {
         for (let q = 0; q < arr.length; q++) psum += PCT[i][arr[q]];
         prod *= psum / 100;
       }
-      function dfs(i, runVal, runLen, maxRun) {
+      function dfs(i, runVal, runLen, m0, m1, m2) {
         if (i === 14) {
           let n = 0;
           let f1 = true;
-          for (let j = 0; j < clCnt.length; j++) if (clCnt[j] > 3) { f1 = false; break; }
+          for (let j = 0; j < CLUSTERS.length; j++) {
+            const mx = clMax[j];
+            if (clCnt[j * 3] > mx || clCnt[j * 3 + 1] > mx || clCnt[j * 3 + 2] > mx) { f1 = false; break; }
+          }
           if (f1) n++;
-          if (maxRun <= 4) n++;
+          if (m0 <= RUN_CAP[0] && m1 <= RUN_CAP[1] && m2 <= RUN_CAP[2]) n++;
           if (dTot >= 3 && dTot <= 5 && dHalf1 >= 1 && (dTot - dHalf1) >= 1) n++;
           if (ZONE.length === 0 || zoneCnt <= ZONE_THR) n++;
-          if (c0 <= 6 && c1 <= 6 && c2 <= 6) n++;
+          if (c0 <= SYM_CAP[0] && c1 <= SYM_CAP[1] && c2 <= SYM_CAP[2]) n++;
           const expw = TOTAL * prod;
           const realism = 20 * Math.max(0, Math.min(1, expw / 3));
           const value = 20 * Math.max(0, Math.min(1, (5 - expw) / 4));
@@ -4834,37 +4874,39 @@ if ('serviceWorker' in navigator) {
           return;
         }
         if (isFixed[i]) {
-          let rv = -1, rl = 0, mr = maxRun;
+          let rv = -1, rl = 0, n0 = m0, n1 = m1, n2 = m2;
           if (sel[i].length === 1) {
             const k = sel[i][0];
             if (k === runVal) { rv = runVal; rl = runLen + 1; } else { rv = k; rl = 1; }
-            if (rl > mr) mr = rl;
+            if (k === 0) { if (rl > n0) n0 = rl; } else if (k === 1) { if (rl > n1) n1 = rl; } else { if (rl > n2) n2 = rl; }
           }
-          dfs(i + 1, rv, rl, mr);
+          dfs(i + 1, rv, rl, n0, n1, n2);
           return;
         }
         for (let k = 0; k < 3; k++) {
           if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
           const cj = clOf[i];
-          const hitCl = cj >= 0 && k === clFav[cj];
-          if (hitCl) clCnt[cj]++;
+          const ci = cj >= 0 ? cj * 3 + k : -1;
+          if (ci >= 0) clCnt[ci]++;
           const hitZ = IS_ZONE[i] && k === FAV[i];
           if (hitZ) zoneCnt++;
           const prevProd = prod;
           prod *= PCT[i][k] / 100;
           let rv, rl;
           if (k === runVal) { rv = runVal; rl = runLen + 1; } else { rv = k; rl = 1; }
-          const mr = rl > maxRun ? rl : maxRun;
+          const a0 = (k === 0 && rl > m0) ? rl : m0;
+          const a1 = (k === 1 && rl > m1) ? rl : m1;
+          const a2 = (k === 2 && rl > m2) ? rl : m2;
           pick[i] = k;
-          dfs(i + 1, rv, rl, mr);
+          dfs(i + 1, rv, rl, a0, a1, a2);
           pick[i] = -1;
           prod = prevProd;
           if (hitZ) zoneCnt--;
-          if (hitCl) clCnt[cj]--;
+          if (ci >= 0) clCnt[ci]--;
           if (k === 0) c0--; else if (k === 1) { c1--; dTot--; if (i < 7) dHalf1--; } else c2--;
         }
       }
-      dfs(0, -1, 0, 0);
+      dfs(0, -1, 0, 0, 0, 0);
     } else {
       /* 빈 경기 12개 이상(내 선택 0~2개)은 genCombos와 같은 가중 랜덤 샘플 + 한 경기씩 다듬기 */
       const rnd = mulberry32(20270102);
@@ -4937,11 +4979,11 @@ if ('serviceWorker' in navigator) {
     let msg = '내 선택 ' + fixedCount + '경기 유지 · 나머지 ' + nEmpty + '경기 자동 마킹 (' + R.pass + '/5 통과 · ' + pe + ')';
     if (R.pass < 5 || !(win.expw < 5)) {
       const bad = [];
-      if (!R.f1) bad.push('블록캡');
-      if (!R.f2) bad.push('5연속');
+      if (!R.f1) bad.push('리그·패턴 과반 쏠림');
+      if (!R.f2) bad.push('연속 승5·무4·패5↑');
       if (!R.f3) bad.push('무 3~5 분산');
       if (!R.f4) bad.push('정배몰빵');
-      if (!R.f5) bad.push('승·무·패 상한');
+      if (!R.f5) bad.push('승7·무6·패7↑ 상한');
       if (!(win.expw < 5)) bad.push('5명 미만');
       msg += ' · ⚠ ' + bad.join('·') + ' 충돌';
     }
@@ -5398,19 +5440,19 @@ if ('serviceWorker' in navigator) {
     if (idx >= 0) cur.splice(idx, 1); else cur.push(k);
     cur.sort((a, b) => a - b);
     if (lockOn) {
+      /* v55: 같은 리그·패턴 그룹에서 승·무·패 어느 기호든 g.max(=floor(N/2))개 초과 단독 선택 금지 */
       const g = CLUSTERS.find(x => x.idx.indexOf(i) >= 0);
-      if (g) {
-        const wasSole = isSoleFav(i, g);
-        const willSole = cur.length === 1 && cur[0] === g.fav;
-        if (willSole && !wasSole) {
-          let cnt = 0;
-          for (let j = 0; j < g.idx.length; j++) {
-            if (g.idx[j] === i || isSoleFav(g.idx[j], g)) cnt++;
-          }
-          if (cnt > 3) {
-            toast(g.lg + ' ' + g.pat + '은 최대 3경기만 ' + IDX_LAB[g.fav] + ' 허용 — 1~2경기는 ' + otherLabels(g.fav) + '로!');
-            return;
-          }
+      if (g && cur.length === 1) {
+        const k = cur[0];
+        let cnt = 0;
+        for (let j = 0; j < g.idx.length; j++) {
+          if (g.idx[j] === i) { cnt++; continue; }
+          const sj = sel[g.idx[j]];
+          if (sj.length === 1 && sj[0] === k) cnt++;
+        }
+        if (cnt > g.max) {
+          toast(g.lg + ' ' + g.pat + ' (' + g.total + '경기) 은 ' + IDX_LAB[k] + ' 최대 ' + g.max + '경기만 허용 — 다른 기호로 분산!', 2600);
+          return;
         }
       }
     }
@@ -5440,10 +5482,15 @@ if ('serviceWorker' in navigator) {
     });
     sv(K.sel, sel);
     updateCalc();
-    const piled = clusterState().filter(x => x.cnt >= 4);
+    const piled = clusterState().filter(x => x.over);
     const lc = lockCount();
+    const piledTxt = piled.map(x => {
+      const pv = [];
+      for (let k = 0; k < 3; k++) if (x.cnt[k] > x.max) pv.push(IDX_LAB[k] + ' ' + x.cnt[k] + '/' + x.max);
+      return x.g.lg + ' ' + x.g.pat + ' ' + pv.join('·');
+    }).join(', ');
     toast((piled.length
-      ? '정배 14개 적용 · ' + piled.map(x => x.g.lg + ' ' + x.g.pat + ' ' + IDX_LAB[x.g.fav] + ' ' + x.cnt + '/' + x.total + ' 몰림').join(', ') + ' — 아래 자동 깨기로 분산'
+      ? '정배 14개 적용 · ' + piledTxt + ' 몰림 — 아래 자동 깨기로 분산'
       : '정배 14개 적용 · 배당이 가장 낮은 쪽') + (lc ? ' · 🔒 고정 ' + lc + '경기 유지' : ''));
   });
   document.getElementById('wldc-reset').addEventListener('click', () => {
@@ -5515,37 +5562,47 @@ if ('serviceWorker' in navigator) {
     lockOn = !lockOn;
     sv(K.lock, lockOn);
     renderLock();
-    toast(lockOn ? '몰림방지 ON · 같은 리그·같은 패턴 4경기↑은 최대 3경기만 승' : '몰림방지 OFF · 수동 마킹 자유');
+    toast(lockOn ? '몰림방지 ON · 같은 리그·패턴 그룹(N≥3)은 승·무·패 각각 최대 floor(N/2)개 (5·4경기→2개, 3경기→1개)' : '몰림방지 OFF · 수동 마킹 자유', 3000);
   });
   if (elCluster) elCluster.addEventListener('click', (e) => {
     const btn = e.target.closest ? e.target.closest('.wldc-cl-btn') : null;
     if (!btn) return;
     const g = CLUSTERS.find(x => x.key === btn.dataset.key);
     if (!g) return;
-    const sole = g.idx.filter(i => isSoleFav(i, g));
-    if (sole.length <= 3) return;
-    /* v48: 🔒 고정 강축은 절대 뒤집지 않음 — 고정 경기를 뺀 나머지에서 (고정 포함) 최대 3경기만 유지, 약한 나머지는 승이 아닌 쪽(무/패) 중 투표%가 더 낮은 쪽으로 전환 */
-    const lockedSole = sole.filter(i => locks[i] >= 0);
-    const openSole = sole.filter(i => locks[i] < 0);
-    const keep = Math.max(0, 3 - lockedSole.length);
-    if (!openSole.length) { toast('🔒 고정 강축뿐이라 자동 깨기로 바꿀 경기가 없어요'); return; }
-    const sorted = openSole.slice().sort((a, b) => ODD[a][g.fav] - ODD[b][g.fav]);
-    const flips = sorted.slice(keep).map(i => {
-      let to = -1;
-      for (let k = 0; k < 3; k++) {
-        if (k === g.fav) continue;
-        if (to < 0 || PCT[i][k] < PCT[i][to]) to = k;
+    /* v55: 🔒 고정 강축은 절대 뒤집지 않음 — 승·무·패 각각 상한 g.max 를 넘는 기호의 초과분만 다른 기호로 전환.
+       유지 = 배당이 낮은(강한) 쪽부터 g.max - 고정 수, 전환 대상 = 그룹 안 단독 선택이 가장 적고 투표%가 낮은(덜 찬) 기호 */
+    const cc = [0, 0, 0];
+    for (let q = 0; q < g.idx.length; q++) { const s = sel[g.idx[q]]; if (s.length === 1) cc[s[0]]++; }
+    const flips = [];
+    const lockedKeep = [];
+    for (let k = 0; k < 3; k++) {
+      if (cc[k] <= g.max) continue;
+      const members = g.idx.filter(i => sel[i].length === 1 && sel[i][0] === k);
+      const lockedM = members.filter(i => locks[i] >= 0);
+      const openM = members.filter(i => locks[i] < 0);
+      for (let q = 0; q < lockedM.length; q++) lockedKeep.push(M[lockedM[q]].no);
+      const keep = Math.max(0, g.max - lockedM.length);
+      const sorted = openM.slice().sort((a, b) => ODD[a][k] - ODD[b][k]);
+      const excess = sorted.slice(keep);
+      for (let q = 0; q < excess.length; q++) {
+        const i = excess[q];
+        let to = -1;
+        for (let kk = 0; kk < 3; kk++) {
+          if (kk === k || cc[kk] >= g.max) continue;
+          if (to < 0 || cc[kk] < cc[to] || (cc[kk] === cc[to] && PCT[i][kk] < PCT[i][to])) to = kk;
+        }
+        if (to < 0) {
+          for (let kk = 0; kk < 3; kk++) if (kk !== k && (to < 0 || PCT[i][kk] < PCT[i][to])) to = kk;
+        }
+        cc[k]--; cc[to]++;
+        sel[i] = [to];
+        flips.push({ no: M[i].no, from: k, to: to });
       }
-      sel[i] = [to];
-      return { no: M[i].no, to: to };
-    });
-    if (!flips.length) { toast('🔒 고정 강축 ' + lockedSole.length + '경기 포함 최대 3경기라 더 깰 경기가 없어요'); return; }
+    }
+    if (!flips.length) { toast('🔒 고정 강축 때문에 더 깰 경기가 없어요' + (lockedKeep.length ? ' (고정 ' + lockedKeep.join('·') + ')' : '')); return; }
     sv(K.sel, sel);
     updateCalc();
-    const sameLab = flips.every(f => f.to === flips[0].to);
-    toast(g.lg + ' ' + g.pat + ' 분산 · ' + (sameLab
-      ? flips.map(f => f.no).join('·') + '번 ' + IDX_LAB[flips[0].to] + '로 전환'
-      : flips.map(f => f.no + '번 ' + IDX_LAB[f.to]).join(' · ')) + (lockedSole.length ? ' · 🔒 고정 ' + lockedSole.map(f => M[f].no).join('·') + ' 유지' : ''));
+    toast(g.lg + ' ' + g.pat + ' (' + g.total + '경기·최대 ' + g.max + ') 분산 · ' + flips.map(f => f.no + '번 ' + IDX_LAB[f.from] + '→' + IDX_LAB[f.to]).join(' · ') + (lockedKeep.length ? ' · 🔒 고정 ' + lockedKeep.join('·') + ' 유지' : ''), 3200);
   });
   document.getElementById('wldc-save-btn').addEventListener('click', () => {
     let cnt = 0;
