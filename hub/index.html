@@ -72,7 +72,7 @@
   }
   .tabs {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 4px;
     background: var(--card);
     padding: 5px;
@@ -807,6 +807,127 @@
   .bet-tier-btn.active { background: var(--key); color: var(--on-key); border-color: var(--key); }
   .slip-tier-pill { display: inline-block; font-size: 10px; font-weight: 700; color: var(--down); background: rgba(26,115,232,.10); padding: 2px 6px; border-radius: 6px; margin-right: 5px; vertical-align: middle; }
   .slip-tier-pill.verify-pill { color: var(--quiet); background: var(--fill); }
+  /* ================= 전력 탭 (10개 리그 · 패퇴자/점유율/유효슈팅/순위) ================= */
+  :root {
+    --lp-att: #B45309; --lp-att-bg: rgba(245,158,11,.16);
+    --lp-def: #1D4ED8; --lp-def-bg: rgba(37,99,235,.11);
+    --lp-pk: #B45309; --lp-pk-bg: rgba(245,158,11,.18);
+    --lp-red: #D93025; --lp-red-bg: rgba(220,38,38,.13);
+    --lp-og: #6D28D9; --lp-og-bg: rgba(124,58,237,.13);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --lp-att: #FDBA74; --lp-att-bg: rgba(245,158,11,.20);
+      --lp-def: #93C5FD; --lp-def-bg: rgba(59,130,246,.20);
+      --lp-pk: #FCD34D; --lp-pk-bg: rgba(245,158,11,.20);
+      --lp-red: #FF8A80; --lp-red-bg: rgba(239,68,68,.22);
+      --lp-og: #C4B5FD; --lp-og-bg: rgba(139,92,246,.24);
+    }
+  }
+  .lp-card { padding: 14px 12px 16px; }
+  .lp-chips {
+    display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 2px 0 8px; min-width: 0; scrollbar-width: none;
+  }
+  .lp-chips::-webkit-scrollbar { display: none; }
+  .lp-chip {
+    appearance: none; border: 0; flex: 0 0 auto;
+    background: var(--fill); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 700;
+    min-height: 44px; padding: 0 14px; border-radius: 999px;
+    cursor: pointer; white-space: nowrap;
+    transition: transform 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+  }
+  .lp-chip.active { background: var(--key); color: var(--on-key); }
+  .lp-chip:active { transform: scale(.96); }
+  .lp-rule { font-size: 11px; color: var(--quiet); line-height: 1.45; margin: 2px 0 8px; }
+  .lp-tbl-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .lp-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11.5px; }
+  .lp-tbl col.c-r { width: 22px; }
+  .lp-tbl col.c-gp { width: 24px; }
+  .lp-tbl col.c-wdl { width: 43px; }
+  .lp-tbl col.c-pts { width: 24px; }
+  .lp-tbl col.c-gd { width: 28px; }
+  .lp-tbl col.c-st { width: 44px; }
+  .lp-tbl col.c-ha { width: 44px; }
+  .lp-tbl th {
+    font-size: 10.5px; color: var(--quiet); font-weight: 700;
+    padding: 4px 2px 6px; text-align: center; white-space: nowrap;
+    border-bottom: 1px solid rgba(128,128,128,.18);
+  }
+  .lp-tbl td {
+    padding: 7px 2px; text-align: center;
+    border-bottom: 1px solid rgba(128,128,128,.10);
+    vertical-align: middle;
+  }
+  .lp-row { cursor: pointer; }
+  .lp-row:active td { background: var(--fill); }
+  .lp-row.open td { background: var(--fill); }
+  .lp-team {
+    text-align: left !important; font-weight: 700; font-size: 12px;
+    padding-left: 4px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lp-rank { font-weight: 800; color: var(--quiet); }
+  .lp-pts { font-weight: 800; }
+  .lp-gd.pos { color: var(--ok); }
+  .lp-gd.neg { color: var(--up); }
+  .lp-b {
+    display: inline-block; font-size: 10px; font-weight: 800;
+    padding: 2px 5px; border-radius: 999px; white-space: nowrap; line-height: 1.25;
+  }
+  .lp-b.st-att { color: var(--lp-att); background: var(--lp-att-bg); }
+  .lp-b.st-def { color: var(--lp-def); background: var(--lp-def-bg); }
+  .lp-b.st-mid { color: var(--quiet); background: var(--fill); }
+  .lp-b.ha-att { color: var(--lp-att); background: var(--lp-att-bg); }
+  .lp-b.ha-def { color: var(--lp-def); background: var(--lp-def-bg); }
+  .lp-ha-cell { line-height: 1.5; }
+  .lp-ha-cell .lp-b { margin: 1px 0; font-size: 9.5px; padding: 1px 4px; }
+  .lp-empty { font-size: 11px; color: var(--faint); }
+  .lp-detail-tr td {
+    padding: 0 0 10px; text-align: left;
+    border-bottom: 1px solid rgba(128,128,128,.18); background: var(--card);
+  }
+  .lp-detail { background: var(--fill); border-radius: 12px; padding: 10px 10px 4px; text-align: left; }
+  .lp-d-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 4px 8px; flex-wrap: wrap; margin-bottom: 4px;
+  }
+  .lp-d-title { font-size: 13px; font-weight: 800; }
+  .lp-d-sum { font-size: 11px; color: var(--quiet); font-weight: 600; }
+  .lp-d-avg { font-size: 10.5px; color: var(--quiet); margin: 0 0 8px; line-height: 1.45; }
+  .lp-m { background: var(--card); border-radius: 10px; padding: 8px 9px; margin-bottom: 6px; }
+  .lp-m-top { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .lp-m-date { color: var(--quiet); font-size: 10.5px; font-weight: 700; min-width: 30px; }
+  .lp-ha-tag {
+    display: inline-block; font-size: 9.5px; font-weight: 800;
+    padding: 1px 5px; border-radius: 4px; white-space: nowrap;
+  }
+  .lp-ha-tag.h { background: var(--lp-def-bg); color: var(--lp-def); }
+  .lp-ha-tag.a { background: var(--lp-att-bg); color: var(--lp-att); }
+  .lp-m-opp { flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-m-score { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lp-res {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 6px; font-size: 10.5px; font-weight: 800;
+    color: #fff; flex: 0 0 auto;
+  }
+  .lp-res.w { background: #2563eb; }
+  .lp-res.d { background: #64748b; }
+  .lp-res.l { background: #dc2626; }
+  .lp-m-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 11px; color: var(--quiet); }
+  .lp-m-stats b { color: var(--text); font-weight: 700; }
+  .lp-m-badges { display: inline-flex; gap: 3px; }
+  .lp-b.pk { color: var(--lp-pk); background: var(--lp-pk-bg); }
+  .lp-b.red { color: var(--lp-red); background: var(--lp-red-bg); }
+  .lp-b.og { color: var(--lp-og); background: var(--lp-og-bg); }
+  .lp-m-ev { margin-top: 5px; font-size: 11px; line-height: 1.55; color: var(--text); }
+  .lp-ev-code { font-weight: 800; }
+  .lp-ev-code.pk { color: var(--lp-pk); }
+  .lp-ev-code.red { color: var(--lp-red); }
+  .lp-ev-code.og { color: var(--lp-og); }
+  .lp-ev-team { color: var(--quiet); font-size: 10px; font-weight: 600; }
+  .lp-kr-note { text-align: center; font-size: 11.5px; color: var(--quiet); padding: 2px 0 12px; }
+
 </style>
 </head>
 <body>
@@ -869,6 +990,9 @@
       </button>
       <button class="tab-btn" data-tab="toto" role="tab" aria-selected="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><polygon points="12,8.2 15.3,10.6 14,14.4 10,14.4 8.7,10.6" fill="currentColor"/><path d="M12 8.2V4.3M15.3 10.6l4.2-.9M14 14.4l3.4 4M10 14.4l-3.4 4M8.7 10.6l-4.2-.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>토토
+      </button>
+      <button class="tab-btn" data-tab="power" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 19.5v-6M12 19.5V6.5M17.5 19.5V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>전력
       </button>
       <button class="tab-btn" data-tab="nb" role="tab" aria-selected="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5v17M6.5 5.2c3 2.8 3 10.8 0 13.6M17.5 5.2c-3 2.8-3 10.8 0 13.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>농배
@@ -1044,6 +1168,28 @@
       <div class="combo-list" id="toto-combo-list"></div>
       <button type="button" class="prompt-link js-copy-prompt" data-prompt="오늘 토토 국내·해축 분석 새로 해서 토토방에 반영해 줘">빅보스에게 오늘 분석 바로 맡기기</button>
     </div>
+  </section>
+
+  <!-- ================= 전력 (10개 리그) ================= -->
+  <section id="panel-power" class="panel">
+    <div class="hero">
+      <div class="hero-label">팀 전력 · 10개 리그</div>
+      <div class="hero-big">리그별 전력표</div>
+      <div class="hero-sub">ESPN 공식 순위표와 최근 경기 데이터예요. 순위표의 팀을 탭하면 최근 10경기의 점유율 · 유효슈팅 · 패/퇴/자가 열려요.</div>
+    </div>
+    <div class="card lp-card">
+      <div class="sec-head">
+        <h2 class="sec-title" id="lp-title">EPL 순위</h2>
+        <span class="sec-meta" id="lp-meta"></span>
+      </div>
+      <div class="lp-chips" id="lp-chips" role="tablist" aria-label="리그 선택"></div>
+      <div class="lp-rule" id="lp-rule"></div>
+      <div class="lp-tbl-wrap">
+        <table class="lp-tbl" id="lp-table" aria-label="리그 순위표"></table>
+      </div>
+      <div class="note">팀 행을 탭하면 아래에 최근 10경기 상세가 열려요. 점유율 · 유효슈팅은 앞이 해당 팀 기준이고, 괄호 팀 약칭은 그 이벤트를 기록한 팀이에요.</div>
+    </div>
+    <div class="lp-kr-note">K리그1·2 추후 별도 소스 연동 예정</div>
   </section>
 
   <!-- ================= 농배 ================= -->
@@ -1292,6 +1438,9 @@
   </section>
 </div>
 
+<!-- 전력 데이터 (toto-stats-pwa/build_league_power.py가 매일 증분 갱신) -->
+<script src="./league_power.js"></script>
+
 <script>
 (() => {
   /* ---------------- Tabs ---------------- */
@@ -1299,6 +1448,7 @@
   const panels = {
     lotto: document.getElementById('panel-lotto'),
     toto: document.getElementById('panel-toto'),
+    power: document.getElementById('panel-power'),
     nb: document.getElementById('panel-nb'),
     wdl: document.getElementById('panel-wdl'),
     stock: document.getElementById('panel-stock'),
@@ -3229,6 +3379,190 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
+</script>
+<script>
+(() => {
+  const LP = window.LEAGUE_POWER;
+  const panel = document.getElementById('panel-power');
+  if (!panel || !LP || !Array.isArray(LP.leagues) || !LP.leagues.length) return;
+  const chipsEl = document.getElementById('lp-chips');
+  const tableEl = document.getElementById('lp-table');
+  const titleEl = document.getElementById('lp-title');
+  const metaEl = document.getElementById('lp-meta');
+  const ruleEl = document.getElementById('lp-rule');
+  if (ruleEl) ruleEl.textContent = LP.rule || '';
+
+  let curLg = 0;
+  let openTeam = -1;
+  try {
+    const savedLg = sessionStorage.getItem('four_rooms_power_lg');
+    const idx = LP.leagues.findIndex(l => l.id === savedLg);
+    if (idx >= 0) curLg = idx;
+  } catch {}
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtDate = (iso) => {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? (parseInt(p[1], 10) + '.' + p[2]) : (iso || '');
+  };
+  const EV_LABEL = { G: '골', P: 'PK골', M: 'PK실축', R: '퇴장', O: '자책' };
+  const EV_CLASS = { G: '', P: 'pk', M: 'pk', R: 'red', O: 'og' };
+  const num = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? null : Number(v);
+
+  function styleClass(st) { return st === '공격형' ? 'st-att' : (st === '수비형' ? 'st-def' : 'st-mid'); }
+  function haClass(b) { return (b === '홈공' || b === '원공') ? 'ha-att' : 'ha-def'; }
+
+  function buildDetail(lg, t, ti) {
+    const rec = t.rec || [];
+    if (!rec.length) return '<div class="lp-detail"><div class="lp-empty">최근 완료 경기 데이터가 아직 없어요.</div></div>';
+    let w = 0, d = 0, l = 0, gf = 0, ga = 0, n = 0;
+    let possSum = 0, possN = 0, sotF = 0, sotFn = 0, sotA = 0, sotAn = 0;
+    const rows = [];
+    rec.forEach((mi) => {
+      const m = lg.matches[mi];
+      if (!m) return;
+      const date = m[0], hIdx = m[1], aIdx = m[2], hs = m[3], as = m[4], hp = m[5], ap = m[6], hsot = m[7], asot = m[8], ev = m[9] || [];
+      const isHome = hIdx === ti;
+      const oppIdx = isHome ? aIdx : hIdx;
+      const opp = lg.teams[oppIdx];
+      const tf = isHome ? hs : as;
+      const ta = isHome ? as : hs;
+      const pf = num(isHome ? hp : ap);
+      const pa = num(isHome ? ap : hp);
+      const sf = num(isHome ? hsot : asot);
+      const sa = num(isHome ? asot : hsot);
+      n++; gf += tf; ga += ta;
+      let res = 'd', resLabel = '무';
+      if (tf > ta) { res = 'w'; resLabel = '승'; w++; }
+      else if (tf < ta) { res = 'l'; resLabel = '패'; l++; }
+      else d++;
+      if (pf !== null) { possSum += pf; possN++; }
+      if (sf !== null) { sotF += sf; sotFn++; }
+      if (sa !== null) { sotA += sa; sotAn++; }
+
+      const badges = [];
+      if (ev.some(e => e[1] === 'P' || e[1] === 'M')) badges.push('<span class="lp-b pk">패</span>');
+      if (ev.some(e => e[1] === 'R')) badges.push('<span class="lp-b red">퇴</span>');
+      if (ev.some(e => e[1] === 'O')) badges.push('<span class="lp-b og">자</span>');
+
+      let evHtml = '';
+      if (ev.length) {
+        evHtml = '<div class="lp-m-ev">' + ev.map(e => {
+          const sideIdx = e[3] === 0 ? hIdx : aIdx;
+          const sideTeam = lg.teams[sideIdx];
+          const ab = sideTeam ? sideTeam.a : '';
+          const cls = EV_CLASS[e[1]] || '';
+          const label = EV_LABEL[e[1]] || e[1];
+          return `${esc(e[0])} <span class="lp-ev-code ${cls}">${esc(label)}</span> ${esc(e[2])}${ab ? ` <span class="lp-ev-team">(${esc(ab)})</span>` : ''}`;
+        }).join(' · ') + '</div>';
+      }
+
+      const possTxt = pf !== null ? `${pf.toFixed(1)}% - ${(pa === null ? 0 : pa).toFixed(1)}%` : '-';
+      const sotTxt = sf !== null ? `${sf} - ${sa === null ? '-' : sa}` : '-';
+
+      rows.push(`<div class="lp-m">
+        <div class="lp-m-top">
+          <span class="lp-m-date">${esc(fmtDate(date))}</span>
+          <span class="lp-ha-tag ${isHome ? 'h' : 'a'}">${isHome ? '홈' : '원정'}</span>
+          <span class="lp-m-opp">vs ${esc(opp ? opp.n : '?')}</span>
+          <span class="lp-m-score">${tf} - ${ta}</span>
+          <span class="lp-res ${res}">${resLabel}</span>
+        </div>
+        <div class="lp-m-sub">
+          <span class="lp-m-stats">점유율 <b>${possTxt}</b></span>
+          <span class="lp-m-stats">유효슈팅 <b>${sotTxt}</b></span>
+          ${badges.length ? '<span class="lp-m-badges">' + badges.join('') + '</span>' : ''}
+        </div>
+        ${evHtml}
+      </div>`);
+    });
+    if (!rows.length) return '<div class="lp-detail"><div class="lp-empty">최근 완료 경기 데이터가 아직 없어요.</div></div>';
+    const avgStr = `평균 ${(gf / n).toFixed(1)}득점 ${(ga / n).toFixed(1)}실점`
+      + (possN ? ` · 점유율 ${(possSum / possN).toFixed(1)}%` : '')
+      + (sotFn ? ` · 유효슈팅 ${(sotF / sotFn).toFixed(1)}-${sotAn ? (sotA / sotAn).toFixed(1) : '-'}` : '');
+    const haTxt = (t.ha && t.ha.length) ? t.ha.join(' · ') : '-';
+    return `<div class="lp-detail">
+      <div class="lp-d-head">
+        <span class="lp-d-title">${esc(t.n)} · 최근 ${n}경기 ${w}승 ${d}무 ${l}패</span>
+        <span class="lp-d-sum">성향 ${esc(t.st)} · 홈/원정 ${esc(haTxt)}</span>
+      </div>
+      <div class="lp-d-avg">${avgStr}</div>
+      ${rows.join('')}
+    </div>`;
+  }
+
+  function render() {
+    const lg = LP.leagues[curLg];
+    if (!lg) return;
+    Array.from(chipsEl.children).forEach((b, i) => {
+      const on = i === curLg;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    titleEl.textContent = (lg.name || lg.id) + ' 순위';
+    metaEl.textContent = '팀 ' + lg.teams.length + ' · ' + String(LP.updated || '').slice(0, 16);
+
+    const head = '<colgroup><col class="c-r"><col class="c-t"><col class="c-gp"><col class="c-wdl"><col class="c-pts"><col class="c-gd"><col class="c-st"><col class="c-ha"></colgroup>'
+      + '<thead><tr><th>순</th><th style="text-align:left;padding-left:4px;">팀</th><th>경기</th><th>승/무/패</th><th>승점</th><th>득실</th><th>성향</th><th>홈/원정</th></tr></thead><tbody>';
+    const body = [];
+    lg.teams.forEach((t, ti) => {
+      const open = ti === openTeam;
+      const gd = t.gd > 0 ? '+' + t.gd : String(t.gd);
+      const gdCls = t.gd > 0 ? 'pos' : (t.gd < 0 ? 'neg' : '');
+      const ha = (t.ha && t.ha.length)
+        ? t.ha.map(b => `<span class="lp-b ${haClass(b)}">${esc(b)}</span>`).join('')
+        : '<span class="lp-empty">-</span>';
+      body.push(`<tr class="lp-row${open ? ' open' : ''}" data-ti="${ti}">
+        <td class="lp-rank">${t.r}</td>
+        <td class="lp-team" title="${esc(t.n)}">${esc(t.n)}</td>
+        <td>${t.gp}</td>
+        <td>${t.w}-${t.d}-${t.l}</td>
+        <td class="lp-pts">${t.pts}</td>
+        <td class="lp-gd ${gdCls}">${gd}</td>
+        <td><span class="lp-b ${styleClass(t.st)}">${esc(t.st)}</span></td>
+        <td class="lp-ha-cell">${ha}</td>
+      </tr>`);
+      if (open) body.push(`<tr class="lp-detail-tr"><td colspan="8">${buildDetail(lg, t, ti)}</td></tr>`);
+    });
+    tableEl.innerHTML = head + body.join('') + '</tbody>';
+  }
+
+  LP.leagues.forEach((lg, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lp-chip' + (i === curLg ? ' active' : '');
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', i === curLg ? 'true' : 'false');
+    b.textContent = lg.name || lg.id;
+    b.addEventListener('click', () => {
+      curLg = i; openTeam = -1;
+      try { sessionStorage.setItem('four_rooms_power_lg', lg.id); } catch {}
+      render();
+      const wrap = tableEl.closest('.lp-tbl-wrap');
+      if (wrap) wrap.scrollLeft = 0;
+    });
+    chipsEl.appendChild(b);
+  });
+
+  tableEl.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr.lp-row');
+    if (!tr) return;
+    const ti = parseInt(tr.dataset.ti, 10);
+    if (Number.isNaN(ti)) return;
+    openTeam = (openTeam === ti) ? -1 : ti;
+    render();
+    if (openTeam === ti) {
+      const row = tableEl.querySelector(`tr.lp-row[data-ti="${ti}"]`);
+      const det = row ? row.nextElementSibling : null;
+      if (row && det && det.getBoundingClientRect().bottom > window.innerHeight) {
+        row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    }
+  });
+
+  if (chipsEl) chipsEl.scrollLeft = 0;
+  render();
+})();
 </script>
 </body>
 </html>
