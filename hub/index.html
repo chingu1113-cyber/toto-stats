@@ -921,12 +921,18 @@
   .lp-b.pk { color: var(--lp-pk); background: var(--lp-pk-bg); }
   .lp-b.red { color: var(--lp-red); background: var(--lp-red-bg); }
   .lp-b.og { color: var(--lp-og); background: var(--lp-og-bg); }
-  .lp-m-ev { margin-top: 5px; font-size: 11px; line-height: 1.55; color: var(--text); }
+  .lp-m-ev { margin-top: 5px; font-size: 11px; line-height: 1.55; color: var(--text); display: grid; gap: 2px; }
+  .lp-ev-row { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+  .lp-ev-side { flex: 0 0 auto; font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  .lp-ev-side.h { background: var(--lp-def-bg); color: var(--lp-def); }
+  .lp-ev-side.a { background: var(--lp-att-bg); color: var(--lp-att); }
+  .lp-ev-name { flex: 0 0 auto; font-weight: 800; }
+  .lp-ev-list { flex: 1 1 auto; min-width: 0; }
+  .lp-ev-none { color: var(--faint); }
   .lp-ev-code { font-weight: 800; }
   .lp-ev-code.pk { color: var(--lp-pk); }
   .lp-ev-code.red { color: var(--lp-red); }
   .lp-ev-code.og { color: var(--lp-og); }
-  .lp-ev-team { color: var(--quiet); font-size: 10px; font-weight: 600; }
   .lp-kr-note { text-align: center; font-size: 11.5px; color: var(--quiet); padding: 2px 0 12px; }
 
 </style>
@@ -1188,7 +1194,7 @@
       <div class="lp-tbl-wrap">
         <table class="lp-tbl" id="lp-table" aria-label="리그 순위표"></table>
       </div>
-      <div class="note">팀 행을 탭하면 아래에 최근 10경기 상세가 열려요. 경기 제목·스코어·점유율·유효슈팅은 모두 홈 - 원정 순서(굵은 팀이 선택한 팀)이고, 괄호 팀 약칭은 그 이벤트를 기록한 팀이에요.</div>
+      <div class="note">팀 행을 탭하면 아래에 최근 10경기 상세가 열려요. 경기 제목·스코어·점유율·유효슈팅은 모두 홈 - 원정 순서(굵은 팀이 선택한 팀)이고, 골·PK·퇴장·자책은 홈/원정 팀별 두 줄로 나눠 보여줘요(자책골은 자책한 팀 줄에 표시).</div>
     </div>
     <div class="lp-kr-note">K리그1·2 추후 별도 소스 연동 예정</div>
   </section>
@@ -3406,9 +3412,37 @@ if ('serviceWorker' in navigator) {
     const p = String(iso || '').split('-');
     return p.length === 3 ? (parseInt(p[1], 10) + '.' + p[2]) : (iso || '');
   };
-  const EV_LABEL = { G: '골', P: 'PK골', M: 'PK실축', R: '퇴장', O: '자책' };
+  const EV_LABEL = { P: 'PK골', M: 'PK실축', R: '퇴장', O: '자책' };
   const EV_CLASS = { G: '', P: 'pk', M: 'pk', R: 'red', O: 'og' };
   const num = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? null : Number(v);
+  // ESPN 팀 id → 한국어 팀명 (10개 리그 188팀 · build_league_power.py가 데이터를 갱신해도 이 표는 그대로 유지)
+  const TEAM_KO = {
+    "359": "아스널", "382": "맨시티", "331": "브라이턴", "364": "리버풀", "357": "리즈", "337": "브렌트퍼드", "363": "첼시", "362": "애스턴 빌라",
+    "361": "뉴캐슬", "349": "본머스", "306": "헐", "367": "토트넘", "393": "노팅엄", "368": "에버턴", "360": "맨유", "366": "선덜랜드",
+    "388": "코번트리", "370": "풀럼", "384": "크리스털 팰리스", "373": "입스위치", "369": "미들즈브러", "336": "스토크", "380": "울브스", "383": "WBA",
+    "392": "버밍엄", "371": "웨스트햄", "318": "스완지", "381": "노리치", "398": "셰필드U", "376": "사우샘프턴", "352": "렉섬", "334": "QPR",
+    "358": "볼턴", "365": "블랙번", "347": "카디프", "391": "밀월", "385": "포츠머스", "372": "찰턴", "395": "왓포드", "314": "링컨",
+    "374": "더비", "379": "번리", "333": "브리스톨C", "394": "프레스턴", "83": "바르셀로나", "86": "레알 마드리드", "1068": "아틀레티코", "244": "베티스",
+    "243": "세비야", "93": "빌바오", "102": "비야레알", "89": "레알 소시에다드", "96": "알라베스", "88": "에스파뇰", "101": "라요", "87": "라싱",
+    "90": "데포르티보", "97": "오사수나", "94": "발렌시아", "2922": "헤타페", "85": "셀타", "1538": "레반테", "3751": "엘체", "99": "말라가",
+    "112": "라치오", "110": "인터밀란", "103": "밀란", "104": "로마", "2572": "코모", "111": "유벤투스", "4057": "프로시노네", "107": "볼로냐",
+    "105": "아탈란타", "114": "나폴리", "239": "토리노", "4007": "몬차", "2925": "칼리아리", "3263": "제노아", "3997": "사수올로", "113": "레체",
+    "109": "피오렌티나", "118": "우디네세", "17530": "베네치아", "115": "파르마", "131": "레버쿠젠", "126": "프라이부르크", "124": "도르트문트", "132": "바이에른",
+    "11420": "라이프치히", "3841": "아우크스부르크", "10388": "엘버스베르크", "125": "프랑크푸르트", "7911": "호펜하임", "137": "브레멘", "122": "쾰른", "2950": "마인츠",
+    "134": "슈투트가르트", "127": "함부르크", "3307": "파더보른", "133": "샬케", "598": "우니온 베를린", "268": "묀헨글라트바흐", "160": "PSG", "176": "마르세유",
+    "6851": "파리FC", "167": "리옹", "174": "모나코", "169": "렌", "166": "릴", "273": "로리앙", "6997": "브레스트", "175": "랑스",
+    "2502": "니스", "179": "툴루즈", "2697": "르망", "170": "트루아", "180": "스트라스부르", "172": "오세르", "7868": "앙제", "3236": "르아브르",
+    "3384": "FC도쿄", "7114": "히로시마", "7476": "가시와", "22167": "마치다", "7477": "고베", "7112": "가와사키", "7116": "요코하마FM", "7115": "가시마",
+    "22522": "오카야마", "21361": "교토", "7102": "감바 오사카", "7111": "JEF 지바", "3385": "우라와", "7108": "나고야", "7104": "시미즈", "131701": "미토",
+    "7109": "세레소 오사카", "3393": "도쿄 베르디", "19001": "V-바렌", "7107": "후쿠오카", "13696": "웨스턴시드니", "8352": "웰링턴", "11143": "멜버른C", "5327": "시드니",
+    "19340": "맥아더", "5326": "브리즈번", "22344": "오클랜드", "5322": "퍼스", "5328": "멜버른V", "5321": "애들레이드", "5325": "센트럴C", "5323": "뉴캐슬J",
+    "148": "PSV", "139": "아약스", "146": "헤렌벤", "152": "트벤테", "140": "AZ", "142": "페예노르트", "143": "포르튀나", "147": "NEC",
+    "145": "흐로닝언", "3706": "고어헤드", "2566": "엑셀시오르", "3736": "캄뷔어르", "153": "위트레흐트", "2565": "PEC쥘러", "151": "스파르타", "3735": "텔스타",
+    "2726": "덴하흐", "156": "빌럼II", "437": "포르투", "1929": "벤피카", "2250": "스포르팅", "12215": "산타클라라", "2994": "브라가", "3699": "질 비센트",
+    "15784": "아로카", "21607": "아카데미쿠", "21613": "알베르카", "12698": "파말리캉", "3472": "나시오날", "3696": "모레이렌세", "5309": "비토리아", "21610": "이스텔라",
+    "21581": "카사피아", "3822": "히우아베", "552": "마리티무", "12216": "이스토릴",
+  };
+  const koName = (t) => (t ? (TEAM_KO[t.id] || t.n || '?') : '?');
 
   function styleClass(st) { return st === '공격형' ? 'st-att' : (st === '수비형' ? 'st-def' : 'st-mid'); }
   function haClass(b) { return (b === '홈공' || b === '원공') ? 'ha-att' : 'ha-def'; }
@@ -3448,14 +3482,17 @@ if ('serviceWorker' in navigator) {
 
       let evHtml = '';
       if (ev.length) {
-        evHtml = '<div class="lp-m-ev">' + ev.map(e => {
-          const sideIdx = e[3] === 0 ? hIdx : aIdx;
-          const sideTeam = lg.teams[sideIdx];
-          const ab = sideTeam ? sideTeam.a : '';
+        const evItem = (e) => {
           const cls = EV_CLASS[e[1]] || '';
-          const label = EV_LABEL[e[1]] || e[1];
-          return `${esc(e[0])} <span class="lp-ev-code ${cls}">${esc(label)}</span> ${esc(e[2])}${ab ? ` <span class="lp-ev-team">(${esc(ab)})</span>` : ''}`;
-        }).join(' · ') + '</div>';
+          const label = EV_LABEL[e[1]] || '';
+          return `${esc(e[0])}${label ? ` <span class="lp-ev-code ${cls}">${esc(label)}</span>` : ''} ${esc(e[2])}`;
+        };
+        const evRow = (side, team) => {
+          const list = ev.filter(e => Number(e[3]) === side);
+          const body = list.length ? list.map(evItem).join(' · ') : '<span class="lp-ev-none">-</span>';
+          return `<div class="lp-ev-row"><span class="lp-ev-side ${side === 0 ? 'h' : 'a'}">${side === 0 ? '홈' : '원정'}</span><span class="lp-ev-name">${esc(koName(team))}</span><span class="lp-ev-list">${body}</span></div>`;
+        };
+        evHtml = '<div class="lp-m-ev">' + evRow(0, lg.teams[hIdx]) + evRow(1, lg.teams[aIdx]) + '</div>';
       }
 
       const hpn = num(hp), apn = num(ap), hsn = num(hsot), asn = num(asot);
@@ -3466,7 +3503,7 @@ if ('serviceWorker' in navigator) {
         <div class="lp-m-top">
           <span class="lp-m-date">${esc(fmtDate(date))}</span>
           <span class="lp-ha-tag ${isHome ? 'h' : 'a'}">${isHome ? '홈' : '원정'}</span>
-          <span class="lp-m-opp">${isHome ? `<b>${esc(t.n)}</b> vs ${esc(opp ? opp.n : '?')}` : `${esc(opp ? opp.n : '?')} vs <b>${esc(t.n)}</b>`}</span>
+          <span class="lp-m-opp">${isHome ? `<b>${esc(koName(t))}</b> vs ${esc(koName(opp))}` : `${esc(koName(opp))} vs <b>${esc(koName(t))}</b>`}</span>
           <span class="lp-m-score">${hs} - ${as}</span>
           <span class="lp-res ${res}">${resLabel}</span>
         </div>
@@ -3485,7 +3522,7 @@ if ('serviceWorker' in navigator) {
     const haTxt = (t.ha && t.ha.length) ? t.ha.join(' · ') : '-';
     return `<div class="lp-detail">
       <div class="lp-d-head">
-        <span class="lp-d-title">${esc(t.n)} · 최근 ${n}경기 ${w}승 ${d}무 ${l}패</span>
+        <span class="lp-d-title">${esc(koName(t))} · 최근 ${n}경기 ${w}승 ${d}무 ${l}패</span>
         <span class="lp-d-sum">성향 ${esc(t.st)} · 홈/원정 ${esc(haTxt)}</span>
       </div>
       <div class="lp-d-avg">${avgStr}</div>
@@ -3516,7 +3553,7 @@ if ('serviceWorker' in navigator) {
         : '<span class="lp-empty">-</span>';
       body.push(`<tr class="lp-row${open ? ' open' : ''}" data-ti="${ti}">
         <td class="lp-rank">${t.r}</td>
-        <td class="lp-team" title="${esc(t.n)}">${esc(t.n)}</td>
+        <td class="lp-team" title="${esc(t.n)}">${esc(koName(t))}</td>
         <td>${t.gp}</td>
         <td>${t.w}-${t.d}-${t.l}</td>
         <td class="lp-pts">${t.pts}</td>
