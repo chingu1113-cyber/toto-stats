@@ -1187,6 +1187,32 @@
   .wldc-cmb-apply:active { transform:scale(.97); }
   .wldc-cmb-card.on .wldc-cmb-apply { background:#16A34A; }
   .wldc-cmb-empty { font-size:10px; font-weight:800; color:#B45309; padding:6px 0 2px; line-height:1.45; }
+  /* v53: 내 픽 저장함 패널 */
+  .wldcs { background:#fff; color:#0F172A; border:1px solid #E2E8F0; border-radius:16px; padding:10px 9px 8px; margin:0 0 12px; }
+  .wldcs *, .wldcs *::before, .wldcs *::after { box-sizing:border-box; }
+  .wldcs button { font-family:inherit; }
+  .wldcs [hidden], .wldcs[hidden] { display:none !important; }
+  .wldcs-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .wldcs-title { font-size:14px; font-weight:800; letter-spacing:-0.02em; line-height:1.25; color:#0F172A; }
+  .wldcs-toggle { appearance:none; -webkit-appearance:none; flex:0 0 auto; background:#F1F5F9; border:1px solid #CBD5E1; color:#475569; border-radius:8px; padding:4px 9px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; }
+  .wldcs-toggle:active { transform:scale(.97); }
+  .wldcs-list { display:flex; flex-direction:column; gap:7px; margin-top:8px; }
+  .wldcs-empty { font-size:11px; font-weight:700; color:#64748B; padding:7px 3px; line-height:1.5; }
+  .wldcs-card { background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:8px 8px 7px; }
+  .wldcs-l1 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:10.5px; font-weight:800; color:#334155; line-height:1.3; }
+  .wldcs-ts { color:#64748B; font-weight:700; font-size:10px; white-space:nowrap; }
+  .wldcs-pill { border-radius:999px; padding:2px 6px; font-size:9.5px; font-weight:800; border:1px solid; white-space:nowrap; line-height:1.25; }
+  .wldcs-pill.all { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldcs-pill.some { background:#FEF3C7; border-color:#FCD34D; color:#B45309; }
+  .wldcs-l2 { margin-top:5px; font-size:11px; font-weight:800; color:#0F172A; letter-spacing:-0.02em; line-height:1.5; overflow-wrap:anywhere; }
+  .wldcs-btns { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:6px; }
+  .wldcs-btn { appearance:none; -webkit-appearance:none; background:#fff; border:1px solid #CBD5E1; color:#334155; border-radius:8px; padding:5px 9px; font-size:10px; font-weight:800; min-height:32px; cursor:pointer; white-space:nowrap; }
+  .wldcs-btn:active { transform:scale(.97); }
+  .wldcs-btn.load { background:#2563EB; border-color:#2563EB; color:#fff; }
+  .wldcs-btn.cart { background:#059669; border-color:#059669; color:#fff; }
+  .wldcs-btn.del { margin-left:auto; background:#FEF2F2; border-color:#FCA5A5; color:#B91C1C; }
+  .wldcs-copybox { display:block; width:100%; margin-top:6px; border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-family:inherit; font-size:10.5px; font-weight:700; line-height:1.5; padding:6px 7px; min-height:78px; resize:vertical; user-select:text; -webkit-user-select:text; }
+  .wldcs-note { font-size:9.5px; color:#64748B; padding:7px 3px 1px; line-height:1.45; }
   .wldc-legacy-head { margin:16px 2px 8px; font-size:12px; font-weight:800; color:var(--quiet); }
 
 </style>
@@ -1703,6 +1729,15 @@
       </div>
       <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 5단 필터 = 블록캡 → 동일 승무패 5연속 탈락 → 전·후반 무 3~5 → 정배 몰빵 컷 → 승·무·패 상한(승≤6·무≤6·패≤6, 복수 포함 집계) · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
       <div class="wldc-toast" id="wldc-toast" role="status" aria-live="polite"></div>
+    </div>
+    <!-- v53: 내 픽 저장함 (멀티 슬립) + 베트맨 카트 담기 복사 -->
+    <div id="wldc-saved" class="wldcs">
+      <div class="wldcs-head">
+        <div class="wldcs-title" id="wldc-saved-title">📌 내 픽 저장함 (0건)</div>
+        <button type="button" class="wldcs-toggle" id="wldc-saved-toggle" aria-expanded="true">접기</button>
+      </div>
+      <div id="wldc-saved-list" class="wldcs-list"></div>
+      <div class="wldcs-note">※ 보안상 웹앱이 직접 결제/로그인하진 않으며, [카트 담기 복사] 후 채팅에 붙여 넣으면 빅보스가 결제 없이 카트에만 담아 드려요.</div>
     </div>
     <div class="wldc-legacy-head">▼ 5명 미만 필터 · 자동 조합 생성기 (기존 도구)</div>
     <div class="hero">
@@ -5140,6 +5175,7 @@ if ('serviceWorker' in navigator) {
     threeEl.hidden = !three;
     stickyEl.hidden = three;
     footEl.hidden = three;
+    if (savedEl) savedEl.hidden = three;
   }
   modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.wmode)));
 
@@ -5153,6 +5189,188 @@ if ('serviceWorker' in navigator) {
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms || 1800);
   }
+
+  /* ---------- v53: 내 픽 저장함 (멀티 슬립, wldc_saved_slips_v1) + 베트맨 카트 담기 복사 ---------- */
+  const SAVED_KEY = 'wldc_saved_slips_v1';
+  const SAVED_MAX = 20;
+  const savedEl = document.getElementById('wldc-saved');
+  const savedTitleEl = document.getElementById('wldc-saved-title');
+  const savedListEl = document.getElementById('wldc-saved-list');
+  const savedToggleEl = document.getElementById('wldc-saved-toggle');
+  let savedOpen = true;
+  function cleanSavedSlip(o) {
+    if (!o || typeof o !== 'object') return null;
+    const s = cleanSel(o.sel);
+    if (!s) return null;
+    const combos = Math.max(1, Math.round(Number(o.combos) || 1));
+    const ts = Number(o.ts) || 0;
+    let id = String(o.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+    if (!id) id = 's' + Math.round(ts);
+    return {
+      id: id,
+      sel: s,
+      combos: combos,
+      amount: Math.round(Number(o.amount) || combos * 1000),
+      estWinners: Number(o.estWinners) || 0,
+      estPrize: Math.round(Number(o.estPrize) || 0),
+      passCount: Math.max(0, Math.min(5, Math.round(Number(o.passCount) || 0))),
+      ts: ts || Date.now()
+    };
+  }
+  function loadSavedSlips() {
+    const raw = ld(SAVED_KEY, []);
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (let i = 0; i < raw.length && out.length < SAVED_MAX; i++) {
+      const o = cleanSavedSlip(raw[i]);
+      if (o) out.push(o);
+    }
+    return out;
+  }
+  let savedSlips = loadSavedSlips();
+  function persistSavedSlips() { sv(SAVED_KEY, savedSlips.slice(0, SAVED_MAX)); }
+  function fmtSavedExp(w) {
+    if (!isFinite(w)) return '-';
+    if (w >= 1000) return comma(w);
+    if (w >= 1) return w.toFixed(2);
+    if (w >= 0.001) return w.toFixed(3);
+    if (w >= 0.0001) return w.toFixed(4);
+    return w.toExponential(2);
+  }
+  function fmtSavedTs(ts) {
+    const d = new Date(Number(ts) || Date.now());
+    const p = function (n) { return ('0' + n).slice(-2); };
+    return (d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function slipPickStr(s) {
+    const parts = [];
+    for (let i = 0; i < 14; i++) {
+      const no = (M[i] && M[i].no) ? M[i].no : ('0' + (i + 1)).slice(-2);
+      const arr = Array.isArray(s[i]) ? s[i].filter(k => k === 0 || k === 1 || k === 2) : [];
+      parts.push(no + (arr.length ? arr.map(k => LAB[k]).join('/') : '-'));
+    }
+    return parts.join(' ');
+  }
+  function slipCopyText(o) {
+    return '베트맨 축구토토 승무패 2027년 1회차 카트 담아줘 (결제X · 카트만)\n' +
+      '조합: ' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원 (예상 ' + fmtSavedExp(o.estWinners) + '명)\n' +
+      slipPickStr(o.sel);
+  }
+  async function copySlipText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e3) { return false; }
+  }
+  function renderSaved() {
+    if (!savedEl) return;
+    if (savedTitleEl) savedTitleEl.textContent = '📌 내 픽 저장함 (' + savedSlips.length + '건)';
+    if (savedToggleEl) {
+      savedToggleEl.textContent = savedOpen ? '접기' : '펼치기';
+      savedToggleEl.setAttribute('aria-expanded', savedOpen ? 'true' : 'false');
+    }
+    if (!savedListEl) return;
+    savedListEl.hidden = !savedOpen;
+    if (!savedSlips.length) {
+      savedListEl.innerHTML = '<div class="wldcs-empty">아직 저장된 픽이 없어요. 위에서 마킹 후 [내 픽으로 저장]을 눌러 보세요.</div>';
+      return;
+    }
+    savedListEl.innerHTML = savedSlips.map(function (o) {
+      const passAll = o.passCount >= 5;
+      return '<div class="wldcs-card" data-id="' + o.id + '">' +
+        '<div class="wldcs-l1">' +
+          '<span class="wldcs-ts">' + fmtSavedTs(o.ts) + '</span>' +
+          '<span>' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원</span>' +
+          '<span>예상 ' + fmtSavedExp(o.estWinners) + '명</span>' +
+          '<span class="wldcs-pill ' + (passAll ? 'all' : 'some') + '">' + o.passCount + '/5 통과</span>' +
+        '</div>' +
+        '<div class="wldcs-l2">' + slipPickStr(o.sel) + '</div>' +
+        '<div class="wldcs-btns">' +
+          '<button type="button" class="wldcs-btn load" data-act="load">불러오기</button>' +
+          '<button type="button" class="wldcs-btn cart" data-act="cart">🛒 카트 담기 복사</button>' +
+          '<button type="button" class="wldcs-btn del" data-act="del">삭제</button>' +
+        '</div>' +
+        '<textarea class="wldcs-copybox" readonly hidden aria-label="복사용 텍스트"></textarea>' +
+      '</div>';
+    }).join('');
+  }
+  function loadSavedSlip(o) {
+    const s = cleanSel(o.sel);
+    if (!s) return;
+    for (let i = 0; i < 14; i++) {
+      if (locks[i] >= 0 && !(s[i].length === 1 && s[i][0] === locks[i])) locks[i] = -1;
+    }
+    sel = s;
+    sv(K.locks, locks);
+    sv(K.sel, sel);
+    appliedCombo = -1;
+    if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+    updateCalc();
+    toast('저장한 픽을 불러왔어요 (' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원)', 2400);
+  }
+  if (savedToggleEl) savedToggleEl.addEventListener('click', function () {
+    savedOpen = !savedOpen;
+    renderSaved();
+  });
+  if (savedListEl) savedListEl.addEventListener('click', async function (e) {
+    const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!btn) return;
+    const card = btn.closest ? btn.closest('.wldcs-card') : null;
+    if (!card) return;
+    const id = card.getAttribute('data-id');
+    let idx = -1;
+    for (let j = 0; j < savedSlips.length; j++) if (savedSlips[j].id === id) { idx = j; break; }
+    if (idx < 0) return;
+    const o = savedSlips[idx];
+    const act = btn.getAttribute('data-act');
+    if (act === 'load') { loadSavedSlip(o); return; }
+    if (act === 'del') {
+      savedSlips.splice(idx, 1);
+      persistSavedSlips();
+      renderSaved();
+      toast('저장한 픽을 삭제했어요');
+      return;
+    }
+    if (act === 'cart') {
+      let empty = 0;
+      for (let i = 0; i < 14; i++) if (!o.sel[i] || !o.sel[i].length) empty++;
+      if (empty) { toast('비어 있는 경기 ' + empty + '개 — 14경기 모두 마킹한 픽만 카트 담기 복사가 돼요', 2800); return; }
+      const copyTxt = slipCopyText(o);
+      const ok = await copySlipText(copyTxt);
+      if (ok) {
+        toast('복사 완료! 빅보스 채팅에 붙여 넣으면 바로 카트에 담아 드려요 🛒', 3200);
+      } else {
+        const box = card.querySelector('.wldcs-copybox');
+        if (box) {
+          box.hidden = false;
+          box.value = copyTxt;
+          try { box.focus(); box.select(); if (box.setSelectionRange) box.setSelectionRange(0, copyTxt.length); } catch (e4) {}
+          if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        toast('복사가 막혔어요 — 아래 복사용 텍스트를 길게 눌러 복사해 주세요', 3200);
+      }
+      return;
+    }
+  });
 
   /* ---------- 이벤트: 실시간 계산기 ---------- */
   rowsEl.addEventListener('click', (e) => {
@@ -5336,7 +5554,33 @@ if ('serviceWorker' in navigator) {
     me = next;
     sv(K.me, me);
     updateThree();
-    toast('조느님 1회차 픽 ' + cnt + '경기 저장' + (hadMulti ? ' · 복수는 배당 낮은 쪽' : ''));
+    /* v53: 현재 14경기 슬립 스냅샷을 내 픽 저장함(wldc_saved_slips_v1)에 추가 (최신 20건) */
+    let slipCombos = 1;
+    let slipExpW = TOTAL;
+    for (let i = 0; i < 14; i++) {
+      const s = sel[i];
+      slipCombos *= Math.max(1, s.length);
+      let fp = 0;
+      for (let j = 0; j < s.length; j++) fp += PCT[i][s[j]];
+      slipExpW *= (s.length ? fp / 100 : 1);
+    }
+    const slipPass = evalFilters().pass;
+    const slip = {
+      id: 's' + Date.now() + '_' + Math.floor(Math.random() * 100000),
+      sel: sel.map(r => r.slice()),
+      combos: slipCombos,
+      amount: slipCombos * 1000,
+      estWinners: slipExpW,
+      estPrize: Math.round((PRIZE + carry) / Math.max(1, slipExpW)),
+      passCount: slipPass,
+      ts: Date.now()
+    };
+    savedSlips.unshift(slip);
+    if (savedSlips.length > SAVED_MAX) savedSlips.length = SAVED_MAX;
+    persistSavedSlips();
+    savedOpen = true;
+    renderSaved();
+    toast('저장함에 담았어요! (' + comma(slipCombos) + '조합 · ' + comma(slipCombos * 1000) + '원) — 맘에 드는 픽에서 [🛒 카트 담기 복사] 누르세요', 3400);
   });
 
   /* ---------- 이벤트: 3파전 ---------- */
@@ -5426,6 +5670,7 @@ if ('serviceWorker' in navigator) {
   };
 
   renderLock();
+  renderSaved();
   updateCalc();
   updateThree();
   setMode('calc');
