@@ -5,11 +5,25 @@
 <title>wldc 390 preview</title>
 <style>
   html, body { margin: 0; padding: 0; background: #cbd5e1; }
+  body { position: relative; }
   #f { display: block; width: 405px; border: 0; background: #F6F7F9; }
+  #nav { position: fixed; right: 16px; top: 16px; z-index: 99; display: flex; flex-direction: column; gap: 8px; font: 800 16px/1.2 sans-serif; }
+  #nav a { display: block; padding: 12px 16px; background: #0F172A; color: #fff; border-radius: 10px; text-decoration: none; }
+  .anchor { position: absolute; left: 0; width: 1px; height: 1px; }
 </style>
 </head>
 <body>
 <iframe id="f" src="./index.html?v=48"></iframe>
+<div class="anchor" id="y0" style="top:0px;"></div>
+<div class="anchor" id="y700" style="top:700px;"></div>
+<div class="anchor" id="y1400" style="top:1400px;"></div>
+<div class="anchor" id="y2100" style="top:2100px;"></div>
+<div id="nav">
+  <a href="#y0">y0</a>
+  <a href="#y700">y700</a>
+  <a href="#y1400">y1400</a>
+  <a href="#y2100">y2100</a>
+</div>
 <script>
   (function () {
     var q = new URLSearchParams(location.search);
