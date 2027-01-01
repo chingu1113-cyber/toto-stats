@@ -1145,6 +1145,8 @@
   .wldc-cl-ok { display:inline-flex; align-items:center; align-self:flex-start; gap:4px; background:#DCFCE7; border:1px solid #86EFAC; color:#15803D; border-radius:999px; padding:5px 9px; font-size:10px; font-weight:800; line-height:1.25; white-space:nowrap; }
   /* ----- v48: 4단 필터 점검판 · 복수추천/고정 배지 · 추천 조합 드로어 ----- */
   .wldc-tool.rec { background:#4F46E5; border-color:#4F46E5; color:#fff; }
+  .wldc-tool.auto { background:#059669; border-color:#059669; color:#fff; font-size:11px; padding:6px 11px; min-height:34px; box-shadow:0 2px 6px rgba(5,150,105,.26); }
+  .wldc-tool.auto:active { transform:scale(.97); }
   .wldc-lk { appearance:none; -webkit-appearance:none; flex:0 0 auto; width:18px; height:18px; padding:0; border:1px solid #CBD5E1; background:#F8FAFC; color:#94A3B8; border-radius:5px; font-size:9px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:.72; -webkit-tap-highlight-color:transparent; }
   .wldc-lk:active { transform:scale(.94); }
   .wldc-lk.on { opacity:1; background:#FEF3C7; border-color:#D97706; box-shadow:0 0 0 1px #FDE68A inset; }
@@ -1604,6 +1606,7 @@
           <button type="button" class="wldc-tool" id="wldc-fav">정배 14개</button>
           <button type="button" class="wldc-tool rec" id="wldc-combo-btn">🎯 필터 통과 조합 추천</button>
           <button type="button" class="wldc-tool" id="wldc-reset">초기화</button>
+          <button type="button" class="wldc-tool auto" id="wldc-autofill">✨ 나머지 자동 마킹</button>
           <button type="button" class="wldc-tool lock-on" id="wldc-lock" aria-pressed="true">몰림방지 ON</button>
           <button type="button" class="wldc-tool" id="wldc-lock-clear">🔓 LOCK 전체해제</button>
           <span class="wldc-tool-note">1=승 · 2=무 · 3=패 (배당 낮은 순) · 🔒=고정 강축</span>
@@ -3323,22 +3326,30 @@
   });
 
   /* ---------------- 승무패 계산기 (독식/<3명 & 80%↑ 과몰림 분산) ---------------- */
-  const WDL_MATCHES = [
-    { no: '01', time: '1/3(일) 00:00', lg: 'EPL', h: '브렌트퍼', a: '크리스털', p: [74.9, 18.8, 6.2] },
-    { no: '02', time: '1/3(일) 00:00', lg: 'EPL', h: '리버풀', a: '코번트리', p: [91.7, 5.9, 2.5] },
-    { no: '03', time: '1/3(일) 00:00', lg: 'EPL', h: '노팅엄F', a: '풀럼', p: [52.3, 32.4, 15.2] },
-    { no: '04', time: '1/3(일) 00:00', lg: 'EPL', h: '선덜랜드', a: '헐시티', p: [39.4, 31.5, 29.1] },
-    { no: '05', time: '1/3(일) 00:15', lg: '라리가', h: '레반테', a: '발렌시아', p: [17.0, 37.3, 45.8] },
-    { no: '06', time: '1/3(일) 02:30', lg: 'EPL', h: '본머스', a: 'A빌라', p: [22.1, 32.2, 45.8] },
-    { no: '07', time: '1/3(일) 02:30', lg: '라리가', h: '소시에다', a: '오사수나', p: [74.3, 16.5, 9.1] },
-    { no: '08', time: '1/3(일) 05:00', lg: '라리가', h: '에스파뇰', a: '바르셀로', p: [5.3, 7.5, 87.3] },
-    { no: '09', time: '1/3(일) 22:00', lg: '라리가', h: '비야레알', a: '세비야', p: [48.2, 32.4, 19.4] },
-    { no: '10', time: '1/3(일) 23:00', lg: 'EPL', h: '첼시', a: '뉴캐슬U', p: [62.3, 23.1, 14.6] },
-    { no: '11', time: '1/4(월) 01:30', lg: 'EPL', h: '맨체스C', a: '토트넘', p: [78.1, 14.0, 7.9] },
-    { no: '12', time: '1/4(월) 02:30', lg: '라리가', h: '말라가', a: '엘체', p: [23.8, 36.9, 39.2] },
-    { no: '13', time: '1/4(월) 02:30', lg: '라리가', h: '라싱산탄', a: 'A빌바오', p: [10.6, 22.1, 67.3] },
-    { no: '14', time: '1/4(월) 05:00', lg: '라리가', h: '셀타비고', a: '데포아코', p: [38.8, 40.5, 20.7] },
+  /* v52: 위 실시간 계산기(wldc)와 아래 5명 미만 카드의 단일 데이터 소스.
+     투표율 vp[승,무,패 %]와 배당 od[승,무,패]을 여기 한 곳에만 적는다 — 일반 패턴은 배당 낮은 순(1=승·2=무·3=패)으로 자동 계산. */
+  const WDL_SOURCE_ARR = [
+    { no: '01', time: '1/3(일) 00:00', lg: 'EPL', home: '브렌트퍼드', away: '크리스털', vp: [71.5, 20.5, 7.9], od: [1.63, 4.27, 4.96] },
+    { no: '02', time: '1/3(일) 00:00', lg: 'EPL', home: '리버풀', away: '코번트리', vp: [92.4, 4.9, 2.7], od: [1.26, 6.57, 9.56] },
+    { no: '03', time: '1/3(일) 00:00', lg: 'EPL', home: '노팅엄F', away: '풀럼', vp: [48.0, 34.4, 17.6], od: [1.92, 3.49, 4.09] },
+    { no: '04', time: '1/3(일) 00:00', lg: 'EPL', home: '선덜랜드', away: '헐시티', vp: [34.4, 38.6, 27.0], od: [2.02, 3.32, 3.91] },
+    { no: '05', time: '1/3(일) 00:15', lg: '라리가', home: '레반테', away: '발렌시아', vp: [17.1, 34.6, 48.3], od: [2.59, 3.31, 2.75] },
+    { no: '06', time: '1/3(일) 02:30', lg: 'EPL', home: '본머스', away: 'A빌라', vp: [24.2, 32.9, 42.9], od: [2.28, 3.67, 2.94] },
+    { no: '07', time: '1/3(일) 02:30', lg: '라리가', home: '소시에다드', away: '오사수나', vp: [78.1, 14.2, 7.6], od: [1.64, 4.20, 4.87] },
+    { no: '08', time: '1/3(일) 05:00', lg: '라리가', home: '에스파뇰', away: '바르셀로', vp: [4.0, 8.0, 88.0], od: [14.25, 8.04, 1.17] },
+    { no: '09', time: '1/3(일) 22:00', lg: '라리가', home: '비야레알', away: '세비야', vp: [47.2, 34.3, 18.6], od: [1.91, 3.83, 3.71] },
+    { no: '10', time: '1/3(일) 23:00', lg: 'EPL', home: '첼시', away: '뉴캐슬U', vp: [61.6, 22.3, 16.1], od: [1.79, 4.06, 4.03] },
+    { no: '11', time: '1/4(월) 01:30', lg: 'EPL', home: '맨체스C', away: '토트넘', vp: [76.8, 14.3, 8.9], od: [1.69, 4.21, 4.54] },
+    { no: '12', time: '1/4(월) 02:30', lg: '라리가', home: '말라가', away: '엘체', vp: [22.9, 39.1, 37.9], od: [2.54, 3.55, 2.63] },
+    { no: '13', time: '1/4(월) 02:30', lg: '라리가', home: '라싱산탄', away: 'A빌바오', vp: [11.9, 21.2, 66.9], od: [4.17, 4.29, 1.72] },
+    { no: '14', time: '1/4(월) 05:00', lg: '라리가', home: '셀타비고', away: '데포아코', vp: [38.6, 40.8, 20.6], od: [1.91, 3.49, 4.11] },
   ];
+  function wdlGenPat(od) {
+    const order = [0, 1, 2].sort((x, y) => od[x] - od[y]);
+    return order.map(i => i === 0 ? '1' : (i === 1 ? '2' : '3')).join('');
+  }
+  window.__WDL_SOURCE = WDL_SOURCE_ARR;
+  const WDL_MATCHES = WDL_SOURCE_ARR.map(m => ({ no: m.no, time: m.time, lg: m.lg, h: m.home, a: m.away, p: m.vp.slice(), pat: wdlGenPat(m.od) }));
   const WDL_LABELS = ['승', '무', '패'];
   const WDL_SAVE_KEY = 'wdl_saved_v1';
 
@@ -3378,7 +3389,15 @@
   function patHLabel(pat) {
     return pat.startsWith('1') ? 'H-1' : 'H+1';
   }
-  let wdlPats = WDL_MATCHES.map(m => inferWdlPat(m.p));
+  /* v52: 일반 패턴은 위 wldc와 같은 배당 낮은 순(확정) · H±1.0 패턴은 기존 추정 규칙을 일반 패턴 기준으로 적용 */
+  function wdlPatPair(gp, topP) {
+    if (gp === '123') return '123·' + (topP >= 72 ? '123' : '132');
+    if (gp === '132') return '132·321';
+    if (gp === '321') return '321·' + (topP >= 72 ? '321' : '312');
+    if (gp === '312') return '312·123';
+    return gp + '·' + gp;
+  }
+  let wdlPats = WDL_MATCHES.map(m => wdlPatPair(m.pat, Math.max(...m.p)));
   let wdlAutoIdx = 0;
 
   let wdlHotTh = 70;
@@ -3660,7 +3679,7 @@
             <span class="wdl-cum ${cumCls}">${i === 13 ? '최종 ' : '↓ '}${cumTxt}</span>
           </div>
           <div class="wdl-pat-bar">
-            <span><strong>일반 ${gp} · ${patHLabel(pat)} ${hp}</strong> (추정) · ${statHtml}</span>
+            <span><strong>일반 ${gp} · ${patHLabel(pat)} ${hp}</strong> (H±1 추정) · ${statHtml}</span>
             <button class="wdl-pat-btn" data-pat-i="${i}">패턴 변경</button>
           </div>
           <div class="wdl-teams"><span>${m.h}</span><span class="vs">${m.time}</span><span>${m.a}</span></div>
@@ -4314,22 +4333,9 @@ if ('serviceWorker' in navigator) {
 
   const TOTAL = 386242;      /* 전체 투표수 (386,242표) */
   const PRIZE = 96560500;    /* 1등 배당 재원 (이월금 미포함) */
-  const M = [
-    { no: '01', lg: 'EPL', home: '브렌트퍼드', hp: 71.5, dp: 20.5, away: '크리스털', ap: 7.9, ow: 1.63, od: 4.27, ol: 4.96 },
-    { no: '02', lg: 'EPL', home: '리버풀', hp: 92.4, dp: 4.9, away: '코번트리', ap: 2.7, ow: 1.26, od: 6.57, ol: 9.56 },
-    { no: '03', lg: 'EPL', home: '노팅엄F', hp: 48.0, dp: 34.4, away: '풀럼', ap: 17.6, ow: 1.92, od: 3.49, ol: 4.09 },
-    { no: '04', lg: 'EPL', home: '선덜랜드', hp: 34.4, dp: 38.6, away: '헐시티', ap: 27.0, ow: 2.02, od: 3.32, ol: 3.91 },
-    { no: '05', lg: '라리가', home: '레반테', hp: 17.1, dp: 34.6, away: '발렌시아', ap: 48.3, ow: 2.59, od: 3.31, ol: 2.75 },
-    { no: '06', lg: 'EPL', home: '본머스', hp: 24.2, dp: 32.9, away: 'A빌라', ap: 42.9, ow: 2.28, od: 3.67, ol: 2.94 },
-    { no: '07', lg: '라리가', home: '소시에다드', hp: 78.1, dp: 14.2, away: '오사수나', ap: 7.6, ow: 1.64, od: 4.20, ol: 4.87 },
-    { no: '08', lg: '라리가', home: '에스파뇰', hp: 4.0, dp: 8.0, away: '바르셀로', ap: 88.0, ow: 14.25, od: 8.04, ol: 1.17 },
-    { no: '09', lg: '라리가', home: '비야레알', hp: 47.2, dp: 34.3, away: '세비야', ap: 18.6, ow: 1.91, od: 3.83, ol: 3.71 },
-    { no: '10', lg: 'EPL', home: '첼시', hp: 61.6, dp: 22.3, away: '뉴캐슬U', ap: 16.1, ow: 1.79, od: 4.06, ol: 4.03 },
-    { no: '11', lg: 'EPL', home: '맨체스C', hp: 76.8, dp: 14.3, away: '토트넘', ap: 8.9, ow: 1.69, od: 4.21, ol: 4.54 },
-    { no: '12', lg: '라리가', home: '말라가', hp: 22.9, dp: 39.1, away: '엘체', ap: 37.9, ow: 2.54, od: 3.55, ol: 2.63 },
-    { no: '13', lg: '라리가', home: '라싱산탄', hp: 11.9, dp: 21.2, away: 'A빌바오', ap: 66.9, ow: 4.17, od: 4.29, ol: 1.72 },
-    { no: '14', lg: '라리가', home: '셀타비고', hp: 38.6, dp: 40.8, away: '데포아코', ap: 20.6, ow: 1.91, od: 3.49, ol: 4.11 }
-  ];
+  /* v52: 위·아래 단일 데이터 소스 — legacy WDL_SOURCE_ARR(투표율 vp + 배당 od)에서 그대로 가져온다 */
+  const WDL_SRC = window.__WDL_SOURCE || [];
+  const M = WDL_SRC.map(m => ({ no: m.no, lg: m.lg, home: m.home, hp: m.vp[0], dp: m.vp[1], away: m.away, ap: m.vp[2], ow: m.od[0], od: m.od[1], ol: m.od[2] }));
   const PCT = M.map(m => [m.hp, m.dp, m.ap]);
   const ODD = M.map(m => [m.ow, m.od, m.ol]);
   const NAME = M.map(m => [m.home, '무', m.away]);
@@ -4666,6 +4672,246 @@ if ('serviceWorker' in navigator) {
     const value = 20 * Math.max(0, Math.min(1, (5 - e.expw) / 4));
     return Math.round(10 * e.n + (e.expw < 5 ? 20 : 0) + realism + value);
   }
+
+  /* ---------- v52: ✨ 나머지 자동 마킹 (내가 찍은 경기·🔒 유지 → 빈 경기만 5필터 + 5명 미만으로 채움) ---------- */
+  function autoFillRemaining() {
+    for (let i = 0; i < 14; i++) if (locks[i] >= 0) sel[i] = [locks[i]];
+    const isFixed = sel.map(r => r.length > 0);
+    const emptyIdx = [];
+    for (let i = 0; i < 14; i++) if (!isFixed[i]) emptyIdx.push(i);
+    const fixedCount = 14 - emptyIdx.length;
+    if (!emptyIdx.length) {
+      toast('빈 경기가 없어요! 초기화 후 원하는 경기만 찍어 보세요', 2800);
+      return;
+    }
+    const nEmpty = emptyIdx.length;
+
+    /* 5필터 평가 — evalFilters()와 같은 기준 (복수 선택은 무 분산·기호 개수에 포함, 연속·블록·정배몰빵은 단독만) */
+    function evalSelArray(arr) {
+      let f1 = true;
+      for (let j = 0; j < CLUSTERS.length; j++) {
+        const g = CLUSTERS[j];
+        let c = 0;
+        for (let q = 0; q < g.idx.length; q++) {
+          const i = g.idx[q];
+          if (arr[i].length === 1 && arr[i][0] === g.fav) c++;
+        }
+        if (c > 3) { f1 = false; break; }
+      }
+      let maxRun2 = 0, run2 = 0, rv2 = -1;
+      for (let i = 0; i < 14; i++) {
+        const v = arr[i].length === 1 ? arr[i][0] : -1;
+        if (v >= 0 && v === rv2) run2++; else { run2 = v >= 0 ? 1 : 0; rv2 = v; }
+        if (run2 > maxRun2) maxRun2 = run2;
+      }
+      const f2 = maxRun2 <= 4;
+      let tot = 0, h1 = 0;
+      for (let i = 0; i < 14; i++) if (arr[i].indexOf(1) >= 0) { tot++; if (i < 7) h1++; }
+      const f3 = tot >= 3 && tot <= 5 && h1 >= 1 && (tot - h1) >= 1;
+      let sf = 0;
+      for (let j = 0; j < ZONE.length; j++) { const i = ZONE[j]; if (arr[i].length === 1 && arr[i][0] === FAV[i]) sf++; }
+      const f4 = ZONE.length === 0 || sf <= ZONE_THR;
+      const cnt2 = [0, 0, 0];
+      for (let i = 0; i < 14; i++) for (let q = 0; q < arr[i].length; q++) cnt2[arr[i][q]]++;
+      const f5 = cnt2[0] <= 6 && cnt2[1] <= 6 && cnt2[2] <= 6;
+      let expw = TOTAL;
+      for (let i = 0; i < 14; i++) {
+        let fp = 0;
+        for (let q = 0; q < arr[i].length; q++) fp += PCT[i][arr[i][q]];
+        expw *= fp / 100;
+      }
+      const n = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
+      const realism = 20 * Math.max(0, Math.min(1, expw / 3));
+      const value = 20 * Math.max(0, Math.min(1, (5 - expw) / 4));
+      const sc = 10 * n + (expw < 5 ? 20 : 0) + realism + value;
+      return { n: n, expw: expw, sc: sc, full: (n === 5 && expw < 5) };
+    }
+
+    const pick = new Array(14).fill(-1);
+    for (let i = 0; i < 14; i++) if (isFixed[i] && sel[i].length === 1) pick[i] = sel[i][0];
+    let bestFull = null;
+    let bestAny = null;
+
+    function better(cand, cur) {
+      if (!cur) return true;
+      if (cand.sc > cur.sc + 1e-9) return true;
+      if (Math.abs(cand.sc - cur.sc) < 1e-9 && Math.abs(cand.expw - 3) < Math.abs(cur.expw - 3)) return true;
+      return false;
+    }
+    function buildArr(ch) {
+      const arr = new Array(14);
+      for (let i = 0; i < 14; i++) arr[i] = ch[i] >= 0 ? [ch[i]] : sel[i];
+      return arr;
+    }
+
+    if (nEmpty <= 11) {
+      /* 빈 경기 11개 이하(내 선택 3개 이상)는 전수 탐색 — 3^11 = 17.7만 이하라 즉시 끝남 */
+      const clOf = new Array(14).fill(-1);
+      const clFav = [];
+      for (let j = 0; j < CLUSTERS.length; j++) {
+        clFav.push(CLUSTERS[j].fav);
+        for (let q = 0; q < CLUSTERS[j].idx.length; q++) clOf[CLUSTERS[j].idx[q]] = j;
+      }
+      const clCnt = new Array(CLUSTERS.length).fill(0);
+      let zoneCnt = 0;
+      let c0 = 0, c1 = 0, c2 = 0;
+      let dTot = 0, dHalf1 = 0;
+      let prod = 1;
+      for (let i = 0; i < 14; i++) {
+        if (!isFixed[i]) continue;
+        const arr = sel[i];
+        if (arr.length === 1) {
+          const k = arr[0];
+          if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
+          if (clOf[i] >= 0 && k === clFav[clOf[i]]) clCnt[clOf[i]]++;
+          if (IS_ZONE[i] && k === FAV[i]) zoneCnt++;
+        } else {
+          for (let q = 0; q < arr.length; q++) {
+            const k = arr[q];
+            if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
+          }
+        }
+        let psum = 0;
+        for (let q = 0; q < arr.length; q++) psum += PCT[i][arr[q]];
+        prod *= psum / 100;
+      }
+      function dfs(i, runVal, runLen, maxRun) {
+        if (i === 14) {
+          let n = 0;
+          let f1 = true;
+          for (let j = 0; j < clCnt.length; j++) if (clCnt[j] > 3) { f1 = false; break; }
+          if (f1) n++;
+          if (maxRun <= 4) n++;
+          if (dTot >= 3 && dTot <= 5 && dHalf1 >= 1 && (dTot - dHalf1) >= 1) n++;
+          if (ZONE.length === 0 || zoneCnt <= ZONE_THR) n++;
+          if (c0 <= 6 && c1 <= 6 && c2 <= 6) n++;
+          const expw = TOTAL * prod;
+          const realism = 20 * Math.max(0, Math.min(1, expw / 3));
+          const value = 20 * Math.max(0, Math.min(1, (5 - expw) / 4));
+          const sc = 10 * n + (expw < 5 ? 20 : 0) + realism + value;
+          const cand = { k: pick.slice(), expw: expw, n: n, sc: sc };
+          if (n === 5 && expw < 5) {
+            if (better(cand, bestFull)) bestFull = cand;
+          } else if (better(cand, bestAny)) {
+            bestAny = cand;
+          }
+          return;
+        }
+        if (isFixed[i]) {
+          let rv = -1, rl = 0, mr = maxRun;
+          if (sel[i].length === 1) {
+            const k = sel[i][0];
+            if (k === runVal) { rv = runVal; rl = runLen + 1; } else { rv = k; rl = 1; }
+            if (rl > mr) mr = rl;
+          }
+          dfs(i + 1, rv, rl, mr);
+          return;
+        }
+        for (let k = 0; k < 3; k++) {
+          if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
+          const cj = clOf[i];
+          const hitCl = cj >= 0 && k === clFav[cj];
+          if (hitCl) clCnt[cj]++;
+          const hitZ = IS_ZONE[i] && k === FAV[i];
+          if (hitZ) zoneCnt++;
+          const prevProd = prod;
+          prod *= PCT[i][k] / 100;
+          let rv, rl;
+          if (k === runVal) { rv = runVal; rl = runLen + 1; } else { rv = k; rl = 1; }
+          const mr = rl > maxRun ? rl : maxRun;
+          pick[i] = k;
+          dfs(i + 1, rv, rl, mr);
+          pick[i] = -1;
+          prod = prevProd;
+          if (hitZ) zoneCnt--;
+          if (hitCl) clCnt[cj]--;
+          if (k === 0) c0--; else if (k === 1) { c1--; dTot--; if (i < 7) dHalf1--; } else c2--;
+        }
+      }
+      dfs(0, -1, 0, 0);
+    } else {
+      /* 빈 경기 12개 이상(내 선택 0~2개)은 genCombos와 같은 가중 랜덤 샘플 + 한 경기씩 다듬기 */
+      const rnd = mulberry32(20270102);
+      const tries = nEmpty >= 14 ? 50000 : 35000;
+      for (let t = 0; t < tries; t++) {
+        const ch = new Array(14).fill(-1);
+        for (let q = 0; q < emptyIdx.length; q++) {
+          const i = emptyIdx[q];
+          const w0 = CMB_W[i][0];
+          const r = rnd();
+          ch[i] = r < w0 ? 0 : (r < w0 + CMB_W[i][1] ? 1 : 2);
+        }
+        const e = evalSelArray(buildArr(ch));
+        const cand = { k: ch, expw: e.expw, n: e.n, sc: e.sc };
+        if (e.full) { if (better(cand, bestFull)) bestFull = cand; }
+        else if (better(cand, bestAny)) bestAny = cand;
+      }
+      const starts = [];
+      if (bestFull) starts.push({ k: bestFull.k.slice(), expw: bestFull.expw, n: bestFull.n, sc: bestFull.sc, full: true });
+      if (bestAny) starts.push({ k: bestAny.k.slice(), expw: bestAny.expw, n: bestAny.n, sc: bestAny.sc, full: false });
+      for (let sIdx = 0; sIdx < starts.length; sIdx++) {
+        let cur = starts[sIdx];
+        for (let pass = 0; pass < 4; pass++) {
+          let changed = false;
+          for (let q = 0; q < emptyIdx.length; q++) {
+            const i = emptyIdx[q];
+            const orig = cur.k[i];
+            let found = -1, fe = null, ffull = false;
+            for (let k = 0; k < 3; k++) {
+              if (k === orig) continue;
+              cur.k[i] = k;
+              const e = evalSelArray(buildArr(cur.k));
+              const isFull = e.n === 5 && e.expw < 5;
+              let ok;
+              if (isFull && !cur.full) ok = true;
+              else if (cur.full && !isFull) ok = false;
+              else ok = e.sc > cur.sc + 1e-9;
+              if (ok && (!fe || e.sc > fe.sc + 1e-9)) { fe = e; found = k; ffull = isFull; }
+            }
+            if (found >= 0) {
+              cur = { k: cur.k.slice(), expw: fe.expw, n: fe.n, sc: fe.sc, full: ffull };
+              cur.k[i] = found;
+              const cand = { k: cur.k.slice(), expw: fe.expw, n: fe.n, sc: fe.sc };
+              if (ffull) { if (better(cand, bestFull)) bestFull = cand; }
+              else if (better(cand, bestAny)) bestAny = cand;
+              changed = true;
+            } else {
+              cur.k[i] = orig;
+            }
+          }
+          if (!changed) break;
+        }
+      }
+    }
+
+    const win = bestFull || bestAny;
+    if (!win) return;
+    const next = sel.map(r => r.slice());
+    for (let q = 0; q < emptyIdx.length; q++) {
+      const i = emptyIdx[q];
+      next[i] = [win.k[i]];
+    }
+    sel = next;
+    sv(K.sel, sel);
+    appliedCombo = -1;
+    if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+    updateCalc();
+    const R = evalFilters();
+    const pe = win.expw >= 1 ? win.expw.toFixed(2) + '명' : fmtPeople(win.expw);
+    let msg = '내 선택 ' + fixedCount + '경기 유지 · 나머지 ' + nEmpty + '경기 자동 마킹 (' + R.pass + '/5 통과 · ' + pe + ')';
+    if (R.pass < 5 || !(win.expw < 5)) {
+      const bad = [];
+      if (!R.f1) bad.push('블록캡');
+      if (!R.f2) bad.push('5연속');
+      if (!R.f3) bad.push('무 3~5 분산');
+      if (!R.f4) bad.push('정배몰빵');
+      if (!R.f5) bad.push('승·무·패 상한');
+      if (!(win.expw < 5)) bad.push('5명 미만');
+      msg += ' · ⚠ ' + bad.join('·') + ' 충돌';
+    }
+    toast(msg, 3600);
+  }
+
   function genCombos() {
     const rnd = mulberry32(20270102);
     const pool = [];
@@ -4900,12 +5146,12 @@ if ('serviceWorker' in navigator) {
   /* ---------- 토스트 ---------- */
   const toastEl = document.getElementById('wldc-toast');
   let toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.classList.add('on');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1800);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms || 1800);
   }
 
   /* ---------- 이벤트: 실시간 계산기 ---------- */
@@ -4976,8 +5222,10 @@ if ('serviceWorker' in navigator) {
     sv(K.sel, sel);
     updateCalc();
     const lc = lockCount();
-    toast(lc ? '초기화했어요 · 🔒 고정 ' + lc + '경기는 유지' : '초기화했어요 · 선택 없음(각 경기 100%)');
+    toast('초기화했어요 — 원하는 경기만 찍고 [✨ 나머지 자동 마킹] 누르세요!' + (lc ? ' · 🔒 고정 ' + lc + '경기 유지' : ''), 3200);
   });
+  const autoFillBtn = document.getElementById('wldc-autofill');
+  if (autoFillBtn) autoFillBtn.addEventListener('click', autoFillRemaining);
   function toggleLock(i) {
     if (!(i >= 0 && i < 14)) return;
     if (locks[i] >= 0) {
