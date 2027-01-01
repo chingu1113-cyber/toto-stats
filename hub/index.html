@@ -950,18 +950,19 @@
       <div class="slip-item" id="room-draw">
         <button class="slip-head" id="room-draw-head" type="button">
           <div class="slip-left">
-            <div class="slip-title">무 예상 20경기</div>
-            <div class="slip-sub" id="room-draw-sub">1/1~1/4 · 남은 20 / 20</div>
+            <div class="slip-title">무도전방</div>
+            <div class="slip-sub" id="room-draw-sub">1/1~1/4 · 남은 12 / 12</div>
           </div>
           <div class="slip-right">
-            <span class="tag wait">1차 분석</span>
+            <span class="tag wait">도전</span>
             <span class="slip-chev">⌄</span>
           </div>
         </button>
         <div class="slip-body">
-          <div class="note" style="margin:8px 0 8px;">터치해서 뺄 경기만 지우면서 고르세요. (156회차 국내 배당 미발매 · 순위·전적 기준 예상 유형)</div>
+          <div class="note" style="margin:8px 0 8px;">터치해서 뺄 경기만 지우면서 고르세요. (마감 시간대 1~4차별 보기 가능)</div>
+          <div class="bet-tier-bar" id="ana-tier-bar" role="tablist" aria-label="무도전방 시간대 분류"></div>
           <div class="ana-bar">
-            <span id="ana-count">남은 경기 20 / 20</span>
+            <span id="ana-count">남은 경기 12 / 12</span>
             <button class="ana-reset" id="ana-reset" type="button">제외 초기화</button>
           </div>
           <div id="ana-list"></div>
@@ -971,8 +972,8 @@
       <div class="slip-item" id="room-fav">
         <button class="slip-head" id="room-fav-head" type="button">
           <div class="slip-left">
-            <div class="slip-title">정배 예상 · 본전용 방</div>
-            <div class="slip-sub" id="room-fav-sub">1/2~1/4 · 남은 10 / 10</div>
+            <div class="slip-title">정배방</div>
+            <div class="slip-sub" id="room-fav-sub">1/1~1/4 · 남은 21 / 21</div>
           </div>
           <div class="slip-right">
             <span class="tag ok">본전용</span>
@@ -980,7 +981,8 @@
           </div>
         </button>
         <div class="slip-body">
-          <div class="note" style="margin:8px 0 8px;">70%↑ 철벽 공식 · 안전빵 정배 10경기예요. (156회차 배당 미발매 · 금 22:00 자동 확정 업데이트 예정)</div>
+          <div class="note" style="margin:8px 0 8px;">적중 우선 정배 · 안전빵 후보예요. (마감 시간대 1~4차별 보기 가능)</div>
+          <div class="bet-tier-bar" id="fav-tier-bar" role="tablist" aria-label="정배방 시간대 분류"></div>
           <div class="ana-bar">
             <span id="fav-count">남은 경기 10 / 10</span>
             <button class="ana-reset" id="fav-reset" type="button">제외 초기화</button>
@@ -1776,21 +1778,61 @@
   function isFavCut(id) {
     return localStorage.getItem(`toto_fav_cut_${id}`) === '1';
   }
+  let anaTier = 'all', favTier = 'all';
+  try { const t1 = sessionStorage.getItem('toto_ana_tier'); if (t1) anaTier = t1; } catch {}
+  try { const t2 = sessionStorage.getItem('toto_fav_tier'); if (t2) favTier = t2; } catch {}
+  function anaTierOf(dt) {
+    const m = String(dt || '').match(/(\d{1,2}):(\d{2})/);
+    if (!m) return '4';
+    const h = Number(m[1]);
+    if (h >= 9 && h <= 14) return '1';
+    if (h >= 15 && h <= 17) return '2';
+    if (h >= 18 && h <= 19) return '3';
+    return '4';
+  }
+  function renderTierBar(barId, items, activeKey, onPick) {
+    const bar = document.getElementById(barId);
+    if (!bar) return;
+    const cnt = { all: items.length, '1': 0, '2': 0, '3': 0, '4': 0 };
+    items.forEach(it => { cnt[anaTierOf(it.dt)]++; });
+    bar.innerHTML = '';
+    BET_TIERS.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bet-tier-btn' + (activeKey === t.key ? ' active' : '');
+      btn.textContent = t.key === 'all' ? `전체 (${cnt.all})` : `${BET_TIER_LABEL[t.key]} (${cnt[t.key] || 0})`;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(activeKey === t.key));
+      btn.addEventListener('click', () => onPick(t.key));
+      bar.appendChild(btn);
+    });
+  }
   function renderAnalysisList() {
     const box = document.getElementById('ana-list');
     if (!box) return;
+    renderTierBar('ana-tier-bar', ANALYSIS_ITEMS, anaTier, (k) => {
+      anaTier = k;
+      try { sessionStorage.setItem('toto_ana_tier', anaTier); } catch {}
+      renderAnalysisList();
+    });
     box.innerHTML = '';
     let cutCnt = 0;
-    ANALYSIS_ITEMS.forEach(item => {
+    ANALYSIS_ITEMS.forEach(it => { if (isAnaCut(it.id)) cutCnt++; });
+    const visible = (anaTier === 'all') ? ANALYSIS_ITEMS : ANALYSIS_ITEMS.filter(it => anaTierOf(it.dt) === anaTier);
+    if (!visible.length) {
+      const tObj = BET_TIERS.find(t => t.key === anaTier);
+      box.innerHTML = `<div class="empty">${tObj ? tObj.label : ''} 예정 경기가 아직 없어요.</div>`;
+    }
+    visible.forEach(item => {
       const cut = isAnaCut(item.id);
-      if (cut) cutCnt++;
+      const tBadge = `<span class="slip-tier-pill">${BET_TIER_LABEL[anaTierOf(item.dt)]}</span>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ana-row' + (cut ? ' cut' : '');
       btn.innerHTML = `
         <span class="ana-num">${item.id}</span>
         <div class="ana-main">
-          <div class="ana-match">[${item.lg}] ${item.m}</div>
+          <div class="ana-match">${tBadge}[${item.lg}] ${item.m}</div>
           <div class="ana-meta">${item.dt} · ${item.info}</div>
         </div>
         <span class="ana-pill">${cut ? '제외' : '유지'}</span>
@@ -1811,18 +1853,29 @@
   function renderFavList() {
     const box = document.getElementById('fav-list');
     if (!box) return;
+    renderTierBar('fav-tier-bar', FAV_ITEMS, favTier, (k) => {
+      favTier = k;
+      try { sessionStorage.setItem('toto_fav_tier', favTier); } catch {}
+      renderFavList();
+    });
     box.innerHTML = '';
     let cutCnt = 0;
-    FAV_ITEMS.forEach(item => {
+    FAV_ITEMS.forEach(it => { if (isFavCut(it.id)) cutCnt++; });
+    const visible = (favTier === 'all') ? FAV_ITEMS : FAV_ITEMS.filter(it => anaTierOf(it.dt) === favTier);
+    if (!visible.length) {
+      const tObj = BET_TIERS.find(t => t.key === favTier);
+      box.innerHTML = `<div class="empty">${tObj ? tObj.label : ''} 예정 경기가 아직 없어요.</div>`;
+    }
+    visible.forEach(item => {
       const cut = isFavCut(item.id);
-      if (cut) cutCnt++;
+      const tBadge = `<span class="slip-tier-pill">${BET_TIER_LABEL[anaTierOf(item.dt)]}</span>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ana-row' + (cut ? ' cut' : '');
       btn.innerHTML = `
         <span class="ana-num">${item.id}</span>
         <div class="ana-main">
-          <div class="ana-match">[${item.lg}] ${item.m}</div>
+          <div class="ana-match">${tBadge}[${item.lg}] ${item.m}</div>
           <div class="ana-meta">${item.dt} · ${item.info}</div>
         </div>
         <span class="ana-pill">${cut ? '제외' : '유지'}</span>
