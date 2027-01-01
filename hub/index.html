@@ -904,7 +904,8 @@
   }
   .lp-ha-tag.h { background: var(--lp-def-bg); color: var(--lp-def); }
   .lp-ha-tag.a { background: var(--lp-att-bg); color: var(--lp-att); }
-  .lp-m-opp { flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-m-opp { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-m-opp b { font-weight: 900; color: var(--text); }
   .lp-m-score { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .lp-res {
     display: inline-flex; align-items: center; justify-content: center;
@@ -3457,15 +3458,16 @@ if ('serviceWorker' in navigator) {
         }).join(' · ') + '</div>';
       }
 
-      const possTxt = pf !== null ? `${pf.toFixed(1)}% - ${(pa === null ? 0 : pa).toFixed(1)}%` : '-';
-      const sotTxt = sf !== null ? `${sf} - ${sa === null ? '-' : sa}` : '-';
+      const hpn = num(hp), apn = num(ap), hsn = num(hsot), asn = num(asot);
+      const possTxt = hpn !== null ? `${hpn.toFixed(1)}% - ${(apn === null ? 0 : apn).toFixed(1)}%` : '-';
+      const sotTxt = hsn !== null ? `${hsn} - ${asn === null ? '-' : asn}` : '-';
 
       rows.push(`<div class="lp-m">
         <div class="lp-m-top">
           <span class="lp-m-date">${esc(fmtDate(date))}</span>
           <span class="lp-ha-tag ${isHome ? 'h' : 'a'}">${isHome ? '홈' : '원정'}</span>
-          <span class="lp-m-opp">vs ${esc(opp ? opp.n : '?')}</span>
-          <span class="lp-m-score">${tf} - ${ta}</span>
+          <span class="lp-m-opp">${isHome ? `<b>${esc(t.n)}</b> vs ${esc(opp ? opp.n : '?')}` : `${esc(opp ? opp.n : '?')} vs <b>${esc(t.n)}</b>`}</span>
+          <span class="lp-m-score">${hs} - ${as}</span>
           <span class="lp-res ${res}">${resLabel}</span>
         </div>
         <div class="lp-m-sub">
