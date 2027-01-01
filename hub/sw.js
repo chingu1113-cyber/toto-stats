@@ -1,6 +1,6 @@
 /* 4방 앱 (로또 · 토토 · 농배 · 주식) — NETWORK-FIRST service worker
    항상 최신 버전을 먼저 불러오고, 오프라인일 때만 캐시를 사용합니다. */
-const CACHE_NAME = 'toto-hub-v34';
+const CACHE_NAME = 'toto-hub-v35';
 const SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {

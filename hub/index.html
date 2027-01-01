@@ -1049,7 +1049,7 @@
   <section id="panel-nb" class="panel">
     <div class="card">
       <div class="sec-head">
-        <h2 class="sec-title">홈 · 원정 선택 (상대전적 + 최근 5경기)</h2>
+        <h2 class="sec-title">홈 · 원정 선택 (상대전적 + 최근 7경기)</h2>
         <span class="sec-meta">베트맨 공식</span>
       </div>
       <div class="note" style="margin:0 0 8px;">KOVO여·남 · KBL · WKBL · NBA(느바) · KBO · MLB(미야)</div>
@@ -1131,7 +1131,7 @@
 
     <div class="card" id="nb-r5a-card" style="display:none;">
       <div class="sec-head">
-        <h2 class="sec-title" id="nb-r5a-title">② 홈팀 최근 5경기 언오버</h2>
+        <h2 class="sec-title" id="nb-r5a-title">② 홈팀 최근 7경기 언오버</h2>
         <span class="sec-meta" id="nb-r5a-sum">-</span>
       </div>
       <div class="nb-tbl-wrap">
@@ -1148,7 +1148,7 @@
 
     <div class="card" id="nb-r5b-card" style="display:none;">
       <div class="sec-head">
-        <h2 class="sec-title" id="nb-r5b-title">③ 원정팀 최근 5경기 언오버</h2>
+        <h2 class="sec-title" id="nb-r5b-title">③ 원정팀 최근 7경기 언오버</h2>
         <span class="sec-meta" id="nb-r5b-sum">-</span>
       </div>
       <div class="nb-tbl-wrap">
@@ -2421,8 +2421,8 @@
 
         const allA = all.filter(r => r[1] === nbTeam || r[2] === nbTeam);
         const allB = all.filter(r => r[1] === nbOpp || r[2] === nbOpp);
-        const r5aAll = allA.slice(0, 5);
-        const r5bAll = allB.slice(0, 5);
+        const r5aAll = allA.slice(0, 7);
+        const r5bAll = allB.slice(0, 7);
 
         const sH = calcStats(rows, nbTeam);
         const sAS = calcStats(allA, nbTeam); // Season-wide home team
@@ -2521,10 +2521,10 @@
     const cA = document.getElementById('nb-r5a-card');
     if (cA) {
       if (nbTeam !== 'ALL') {
-        const r5a = all.filter(r => r[1] === nbTeam || r[2] === nbTeam).slice(0, 5);
+        const r5a = all.filter(r => r[1] === nbTeam || r[2] === nbTeam).slice(0, 7);
         const sa = buildNbRowsHtml(r5a, nbTeam);
         cA.style.display = '';
-        document.getElementById('nb-r5a-title').textContent = `② ${nbTeam} 최근 5경기 언오버`;
+        document.getElementById('nb-r5a-title').textContent = `② ${nbTeam} 최근 7경기 언오버`;
         document.getElementById('nb-r5a-sum').textContent = `${sa.wCnt}승 ${sa.lCnt}패 · U${sa.uCnt}/O${sa.oCnt}`;
         document.getElementById('nb-r5a-tbody').innerHTML = sa.htmlRows;
       } else {
@@ -2536,10 +2536,10 @@
     const cB = document.getElementById('nb-r5b-card');
     if (cB) {
       if (nbOpp !== 'ALL') {
-        const r5b = all.filter(r => r[1] === nbOpp || r[2] === nbOpp).slice(0, 5);
+        const r5b = all.filter(r => r[1] === nbOpp || r[2] === nbOpp).slice(0, 7);
         const sb = buildNbRowsHtml(r5b, nbOpp);
         cB.style.display = '';
-        document.getElementById('nb-r5b-title').textContent = `③ ${nbOpp} 최근 5경기 언오버`;
+        document.getElementById('nb-r5b-title').textContent = `③ ${nbOpp} 최근 7경기 언오버`;
         document.getElementById('nb-r5b-sum').textContent = `${sb.wCnt}승 ${sb.lCnt}패 · U${sb.uCnt}/O${sb.oCnt}`;
         document.getElementById('nb-r5b-tbody').innerHTML = sb.htmlRows;
       } else {
