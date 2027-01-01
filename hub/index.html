@@ -1142,7 +1142,8 @@
   .wldc-cl-btn { appearance:none; -webkit-appearance:none; flex:0 0 auto; margin-left:auto; background:#D97706; border:0; color:#fff; border-radius:8px; padding:5px 9px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; }
   .wldc-cl-alert.hot .wldc-cl-btn { background:#DC2626; }
   .wldc-cl-btn:active { transform:scale(.97); }
-  .wldc-cl-ok { display:inline-flex; align-items:center; align-self:flex-start; gap:4px; background:#DCFCE7; border:1px solid #86EFAC; color:#15803D; border-radius:999px; padding:5px 9px; font-size:10px; font-weight:800; line-height:1.25; white-space:nowrap; }
+  .wldc-cl-ok { display:inline-flex; align-items:center; align-self:flex-start; gap:4px; background:#DCFCE7; border:1px solid #86EFAC; color:#15803D; border-radius:10px; padding:5px 9px; font-size:10px; font-weight:800; line-height:1.3; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; max-width:100%; }
+  .wldc-cl-off { display:inline-flex; align-items:center; align-self:flex-start; gap:4px; background:#F1F5F9; border:1px solid #E2E8F0; color:#64748B; border-radius:10px; padding:5px 9px; font-size:10px; font-weight:800; line-height:1.3; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; max-width:100%; }
   /* ----- v48: 4단 필터 점검판 · 복수추천/고정 배지 · 추천 조합 드로어 ----- */
   .wldc-tool.rec { background:#4F46E5; border-color:#4F46E5; color:#fff; }
   .wldc-tool.auto { background:#059669; border-color:#059669; color:#fff; font-size:11px; padding:6px 11px; min-height:34px; box-shadow:0 2px 6px rgba(5,150,105,.26); }
@@ -1166,13 +1167,26 @@
   .wldc-fc-sum { flex:0 0 auto; font-size:10px; font-weight:800; border-radius:999px; padding:2px 8px; white-space:nowrap; border:1px solid; }
   .wldc-fc-sum.all { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
   .wldc-fc-sum.some { background:#FEF3C7; border-color:#FCD34D; color:#B45309; }
-  .wldc-fc-rows { display:flex; flex-direction:column; gap:3px; }
-  .wldc-fc-row { display:flex; align-items:center; gap:4px; padding:4px 6px; border-radius:7px; background:#F0FDF4; border:1px solid #BBF7D0; min-width:0; }
-  .wldc-fc-ic { flex:0 0 auto; font-size:10px; line-height:1; }
-  .wldc-fc-nm { flex:1 1 auto; min-width:0; font-size:10px; font-weight:800; color:#334155; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .wldc-fc-dt { flex:0 0 auto; font-size:10px; font-weight:800; color:#15803D; white-space:nowrap; text-align:right; }
+  .wldc-fc-rows { display:flex; flex-direction:column; gap:4px; }
+  .wldc-fc-row { display:flex; flex-direction:column; gap:1px; padding:3px 6px 5px; border-radius:8px; background:#F0FDF4; border:1px solid #BBF7D0; min-width:0; overflow:hidden; }
+  .wldc-fc-top { display:flex; align-items:center; gap:5px; min-width:0; }
+  .wldc-fc-ck { position:relative; flex:0 0 auto; width:32px; height:32px; margin:-3px 0 -3px -5px; display:flex; align-items:center; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .wldc-fc-ck input { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:pointer; }
+  .wldc-fc-box { width:19px; height:19px; border-radius:6px; border:1.5px solid #94A3B8; background:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; line-height:1; color:#fff; pointer-events:none; }
+  .wldc-fc-ck input:checked + .wldc-fc-box { background:#16A34A; border-color:#16A34A; }
+  .wldc-fc-ck input:checked + .wldc-fc-box::after { content:'✓'; }
+  .wldc-fc-ck input:focus-visible + .wldc-fc-box { outline:2px solid #2563EB; outline-offset:1px; }
+  .wldc-fc-nm { flex:1 1 auto; min-width:0; font-size:10.5px; font-weight:800; color:#334155; letter-spacing:-0.02em; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; }
+  .wldc-fc-bd { flex:0 0 auto; font-size:9.5px; font-weight:800; color:#15803D; background:#DCFCE7; border:1px solid #86EFAC; border-radius:999px; padding:2px 7px; white-space:nowrap; line-height:1.25; }
+  .wldc-fc-dt { min-width:0; padding-left:1px; font-size:9.5px; font-weight:700; color:#15803D; line-height:1.4; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
   .wldc-fc-row.fail { background:#FEF2F2; border-color:#FECACA; }
+  .wldc-fc-row.fail .wldc-fc-bd { color:#DC2626; background:#FEE2E2; border-color:#FCA5A5; }
   .wldc-fc-row.fail .wldc-fc-dt { color:#DC2626; }
+  .wldc-fc-row.off { background:#F8FAFC; border-color:#E2E8F0; }
+  .wldc-fc-row.off .wldc-fc-nm { color:#94A3B8; text-decoration:line-through; }
+  .wldc-fc-row.off .wldc-fc-bd { color:#64748B; background:#F1F5F9; border-color:#CBD5E1; }
+  .wldc-fc-row.off .wldc-fc-dt { color:#94A3B8; }
+  .wldc-fc-row.off .wldc-fc-box { background:#F1F5F9; border-color:#94A3B8; }
   .wldc-cmb { margin:8px 3px 0; background:#fff; border:1px solid #C7D2FE; border-radius:12px; padding:8px 7px 7px; }
   .wldc-cmb-head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
   .wldc-cmb-title { font-size:11.5px; font-weight:800; color:#312E81; }
@@ -1651,7 +1665,7 @@
             <span class="wldc-cmb-title">🎯 5필터 통과 조합 3선</span>
             <button type="button" class="wldc-cmb-x" id="wldc-cmb-x">닫기</button>
           </div>
-          <div class="wldc-cmb-note">점수(0~100) = 5필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) · 5단 필터 = 리그·패턴 과반 쏠림 컷(N≥3·승·무·패 각각 floor(N/2) 이하)·연속 승5↑·무4↑·패5↑ 탈락·전·후반 무 3~5·정배몰빵·승7↑·무6↑·패7↑ 탈락(복수 포함 집계) · 꺾기 = 배당 1순위가 아닌 픽(배당 4.60 이하) · 🔒 고정 강축은 [승!]처럼 표시 · [적용]을 누르면 표에 바로 들어가요</div>
+          <div class="wldc-cmb-note">점수(0~100) = 활성 필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) · 5단 필터는 각 행의 체크박스로 ON/OFF(끈 필터는 계산에서 제외) · 리그·패턴 몰림 컷 = 같은 리그·패턴 3경기는 2개까지 통과·3개↑ 탈락, 4경기↑는 승·무·패 각각 floor(N/2)개까지 · 연속 승5↑·무4↑·패5↑ 탈락 · 전·후반 무 3~5 · 정배몰빵 · 승7↑·무6↑·패7↑ 탈락(복수 포함 집계) · 꺾기 = 배당 1순위가 아닌 픽(배당 4.60 이하) · 🔒 고정 강축은 [승!]처럼 표시 · [적용]을 누르면 표에 바로 들어가요</div>
           <div id="wldc-cmb-list"></div>
         </div>
         <div class="wldc-thead">
@@ -1727,7 +1741,7 @@
           </button>
         </div>
       </div>
-      <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 5단 필터 = 리그·패턴 과반 쏠림 컷(같은 리그·패턴 3경기↑ 승·무·패 각각 floor(N/2) 이하) → 연속 승5↑·무4↑·패5↑ 탈락 → 전·후반 무 3~5 → 정배 몰빵 컷 → 승7↑·무6↑·패7↑ 탈락(승≤6·무≤5·패≤6, 복수 포함 집계) · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
+      <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 5단 필터 = 각 행 체크박스로 ON/OFF(끈 필터는 점검·추천·자동마킹·몰림방지에서 제외) · 1번 리그·패턴 몰림 컷 = 3경기는 2개까지 통과·3개 올몰림 탈락, 4경기↑는 승·무·패 각각 floor(N/2)개까지 → 연속 승5↑·무4↑·패5↑ 탈락 → 전·후반 무 3~5 → 정배 몰빵 컷 → 승7↑·무6↑·패7↑ 탈락(승≤6·무≤5·패≤6, 복수 포함 집계) · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
       <div class="wldc-toast" id="wldc-toast" role="status" aria-live="polite"></div>
     </div>
     <!-- v53: 내 픽 저장함 (멀티 슬립) + 베트맨 카트 담기 복사 -->
@@ -4393,12 +4407,19 @@ if ('serviceWorker' in navigator) {
     const s = inv[0] + inv[1] + inv[2];
     return inv.map(v => (v / s) * 100);
   });
-  /* 같은 리그 + 같은 배당패턴 과반 쏠림 방지 (v55) — N>=3 그룹, 기호별 상한 g.max = floor(N/2) (승·무·패 똑같이 적용)
-     예) N=5·4 → 최대 2개(3개면 탈락) · N=3 → 최대 1개(2개면 탈락) · 2경기 이하 그룹은 대상 아님
+  /* 같은 리그 + 같은 배당패턴 과반 쏠림 방지 (v55 · v56에서 N=3 상한 수정) — N>=3 그룹, 기호별 상한 g.max = clusterCap(N) (승·무·패 똑같이 적용)
+     v56: N=3 → 2개까지 통과(3개 올몰림만 탈락) · N>=4 → floor(N/2) (4·5경기→2개, 6·7경기→3개)
+     예) N=5 → 최대 2개(3개면 탈락) · N=3 → 최대 2개(3개 올몰림만 탈락) · 2경기 이하 그룹은 대상 아님
      fav = 패턴 첫 자리(배당 1순위 결과)의 인덱스 (표시용) */
   const DIGIT_IDX = { '1': 0, '2': 1, '3': 2 };
   const IDX_LAB = ['승', '무', '패'];
   const CL_MIN = 3;
+  /* v56: 리그·패턴 그룹 상한 공용 헬퍼 — evalFilters·comboEval·자동마킹·몰림방지·자동깨기·상태줄이 모두 이 값을 쓴다 */
+  function clusterCap(n) {
+    if (n <= 2) return n;
+    if (n === 3) return 2;
+    return Math.floor(n / 2);
+  }
   /* v55: 연속 동일 기호 상한(승 4연속·무 3연속·패 4연속까지) · 승무패 총 개수 상한(승 6·무 5·패 6까지) */
   const RUN_CAP = [4, 3, 4];
   const SYM_CAP = [6, 5, 6];
@@ -4412,10 +4433,18 @@ if ('serviceWorker' in navigator) {
     }
     return out.filter(g => g.idx.length >= CL_MIN).map(g => {
       g.total = g.idx.length;
-      g.max = Math.floor(g.total / 2);
+      g.max = clusterCap(g.total);
       return g;
     });
   })();
+  function clusterRuleLabel() {
+    const caps = {};
+    for (let j = 0; j < CLUSTERS.length; j++) caps[CLUSTERS[j].max] = 1;
+    const ks = Object.keys(caps).map(Number).sort((a, b) => a - b);
+    if (!ks.length) return '리그·패턴 몰림 컷';
+    if (ks.length === 1) return '리그·패턴 몰림 컷 (' + ks[0] + '개까지 통과·' + (ks[0] + 1) + '개↑ 탈락)';
+    return '리그·패턴 몰림 컷 (그룹별 상한 초과 탈락)';
+  }
 
   /* v48: 배당 1순위(최애) 인덱스 + 1.60~1.95 정배 구간(복수추천) */
   const FAV = M.map(m => { const o = [m.ow, m.od, m.ol]; let b = 0; for (let k = 1; k < 3; k++) if (o[k] < o[b]) b = k; return b; });
@@ -4430,7 +4459,7 @@ if ('serviceWorker' in navigator) {
   const DEF_PK = ['승', '승', '무', '패', '무', '무', '승', '패', '무', '승', '승', '패', '패', '무'];
   const CYCLE = ['', '승', '무', '패'];
 
-  const K = { sel: 'wldc_sel_v1', carry: 'wldc_carry_v1', me: 'wldc_me_v1', pk: 'wldc_pk_v1', gem: 'wldc_gem_v1', res: 'wldc_res_v1', lock: 'wldc_lock_v1', locks: 'wldc_locks_v2' };
+  const K = { sel: 'wldc_sel_v1', carry: 'wldc_carry_v1', me: 'wldc_me_v1', pk: 'wldc_pk_v1', gem: 'wldc_gem_v1', res: 'wldc_res_v1', lock: 'wldc_lock_v1', locks: 'wldc_locks_v2', fon: 'wldc_filter_on_v1' };
   function ld(key, fb) {
     try {
       const raw = localStorage.getItem(key);
@@ -4470,6 +4499,12 @@ if ('serviceWorker' in navigator) {
   let gem = cleanPicks(ld(K.gem, null)) || M.map(() => '');
   let res = cleanPicks(ld(K.res, null)) || M.map(() => '');
   let lockOn = ld(K.lock, true) !== false;
+  /* v56: 5단 필터별 ON/OFF — wldc_filter_on_v1 [true,true,true,true,true] (기본 전부 ON) */
+  function cleanFilterOn(a) {
+    if (!Array.isArray(a) || a.length !== 5) return [true, true, true, true, true];
+    return [0, 1, 2, 3, 4].map(i => a[i] !== false);
+  }
+  let filterOn = cleanFilterOn(ld(K.fon, null));
   /* v49: 고정 강축은 기본으로 전부 해제(Array(14).fill(-1)) — 사용자가 그때그때 🔒를 눌러 잠금. wldc_locks_v2: -1 해제 / 0·1·2 고정 기호 (v1의 #2/#8 하드코딩 잠금은 무시) */
   const DEF_LOCKS = Array(14).fill(-1);
   function cleanLocks(a) {
@@ -4587,8 +4622,19 @@ if ('serviceWorker' in navigator) {
       for (let k = 0; k < 3; k++) if (cnt[k] > SYM_CAP[k]) p5.push(IDX_LAB[k] + ' ' + cnt[k] + '개(상한 ' + SYM_CAP[k] + ')');
       d5 = p5.join(' · ') + ' 탈락';
     }
-    const pass = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
-    return { f1: f1, f2: f2, f3: f3, f4: f4, f5: f5, d1: d1, d2: d2, d3: d3, d4: d4, d5: d5, pass: pass };
+    /* v56: 꺼진 필터는 통과/탈락 계산에서 제외 — pass = 켜진 필터 중 통과 수, active = 켜진 필터 수 */
+    const raw = [f1, f2, f3, f4, f5];
+    let pass = 0, active = 0;
+    for (let q = 0; q < 5; q++) {
+      if (filterOn[q]) { active++; if (raw[q]) pass++; }
+    }
+    return {
+      f1: filterOn[0] ? f1 : true, f2: filterOn[1] ? f2 : true, f3: filterOn[2] ? f3 : true,
+      f4: filterOn[3] ? f4 : true, f5: filterOn[4] ? f5 : true,
+      r1: f1, r2: f2, r3: f3, r4: f4, r5: f5,
+      on: filterOn.slice(), active: active, pass: pass,
+      d1: d1, d2: d2, d3: d3, d4: d4, d5: d5
+    };
   }
   function lockCount() {
     let n = 0;
@@ -4625,14 +4671,22 @@ if ('serviceWorker' in navigator) {
   const lockBtn = document.getElementById('wldc-lock');
   function renderLock() {
     if (!lockBtn) return;
+    /* v56: 1번 필터 OFF면 몰림방지 상한 체크는 자동 스킵(버튼은 비활성 회색) */
+    const eff = lockOn && filterOn[0];
     lockBtn.textContent = '몰림방지 ' + (lockOn ? 'ON' : 'OFF');
-    lockBtn.classList.toggle('lock-on', lockOn);
-    lockBtn.classList.toggle('lock-off', !lockOn);
-    lockBtn.setAttribute('aria-pressed', lockOn ? 'true' : 'false');
+    lockBtn.classList.toggle('lock-on', eff);
+    lockBtn.classList.toggle('lock-off', !eff);
+    lockBtn.setAttribute('aria-pressed', eff ? 'true' : 'false');
   }
   function updateCluster() {
     if (!elCluster) return;
     if (!CLUSTERS.length) { elCluster.hidden = true; elCluster.innerHTML = ''; return; }
+    /* v56: 1번 필터 OFF → 몰림방지 상한 체크·자동 깨기 건너뜀 */
+    if (!filterOn[0]) {
+      elCluster.innerHTML = '<div class="wldc-cl-off">⏸ 1번 필터 OFF — 리그·패턴 몰림방지 건너뜀 (상한 체크·자동 깨기 없음)</div>';
+      elCluster.hidden = false;
+      return;
+    }
     let html = '';
     clusterState().forEach(x => {
       const g = x.g;
@@ -4641,42 +4695,52 @@ if ('serviceWorker' in navigator) {
         const ov = [];
         for (let k = 0; k < 3; k++) if (x.cnt[k] > x.max) ov.push(IDX_LAB[k] + ' ' + x.cnt[k] + '개');
         html += '<div class="wldc-cl-alert hot">' +
-          '<span class="wldc-cl-msg">⚠ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·기호당 최대 ' + x.max + ') ' + ov.join('·') + ' 몰림 — 다른 기호로 분산 필요 (' + stat + ')</span>' +
+          '<span class="wldc-cl-msg">⚠ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·최대 ' + x.max + '개 통과) ' + ov.join('·') + ' 몰림 — ' + (x.max + 1) + '개↑ 탈락, 다른 기호로 분산 필요 (' + stat + ')</span>' +
           '<button type="button" class="wldc-cl-btn" data-key="' + g.key + '">1~2경기 자동 깨기</button>' +
         '</div>';
       } else {
-        html += '<div class="wldc-cl-ok">✓ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·최대 ' + x.max + ') 분산됨 (' + stat + ')</div>';
+        html += '<div class="wldc-cl-ok">✓ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·최대 ' + x.max + '개 통과) 분산됨 (' + stat + ')</div>';
       }
     });
     elCluster.innerHTML = html;
     elCluster.hidden = false;
   }
 
-  /* ---------- v48: 4단 필터 점검판 렌더 ---------- */
+  /* ---------- v48: 5단 필터 점검판 렌더 (v56: 행마다 체크박스 ON/OFF + 2줄 구조) ---------- */
   const fcRowsEl = document.getElementById('wldc-fc-rows');
   const fcSumEl = document.getElementById('wldc-fc-sum');
   const fcLkEl = document.getElementById('wldc-fc-lk');
   function updateFilters() {
     const R = evalFilters();
     if (fcRowsEl) {
-      const rows = [
-        [R.f1, '같은 리그·패턴 승·무·패 과반 컷', R.d1],
-        [R.f2, '연속 승5↑ · 무4↑ · 패5↑ 탈락', R.d2],
-        [R.f3, '전·후반 무 분산 3~5', R.d3],
-        [R.f4, '1.60~1.95 정배 몰빵 컷', R.d4],
-        [R.f5, '승7↑ · 무6↑ · 패7↑ 탈락', R.d5]
+      const names = [
+        clusterRuleLabel(),
+        '연속 승5↑ · 무4↑ · 패5↑ 탈락',
+        '전·후반 무 분산 3~5',
+        '1.60~1.95 정배 몰빵 컷',
+        '승7↑ · 무6↑ · 패7↑ 탈락'
       ];
-      fcRowsEl.innerHTML = rows.map(r =>
-        '<div class="wldc-fc-row' + (r[0] ? '' : ' fail') + '">' +
-          '<span class="wldc-fc-ic">' + (r[0] ? '✅' : '❌') + '</span>' +
-          '<span class="wldc-fc-nm">' + r[1] + '</span>' +
-          '<span class="wldc-fc-dt">' + r[2] + '</span>' +
-        '</div>'
-      ).join('');
+      const raw = [R.r1, R.r2, R.r3, R.r4, R.r5];
+      const det = [R.d1, R.d2, R.d3, R.d4, R.d5];
+      fcRowsEl.innerHTML = names.map((nm, i) => {
+        const on = filterOn[i];
+        const ok = raw[i];
+        const cls = on ? (ok ? '' : ' fail') : ' off';
+        const bd = on ? (ok ? '통과' : '탈락') : 'OFF';
+        return '<div class="wldc-fc-row' + cls + '" data-f="' + i + '">' +
+          '<div class="wldc-fc-top">' +
+            '<label class="wldc-fc-ck"><input type="checkbox" data-f="' + i + '"' + (on ? ' checked' : '') + ' aria-label="' + (i + 1) + '번 필터 ' + nm + (on ? ' 끄기' : ' 켜기') + '"><span class="wldc-fc-box" aria-hidden="true"></span></label>' +
+            '<span class="wldc-fc-nm">' + nm + '</span>' +
+            '<span class="wldc-fc-bd">' + bd + '</span>' +
+          '</div>' +
+          '<div class="wldc-fc-dt">' + det[i] + '</div>' +
+        '</div>';
+      }).join('');
     }
     if (fcSumEl) {
-      fcSumEl.textContent = R.pass + '/5 통과';
-      fcSumEl.className = 'wldc-fc-sum ' + (R.pass === 5 ? 'all' : 'some');
+      fcSumEl.textContent = R.active ? (R.pass + '/' + R.active + ' 통과') : '활성 필터 0개';
+      fcSumEl.className = 'wldc-fc-sum ' + (R.active && R.pass === R.active ? 'all' : 'some');
+      fcSumEl.title = '활성 ' + R.active + '개 중 ' + R.pass + '개 통과';
     }
     if (fcLkEl) {
       const n = lockCount();
@@ -4684,6 +4748,24 @@ if ('serviceWorker' in navigator) {
       fcLkEl.classList.toggle('on', n > 0);
     }
     return R;
+  }
+  /* v56: 점검판 체크박스 — 탭할 때마다 해당 필터 ON/OFF 즉시 전환 + 저장 + 재렌더 + 토스트 1줄 */
+  if (fcRowsEl) {
+    fcRowsEl.addEventListener('change', (e) => {
+      const inp = e && e.target;
+      if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'checkbox') return;
+      const f = Number(inp.dataset ? inp.dataset.f : NaN);
+      if (!(f >= 0 && f < 5)) return;
+      filterOn[f] = !!inp.checked;
+      sv(K.fon, filterOn);
+      comboList = null;
+      appliedCombo = -1;
+      renderLock();
+      updateCalc();
+      if (cmbEl && !cmbEl.hidden) { comboList = genCombos(); renderCombos(); }
+      const nm = ['리그·패턴 몰림', '연속 승·무·패', '무 3~5 분산', '정배 몰빵', '승·무·패 상한'];
+      toast((filterOn[f] ? '✅ ' : '⏸ ') + (f + 1) + '번 필터 ' + (filterOn[f] ? 'ON' : 'OFF') + ' · ' + nm[f] + (filterOn[f] ? ' 검사·적용 포함' : ' 검사·적용 제외'), 2200);
+    });
   }
 
   /* ---------- v48: 4필터 통과 조합 3선 (LOCK 고정 → 나머지 경기만 조합) ---------- */
@@ -4704,13 +4786,15 @@ if ('serviceWorker' in navigator) {
     return s > 0 ? [w[0] / s, w[1] / s, w[2] / s] : [1 / 3, 1 / 3, 1 / 3];
   });
   function comboEval(s) {
-    /* v55 #1: 같은 리그·패턴 그룹에서 승·무·패 각각 g.max(=floor(N/2))개 이하 */
+    /* v55 #1: 같은 리그·패턴 그룹에서 승·무·패 각각 g.max(=clusterCap(N))개 이하 (v56: 꺼진 필터는 건너뜀) */
     let f1 = true;
-    for (let j = 0; j < CLUSTERS.length; j++) {
-      const g = CLUSTERS[j];
-      const cc = [0, 0, 0];
-      for (let q = 0; q < g.idx.length; q++) cc[s[g.idx[q]]]++;
-      if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
+    if (filterOn[0]) {
+      for (let j = 0; j < CLUSTERS.length; j++) {
+        const g = CLUSTERS[j];
+        const cc = [0, 0, 0];
+        for (let q = 0; q < g.idx.length; q++) cc[s[g.idx[q]]]++;
+        if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
+      }
     }
     /* v55 #2: 연속 승 5↑ · 무 4↑ · 패 5↑ 탈락 */
     const ru = [0, 0, 0];
@@ -4732,8 +4816,10 @@ if ('serviceWorker' in navigator) {
     const f5 = cnt[0] <= SYM_CAP[0] && cnt[1] <= SYM_CAP[1] && cnt[2] <= SYM_CAP[2];
     let expw = TOTAL;
     for (let i = 0; i < 14; i++) expw *= PCT[i][s[i]] / 100;
-    const n = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
-    return { f1: f1, f2: f2, f3: f3, f4: f4, f5: f5, n: n, expw: expw };
+    const raw = [f1, f2, f3, f4, f5];
+    let n = 0, act = 0;
+    for (let q = 0; q < 5; q++) if (filterOn[q]) { act++; if (raw[q]) n++; }
+    return { f1: filterOn[0] ? f1 : true, f2: filterOn[1] ? f2 : true, f3: filterOn[2] ? f3 : true, f4: filterOn[3] ? f4 : true, f5: filterOn[4] ? f5 : true, n: n, act: act, expw: expw };
   }
   function comboScore(e) {
     /* 5필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) → 예상 3명 부근 100점 최고 */
@@ -4754,19 +4840,24 @@ if ('serviceWorker' in navigator) {
       return;
     }
     const nEmpty = emptyIdx.length;
+    /* v56: 켜진 필터 수 — 자동 마킹의 '전부 통과' 기준 (꺼진 필터는 건너뜀) */
+    const autoActive = (filterOn[0] ? 1 : 0) + (filterOn[1] ? 1 : 0) + (filterOn[2] ? 1 : 0) + (filterOn[3] ? 1 : 0) + (filterOn[4] ? 1 : 0);
 
-    /* 5필터 평가 — evalFilters()와 같은 기준 (복수 선택은 무 분산·기호 개수에 포함, 연속·블록·정배몰빵은 단독만) */
+    /* 5필터 평가 — evalFilters()와 같은 기준 (복수 선택은 무 분산·기호 개수에 포함, 연속·블록·정배몰빵은 단독만)
+       v56: 꺼진 필터는 건너뛰고 켜진 필터만 n/act에 넣는다 */
     function evalSelArray(arr) {
       /* v55 #1: 같은 리그·패턴 그룹 승·무·패 각각 g.max 이하 (단독 선택만 집계) */
       let f1 = true;
-      for (let j = 0; j < CLUSTERS.length; j++) {
-        const g = CLUSTERS[j];
-        const cc = [0, 0, 0];
-        for (let q = 0; q < g.idx.length; q++) {
-          const i = g.idx[q];
-          if (arr[i].length === 1) cc[arr[i][0]]++;
+      if (filterOn[0]) {
+        for (let j = 0; j < CLUSTERS.length; j++) {
+          const g = CLUSTERS[j];
+          const cc = [0, 0, 0];
+          for (let q = 0; q < g.idx.length; q++) {
+            const i = g.idx[q];
+            if (arr[i].length === 1) cc[arr[i][0]]++;
+          }
+          if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
         }
-        if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
       }
       /* v55 #2: 연속 승 5↑ · 무 4↑ · 패 5↑ 탈락 */
       const ru2 = [0, 0, 0];
@@ -4792,11 +4883,13 @@ if ('serviceWorker' in navigator) {
         for (let q = 0; q < arr[i].length; q++) fp += PCT[i][arr[i][q]];
         expw *= fp / 100;
       }
-      const n = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
+      const rawArr = [f1, f2, f3, f4, f5];
+      let n = 0, act = 0;
+      for (let q = 0; q < 5; q++) if (filterOn[q]) { act++; if (rawArr[q]) n++; }
       const realism = 20 * Math.max(0, Math.min(1, expw / 3));
       const value = 20 * Math.max(0, Math.min(1, (5 - expw) / 4));
       const sc = 10 * n + (expw < 5 ? 20 : 0) + realism + value;
-      return { n: n, expw: expw, sc: sc, full: (n === 5 && expw < 5) };
+      return { n: n, act: act, expw: expw, sc: sc, full: (n === act && expw < 5) };
     }
 
     const pick = new Array(14).fill(-1);
@@ -4851,22 +4944,24 @@ if ('serviceWorker' in navigator) {
       function dfs(i, runVal, runLen, m0, m1, m2) {
         if (i === 14) {
           let n = 0;
-          let f1 = true;
-          for (let j = 0; j < CLUSTERS.length; j++) {
-            const mx = clMax[j];
-            if (clCnt[j * 3] > mx || clCnt[j * 3 + 1] > mx || clCnt[j * 3 + 2] > mx) { f1 = false; break; }
+          if (filterOn[0]) {
+            let f1 = true;
+            for (let j = 0; j < CLUSTERS.length; j++) {
+              const mx = clMax[j];
+              if (clCnt[j * 3] > mx || clCnt[j * 3 + 1] > mx || clCnt[j * 3 + 2] > mx) { f1 = false; break; }
+            }
+            if (f1) n++;
           }
-          if (f1) n++;
-          if (m0 <= RUN_CAP[0] && m1 <= RUN_CAP[1] && m2 <= RUN_CAP[2]) n++;
-          if (dTot >= 3 && dTot <= 5 && dHalf1 >= 1 && (dTot - dHalf1) >= 1) n++;
-          if (ZONE.length === 0 || zoneCnt <= ZONE_THR) n++;
-          if (c0 <= SYM_CAP[0] && c1 <= SYM_CAP[1] && c2 <= SYM_CAP[2]) n++;
+          if (filterOn[1] && m0 <= RUN_CAP[0] && m1 <= RUN_CAP[1] && m2 <= RUN_CAP[2]) n++;
+          if (filterOn[2] && dTot >= 3 && dTot <= 5 && dHalf1 >= 1 && (dTot - dHalf1) >= 1) n++;
+          if (filterOn[3] && (ZONE.length === 0 || zoneCnt <= ZONE_THR)) n++;
+          if (filterOn[4] && c0 <= SYM_CAP[0] && c1 <= SYM_CAP[1] && c2 <= SYM_CAP[2]) n++;
           const expw = TOTAL * prod;
           const realism = 20 * Math.max(0, Math.min(1, expw / 3));
           const value = 20 * Math.max(0, Math.min(1, (5 - expw) / 4));
           const sc = 10 * n + (expw < 5 ? 20 : 0) + realism + value;
           const cand = { k: pick.slice(), expw: expw, n: n, sc: sc };
-          if (n === 5 && expw < 5) {
+          if (n === autoActive && expw < 5) {
             if (better(cand, bestFull)) bestFull = cand;
           } else if (better(cand, bestAny)) {
             bestAny = cand;
@@ -4939,7 +5034,7 @@ if ('serviceWorker' in navigator) {
               if (k === orig) continue;
               cur.k[i] = k;
               const e = evalSelArray(buildArr(cur.k));
-              const isFull = e.n === 5 && e.expw < 5;
+              const isFull = e.n === e.act && e.expw < 5;
               let ok;
               if (isFull && !cur.full) ok = true;
               else if (cur.full && !isFull) ok = false;
@@ -4976,8 +5071,8 @@ if ('serviceWorker' in navigator) {
     updateCalc();
     const R = evalFilters();
     const pe = win.expw >= 1 ? win.expw.toFixed(2) + '명' : fmtPeople(win.expw);
-    let msg = '내 선택 ' + fixedCount + '경기 유지 · 나머지 ' + nEmpty + '경기 자동 마킹 (' + R.pass + '/5 통과 · ' + pe + ')';
-    if (R.pass < 5 || !(win.expw < 5)) {
+    let msg = '내 선택 ' + fixedCount + '경기 유지 · 나머지 ' + nEmpty + '경기 자동 마킹 (' + R.pass + '/' + R.active + ' 통과 · ' + pe + ')';
+    if (R.pass < R.active || !(win.expw < 5)) {
       const bad = [];
       if (!R.f1) bad.push('리그·패턴 과반 쏠림');
       if (!R.f2) bad.push('연속 승5·무4·패5↑');
@@ -5003,7 +5098,7 @@ if ('serviceWorker' in navigator) {
         s.push(r < w0 ? 0 : (r < w0 + CMB_W[i][1] ? 1 : 2));
       }
       const e = comboEval(s);
-      if (e.n !== 5 || !(e.expw < 5)) continue;
+      if (e.n !== e.act || !(e.expw < 5)) continue;
       const key = s.join('');
       if (seen[key]) continue;
       seen[key] = 1;
@@ -5032,7 +5127,7 @@ if ('serviceWorker' in navigator) {
   function renderCombos() {
     if (!cmbListEl || !comboList) return;
     if (!comboList.length) {
-      cmbListEl.innerHTML = '<div class="wldc-cmb-empty">🔒 고정 강축 조건에서는 5필터를 모두 통과하는 조합이 없어요 — LOCK을 풀거나 바꿔 보세요</div>';
+      cmbListEl.innerHTML = '<div class="wldc-cmb-empty">🔒 고정 강축 조건에서는 켜진 필터를 모두 통과하는 조합이 없어요 — LOCK을 풀거나 바꿔 보세요</div>';
       return;
     }
     cmbListEl.innerHTML = comboList.map((c, j) => {
@@ -5257,6 +5352,7 @@ if ('serviceWorker' in navigator) {
       estWinners: Number(o.estWinners) || 0,
       estPrize: Math.round(Number(o.estPrize) || 0),
       passCount: Math.max(0, Math.min(5, Math.round(Number(o.passCount) || 0))),
+      passActive: (o.passActive === undefined || o.passActive === null) ? 5 : Math.max(0, Math.min(5, Math.round(Number(o.passActive) || 0))),
       ts: ts || Date.now()
     };
   }
@@ -5352,13 +5448,14 @@ if ('serviceWorker' in navigator) {
       return;
     }
     savedListEl.innerHTML = savedSlips.map(function (o) {
-      const passAll = o.passCount >= 5;
+      const passAct = (o.passActive === undefined || o.passActive === null) ? 5 : o.passActive;
+      const passAll = passAct ? o.passCount >= passAct : true;
       return '<div class="wldcs-card" data-id="' + o.id + '">' +
         '<div class="wldcs-l1">' +
           '<span class="wldcs-ts">' + fmtSavedTs(o.ts) + '</span>' +
           '<span>' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원</span>' +
           '<span>예상 ' + fmtSavedExp(o.estWinners) + '명</span>' +
-          '<span class="wldcs-pill ' + (passAll ? 'all' : 'some') + '">' + o.passCount + '/5 통과</span>' +
+          '<span class="wldcs-pill ' + (passAll ? 'all' : 'some') + '">' + (passAct ? (o.passCount + '/' + passAct + ' 통과') : '필터 0개') + '</span>' +
         '</div>' +
         '<div class="wldcs-l2">' + slipPickStr(o.sel) + '</div>' +
         '<div class="wldcs-btns">' +
@@ -5439,8 +5536,8 @@ if ('serviceWorker' in navigator) {
     const idx = cur.indexOf(k);
     if (idx >= 0) cur.splice(idx, 1); else cur.push(k);
     cur.sort((a, b) => a - b);
-    if (lockOn) {
-      /* v55: 같은 리그·패턴 그룹에서 승·무·패 어느 기호든 g.max(=floor(N/2))개 초과 단독 선택 금지 */
+    if (lockOn && filterOn[0]) {
+      /* v55: 같은 리그·패턴 그룹에서 승·무·패 어느 기호든 g.max(=clusterCap(N))개 초과 단독 선택 금지 (v56: 1번 필터 OFF면 건너뜀) */
       const g = CLUSTERS.find(x => x.idx.indexOf(i) >= 0);
       if (g && cur.length === 1) {
         const k = cur[0];
@@ -5482,7 +5579,7 @@ if ('serviceWorker' in navigator) {
     });
     sv(K.sel, sel);
     updateCalc();
-    const piled = clusterState().filter(x => x.over);
+    const piled = filterOn[0] ? clusterState().filter(x => x.over) : [];
     const lc = lockCount();
     const piledTxt = piled.map(x => {
       const pv = [];
@@ -5540,7 +5637,7 @@ if ('serviceWorker' in navigator) {
     renderCombos();
     cmbEl.hidden = false;
     const n = comboList ? comboList.length : 0;
-    toast(n ? '🔒 고정 ' + lockCount() + '경기 지키고 5필터 통과 조합 ' + n + '선' : '고정 강축 때문에 통과 조합이 없어요 — LOCK을 풀어 보세요');
+    toast(n ? '🔒 고정 ' + lockCount() + '경기 지키고 활성 필터 통과 조합 ' + n + '선' : '고정 강축 때문에 통과 조합이 없어요 — LOCK을 풀어 보세요');
     if (n && cmbEl.scrollIntoView) cmbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
   if (cmbX) cmbX.addEventListener('click', () => { if (cmbEl) cmbEl.hidden = true; });
@@ -5556,19 +5653,20 @@ if ('serviceWorker' in navigator) {
     updateCalc();
     renderCombos();
     const R = evalFilters();
-    toast('조합 ' + ('0' + (j + 1)).slice(-2) + ' 적용 · 5필터 ' + R.pass + '/5 통과 · 예상 ' + (c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw)));
+    toast('조합 ' + ('0' + (j + 1)).slice(-2) + ' 적용 · 필터 ' + R.pass + '/' + R.active + ' 통과 · 예상 ' + (c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw)));
   });
   if (lockBtn) lockBtn.addEventListener('click', () => {
     lockOn = !lockOn;
     sv(K.lock, lockOn);
     renderLock();
-    toast(lockOn ? '몰림방지 ON · 같은 리그·패턴 그룹(N≥3)은 승·무·패 각각 최대 floor(N/2)개 (5·4경기→2개, 3경기→1개)' : '몰림방지 OFF · 수동 마킹 자유', 3000);
+    toast(lockOn ? (filterOn[0] ? '몰림방지 ON · 같은 리그·패턴 3경기는 2개까지 통과(3개↑ 탈락), 4경기↑는 승·무·패 각각 floor(N/2)개까지' : '몰림방지 ON — 1번 필터가 OFF라 지금은 건너뜀') : '몰림방지 OFF · 수동 마킹 자유', 3000);
   });
   if (elCluster) elCluster.addEventListener('click', (e) => {
     const btn = e.target.closest ? e.target.closest('.wldc-cl-btn') : null;
     if (!btn) return;
     const g = CLUSTERS.find(x => x.key === btn.dataset.key);
     if (!g) return;
+    if (!filterOn[0]) return;
     /* v55: 🔒 고정 강축은 절대 뒤집지 않음 — 승·무·패 각각 상한 g.max 를 넘는 기호의 초과분만 다른 기호로 전환.
        유지 = 배당이 낮은(강한) 쪽부터 g.max - 고정 수, 전환 대상 = 그룹 안 단독 선택이 가장 적고 투표%가 낮은(덜 찬) 기호 */
     const cc = [0, 0, 0];
@@ -5602,7 +5700,7 @@ if ('serviceWorker' in navigator) {
     if (!flips.length) { toast('🔒 고정 강축 때문에 더 깰 경기가 없어요' + (lockedKeep.length ? ' (고정 ' + lockedKeep.join('·') + ')' : '')); return; }
     sv(K.sel, sel);
     updateCalc();
-    toast(g.lg + ' ' + g.pat + ' (' + g.total + '경기·최대 ' + g.max + ') 분산 · ' + flips.map(f => f.no + '번 ' + IDX_LAB[f.from] + '→' + IDX_LAB[f.to]).join(' · ') + (lockedKeep.length ? ' · 🔒 고정 ' + lockedKeep.join('·') + ' 유지' : ''), 3200);
+    toast(g.lg + ' ' + g.pat + ' (' + g.total + '경기·최대 ' + g.max + '개 통과) 분산 · ' + flips.map(f => f.no + '번 ' + IDX_LAB[f.from] + '→' + IDX_LAB[f.to]).join(' · ') + (lockedKeep.length ? ' · 🔒 고정 ' + lockedKeep.join('·') + ' 유지' : ''), 3200);
   });
   document.getElementById('wldc-save-btn').addEventListener('click', () => {
     let cnt = 0;
@@ -5632,7 +5730,8 @@ if ('serviceWorker' in navigator) {
       for (let j = 0; j < s.length; j++) fp += PCT[i][s[j]];
       slipExpW *= (s.length ? fp / 100 : 1);
     }
-    const slipPass = evalFilters().pass;
+    const slipR = evalFilters();
+    const slipPass = slipR.pass;
     const slip = {
       id: 's' + Date.now() + '_' + Math.floor(Math.random() * 100000),
       sel: sel.map(r => r.slice()),
@@ -5641,6 +5740,7 @@ if ('serviceWorker' in navigator) {
       estWinners: slipExpW,
       estPrize: Math.round((PRIZE + carry) / Math.max(1, slipExpW)),
       passCount: slipPass,
+      passActive: slipR.active,
       ts: Date.now()
     };
     savedSlips.unshift(slip);
