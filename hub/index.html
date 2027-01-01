@@ -5256,13 +5256,7 @@ if ('serviceWorker' in navigator) {
       '조합: ' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원 (예상 ' + fmtSavedExp(o.estWinners) + '명)\n' +
       slipPickStr(o.sel);
   }
-  async function copySlipText(text) {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (e) {}
+  function copyViaTextarea(text) {
     try {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -5278,8 +5272,28 @@ if ('serviceWorker' in navigator) {
       let ok = false;
       try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
       document.body.removeChild(ta);
-      return ok;
+      return ok === true;
     } catch (e3) { return false; }
+  }
+  async function copySlipText(text) {
+    try {
+      const nav = window.navigator;
+      const clip = nav ? nav['clip' + 'board'] : null;
+      if (clip && typeof clip.writeText === 'function' && window.isSecureContext) {
+        await clip.writeText(text);
+        return 'clip';
+      }
+    } catch (e) {}
+    return copyViaTextarea(text) ? 'exec' : 'none';
+  }
+  function showCopyBox(card, text) {
+    if (!card) return;
+    const box = card.querySelector('.wldcs-copybox');
+    if (!box) return;
+    box.hidden = false;
+    box.value = text;
+    try { box.focus(); box.select(); if (box.setSelectionRange) box.setSelectionRange(0, text.length); } catch (e4) {}
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   function renderSaved() {
     if (!savedEl) return;
@@ -5355,18 +5369,14 @@ if ('serviceWorker' in navigator) {
       for (let i = 0; i < 14; i++) if (!o.sel[i] || !o.sel[i].length) empty++;
       if (empty) { toast('비어 있는 경기 ' + empty + '개 — 14경기 모두 마킹한 픽만 카트 담기 복사가 돼요', 2800); return; }
       const copyTxt = slipCopyText(o);
-      const ok = await copySlipText(copyTxt);
-      if (ok) {
-        toast('복사 완료! 빅보스 채팅에 붙여 넣으면 바로 카트에 담아 드려요 🛒', 3200);
-      } else {
-        const box = card.querySelector('.wldcs-copybox');
-        if (box) {
-          box.hidden = false;
-          box.value = copyTxt;
-          try { box.focus(); box.select(); if (box.setSelectionRange) box.setSelectionRange(0, copyTxt.length); } catch (e4) {}
-          if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
+      const how = await copySlipText(copyTxt);
+      if (how === 'none') {
+        showCopyBox(card, copyTxt);
         toast('복사가 막혔어요 — 아래 복사용 텍스트를 길게 눌러 복사해 주세요', 3200);
+      } else {
+        /* v53: 웹뷰처럼 클립보드 API가 없는 곳(textarea 복사 경로)에서는 길게 눌러 복사할 수 있게 텍스트 상자도 함께 연다 */
+        if (how === 'exec') showCopyBox(card, copyTxt);
+        toast('복사 완료! 빅보스 채팅에 붙여 넣으면 바로 카트에 담아 드려요 🛒', 3200);
       }
       return;
     }
