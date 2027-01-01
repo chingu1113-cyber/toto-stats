@@ -885,6 +885,10 @@
   .lp-res.l { background: #dc2626; }
   .lp-m-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 11px; color: var(--quiet); }
   .lp-m-stats b { color: var(--text); font-weight: 700; }
+  /* 유효슈팅(홈 - 원정) 선택 팀 숫자 강조: 홈=파랑, 원정=주황 */
+  .lp-sot-hi { display: inline-block; font-weight: 900; padding: 1px 5px; border-radius: 6px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .lp-sot-hi.h { color: var(--lp-def); background: var(--lp-def-bg); }
+  .lp-sot-hi.a { color: var(--lp-att); background: var(--lp-att-bg); }
   .lp-m-badges { display: inline-flex; gap: 3px; }
   .lp-b.pk { color: var(--lp-pk); background: var(--lp-pk-bg); }
   .lp-b.red { color: var(--lp-red); background: var(--lp-red-bg); }
@@ -3407,6 +3411,14 @@ if ('serviceWorker' in navigator) {
   }
   applyRecentStyle();
 
+  // 유효슈팅(홈 - 원정): 선택한 팀 숫자만 홈=파랑 / 원정=주황으로 강조
+  function sotFmt(hsn, asn, isHome) {
+    if (hsn === null) return '-';
+    const hCell = isHome ? `<span class="lp-sot-hi h">${hsn}</span>` : String(hsn);
+    const aCell = asn === null ? '-' : (isHome ? String(asn) : `<span class="lp-sot-hi a">${asn}</span>`);
+    return `${hCell} - ${aCell}`;
+  }
+
   function buildDetail(lg, t, ti) {
     const rec = t.rec || [];
     if (!rec.length) return '<div class="lp-detail"><div class="lp-empty">최근 완료 경기 데이터가 아직 없어요.</div></div>';
@@ -3457,7 +3469,7 @@ if ('serviceWorker' in navigator) {
 
       const hpn = num(hp), apn = num(ap), hsn = num(hsot), asn = num(asot);
       const possTxt = hpn !== null ? `${hpn.toFixed(1)}% - ${(apn === null ? 0 : apn).toFixed(1)}%` : '-';
-      const sotTxt = hsn !== null ? `${hsn} - ${asn === null ? '-' : asn}` : '-';
+      const sotTxt = sotFmt(hsn, asn, isHome);
 
       rows.push(`<div class="lp-m">
         <div class="lp-m-top">
@@ -3630,7 +3642,7 @@ if ('serviceWorker' in navigator) {
       if (ev.some(e => e[1] === 'R')) badges.push('<span class="lp-b red">퇴</span>');
       if (ev.some(e => e[1] === 'O')) badges.push('<span class="lp-b og">자</span>');
       const possTxt = hp !== null ? `${hp.toFixed(1)}% - ${(ap === null ? 0 : ap).toFixed(1)}%` : '-';
-      const sotTxt = hsn !== null ? `${hsn} - ${asn === null ? '-' : asn}` : '-';
+      const sotTxt = sotFmt(hsn, asn, isHome);
       // 탭하면 펼쳐지는 골·PK·퇴장·자책 2줄 상세 (순위표 최근 10경기 상세와 같은 형식)
       let evHtml;
       if (!ev.length) {
