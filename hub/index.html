@@ -941,6 +941,21 @@
   .lp-mp-col-l { font-size: 10.5px; color: var(--quiet); line-height: 1.5; margin-top: 2px; }
   .lp-mp-col-l b { color: var(--text); font-weight: 700; }
   .lp-mp-note { font-size: 10px; color: var(--faint); line-height: 1.45; margin-top: 7px; }
+  .lp-mp-recent { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; margin-top: 8px; }
+  .lp-mp-rec { background: var(--card); border-radius: 10px; padding: 7px 8px; min-width: 0; }
+  .lp-mp-rec-h { font-size: 11.5px; font-weight: 800; color: var(--text); margin-bottom: 2px; line-height: 1.4; }
+  .lp-mp-rec-empty { font-size: 10.5px; color: var(--quiet); padding: 4px 0; }
+  .lp-mp-g { padding: 6px 0; }
+  .lp-mp-g + .lp-mp-g { border-top: 1px solid rgba(128,128,128,.14); }
+  .lp-mp-g-top { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; font-size: 11px; line-height: 1.4; min-width: 0; }
+  .lp-mp-g-date { color: var(--quiet); font-size: 10px; font-weight: 700; }
+  .lp-mp-g-teams { font-weight: 600; color: var(--text); min-width: 0; }
+  .lp-mp-g-teams b { font-weight: 800; }
+  .lp-mp-g-score { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lp-mp-g-top .lp-res { width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }
+  .lp-mp-g-badges { display: inline-flex; gap: 3px; }
+  .lp-mp-g-sub { font-size: 10px; color: var(--quiet); line-height: 1.45; margin-top: 2px; }
+  .lp-mp-g-sub b { color: var(--text); font-weight: 700; }
   .lp-kr-note { text-align: center; font-size: 11.5px; color: var(--quiet); padding: 2px 0 12px; }
 
 </style>
@@ -1159,6 +1174,7 @@
         </div>
         <div class="lp-mp-result" id="lp-mp-result"></div>
         <div class="lp-mp-cmp" id="lp-mp-cmp"></div>
+        <div class="lp-mp-recent" id="lp-mp-recent"></div>
         <div class="lp-mp-note">계산 기준: 홈 예상 득점 = (홈팀 홈 경기당 득점 + 원정팀 원정 경기당 실점) ÷ 2, 원정 예상 득점도 같은 방식의 단순 평균 모델이라 참고용이에요. 점유율·유효슈팅은 수집된 홈/원정 경기 평균, 패·퇴·자는 최근 10경기 횟수예요.</div>
       </div>
       <div class="lp-rule" id="lp-rule"></div>
@@ -3264,6 +3280,7 @@ if ('serviceWorker' in navigator) {
   const mpSwapEl = document.getElementById('lp-mp-swap');
   const mpResultEl = document.getElementById('lp-mp-result');
   const mpCmpEl = document.getElementById('lp-mp-cmp');
+  const mpRecentEl = document.getElementById('lp-mp-recent');
   let mpHome = 0, mpAway = 1, mpLgId = null;
 
   let curLg = 0;
@@ -3533,9 +3550,15 @@ if ('serviceWorker' in navigator) {
     } else if (hBadge === '수' && aBadge === '수') {
       tagHtml = tag('언더(2.5↓) · 무승부 후보', 'under');
     } else if (hBadge === '수' && aBadge === '공') {
-      tagHtml = tag('원정 우세 · 핸디패(H-1.0 패) 유리', 'away');
+      // 성향(홈수·원공)과 수치가 어긋나면(홈예상 - 원정예상 >= 0) 원정 우세라고 하지 않는다
+      tagHtml = diff < 0
+        ? tag('원정 우세 · 핸디패(H-1.0 패) 유리', 'away')
+        : tag('성향은 홈수·원공 · 수치는 접전(무승부 주의)', 'mid');
     } else if (hBadge === '공' && aBadge === '수') {
-      tagHtml = tag('홈 우세 · 일반승 참고' + (Math.abs(diff) < 0.5 ? ' · 1점차 주의' : ''), 'home');
+      // 성향(홈공·원수)과 수치가 어긋나면(홈예상 - 원정예상 <= 0) 홈 우세라고 하지 않는다
+      tagHtml = diff > 0
+        ? tag('홈 우세 · 일반승 참고' + (diff < 0.5 ? ' · 1점차 주의' : ''), 'home')
+        : tag('성향은 홈공·원수 · 수치는 접전(무승부 주의)', 'mid');
     } else {
       const parts = [];
       if (total >= 2.7) parts.push('오버 기대');
@@ -3573,6 +3596,54 @@ if ('serviceWorker' in navigator) {
     const aBadgeCls = aBadge === '공' ? 'ha-att' : 'ha-def';
     mpCmpEl.innerHTML = colHtml('h', '홈', ht, hs.h, hBadgeTxt, hBadgeCls, hs.rec)
       + colHtml('a', '원정', at, as.a, aBadgeTxt, aBadgeCls, as.rec);
+
+    // 홈팀은 최근 10경기 중 홈 경기만, 원정팀은 원정 경기만 최신순 최대 3경기
+    const recentVenue = (ti, t, wantHome) => {
+      const out = [];
+      (t.rec || []).forEach((mi) => {
+        const m = lg.matches[mi];
+        if (!m) return;
+        if (wantHome ? m[1] === ti : m[2] === ti) out.push(mi);
+      });
+      return out.slice(0, 3).map((mi) => lg.matches[mi]);
+    };
+    const gameRowHtml = (m, ti) => {
+      const hi = m[1], ai = m[2], hs_ = m[3], as_ = m[4];
+      const hp = num(m[5]), ap = num(m[6]), hsn = num(m[7]), asn = num(m[8]);
+      const ev = m[9] || [];
+      const isHome = hi === ti;
+      const tf = isHome ? hs_ : as_, ta = isHome ? as_ : hs_;
+      const res = tf > ta ? ['w', '승'] : (tf < ta ? ['l', '패'] : ['d', '무']);
+      const hName = isHome ? `<b>${esc(koName(lg.teams[hi]))}</b>` : esc(koName(lg.teams[hi]));
+      const aName = isHome ? esc(koName(lg.teams[ai])) : `<b>${esc(koName(lg.teams[ai]))}</b>`;
+      const badges = [];
+      if (ev.some(e => e[1] === 'P' || e[1] === 'M')) badges.push('<span class="lp-b pk">패</span>');
+      if (ev.some(e => e[1] === 'R')) badges.push('<span class="lp-b red">퇴</span>');
+      if (ev.some(e => e[1] === 'O')) badges.push('<span class="lp-b og">자</span>');
+      const possTxt = hp !== null ? `${hp.toFixed(1)}% - ${(ap === null ? 0 : ap).toFixed(1)}%` : '-';
+      const sotTxt = hsn !== null ? `${hsn} - ${asn === null ? '-' : asn}` : '-';
+      return `<div class="lp-mp-g">
+        <div class="lp-mp-g-top">
+          <span class="lp-mp-g-date">${esc(fmtDate(m[0]))}</span>
+          <span class="lp-mp-g-teams">${hName} vs ${aName}</span>
+          <span class="lp-mp-g-score">${hs_} - ${as_}</span>
+          <span class="lp-res ${res[0]}">${res[1]}</span>
+          ${badges.length ? `<span class="lp-mp-g-badges">${badges.join('')}</span>` : ''}
+        </div>
+        <div class="lp-mp-g-sub">점유율 <b>${possTxt}</b> · 유효슈팅 <b>${sotTxt}</b></div>
+      </div>`;
+    };
+    const recSectionHtml = (t, ti, mos, venue) => {
+      const hdr = `<div class="lp-mp-rec-h">${esc(koName(t))} 최근 ${venue} ${mos.length}경기</div>`;
+      const body = mos.length
+        ? mos.map((m) => gameRowHtml(m, ti)).join('')
+        : `<div class="lp-mp-rec-empty">최근 ${venue} 경기 데이터가 없어요.</div>`;
+      return `<div class="lp-mp-rec">${hdr}${body}</div>`;
+    };
+    if (mpRecentEl) {
+      mpRecentEl.innerHTML = recSectionHtml(ht, mpHome, recentVenue(mpHome, ht, true), '홈')
+        + recSectionHtml(at, mpAway, recentVenue(mpAway, at, false), '원정');
+    }
   }
 
   function render() {
