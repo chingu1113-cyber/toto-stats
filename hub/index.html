@@ -806,6 +806,7 @@
   .bet-tier-btn { flex: 0 0 auto; border: 1px solid rgba(128,128,128,.22); background: var(--fill); color: var(--quiet); border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .bet-tier-btn.active { background: var(--key); color: var(--on-key); border-color: var(--key); }
   .slip-tier-pill { display: inline-block; font-size: 10px; font-weight: 700; color: var(--down); background: rgba(26,115,232,.10); padding: 2px 6px; border-radius: 6px; margin-right: 5px; vertical-align: middle; }
+  .slip-tier-pill.verify-pill { color: var(--quiet); background: var(--fill); }
 </style>
 </head>
 <body>
@@ -927,9 +928,9 @@
   <section id="panel-toto" class="panel">
     <a class="legacy-link" href="../">기존 전체 통계(토토 통계) 열기 →</a>
     <div class="hero">
-      <div class="hero-label">빅보스 공식 전적 (폴더 단위)</div>
-      <div class="hero-big" id="toto-hero-rec">0<span class="unit">승</span> 1<span class="unit">패</span></div>
-      <div class="hero-sub">한 장에 묶인 경기 다 맞아야 적중 · 1개라도 틀리면 미적중!</div>
+      <div class="hero-label">빅보스 공식 전적 (폴더 단위 · 실제 구매 기준)</div>
+      <div class="hero-big" id="toto-hero-rec">0<span class="unit">승</span> 4<span class="unit">패</span></div>
+      <div class="hero-sub">한 장에 묶인 경기 다 맞아야 적중 · 1개라도 틀리면 미적중!<br>공식 전적은 실제 구매 슬립 기준 · 검증 슬립은 배팅 내역에 별도 표시</div>
     </div>
 
     <div class="card">
@@ -1545,34 +1546,36 @@
       tier: '1',
       title: '1/1(금) · 2회차 실구매 3폴더 (은철님)',
       odds: '8.5배 · 1,100원 → 9,350원',
-      note: '27.01.01 12:30 구매 · 9245-C69D-E251-F6F0 · 751·764 긴급공지 표시',
+      note: '27.01.01 12:30 구매 · 9245-C69D-E251-F6F0 · 18:50 최종 채점 (2/3 미적중)',
       legs: [
-        { match: '오클랜드FC vs 애들레이드', lg: '호주A', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.65', res: 'wait', score: '1/1 예정 (751 !)' },
-        { match: '가시마 앤틀러스 vs 감바 오사카', lg: '일FA', type: '축구 핸디캡', h: '-1.0', opts: ['승','무','패'], sel: 2, odd: '1.65', res: 'wait', score: '1/1 13:45 (756 · 무/감바승 적중)' },
-        { match: '대한항공 vs 삼성화재', lg: '남배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.41', res: 'wait', score: '1/1 14:00 (764 !)' },
+        { match: '오클랜드FC vs 애들레이드', lg: '호주A', type: '축구 승무패', h: '', opts: ['승','무','패'], sel: 1, odd: '3.65', res: 'lose', score: '1-2 종료 (751 !)' },
+        { match: '가시마 앤틀러스 vs 감바 오사카', lg: '일FA', type: '축구 핸디캡', h: '-1.0', opts: ['승','무','패'], sel: 2, odd: '1.65', res: 'win', score: '정규 90분 0-0 종료 · PK 4-3 (756)' },
+        { match: '대한항공 vs 삼성화재', lg: '남배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.41', res: 'win', score: '3-0 종료 (25-21 25-16 25-23) (764 !)' },
       ],
     },
     {
       id: 'slip-2027-2-dom-1',
       tier: '1',
+      verify: true,
       title: '1/1(금) · 2회차 국내 최종 (2폴더 적중 우선)',
       odds: '약 1.64배 (+LG 2.65배)',
-      note: '12:00 최종 확정 · 배당 변동 없음 · -1.5 핸디/오버 제외 안정 픽',
+      note: '12:00 최종 확정 · 검증 슬립(미구매 · 공식 전적 미포함) · 18:50 최종 채점 (1/2 미적중)',
       legs: [
-        { match: '대한항공 vs 삼성화재', lg: '남배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.45', res: 'wait', score: '1/1 14:00 (구매율 83.6% · 왕빈 결장표기)' },
-        { match: 'GS칼텍스 vs SOOP 수퍼스', lg: '여배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.13', res: 'wait', score: '1/1 16:00 (구매율 90.7% · 2전 2승 3-0)' },
+        { match: '대한항공 vs 삼성화재', lg: '남배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.45', res: 'win', score: '3-0 종료 (25-21 25-16 25-23)' },
+        { match: 'GS칼텍스 vs SOOP 수퍼스', lg: '여배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.13', res: 'lose', score: '2-3 종료 (19-25 25-12 23-25 25-12 13-15)' },
       ],
     },
     {
       id: 'slip-2027-2-dom-1-3p',
       tier: '1',
+      verify: true,
       title: '1/1(금) · 2회차 국내 최종 (3폴더 +LG)',
       odds: '약 2.65배',
-      note: '12:00 최종 확정 · 3배 근처 옵션 · LG 3연패/윤원상 OUT 변수',
+      note: '12:00 최종 확정 · 검증 슬립(미구매 · 공식 전적 미포함) · 18:50 최종 채점 (1/3 미적중)',
       legs: [
-        { match: '원주DB vs 창원LG', lg: '남농', type: '농구 승패', h: '', opts: ['승','패'], sel: 1, odd: '1.62', res: 'wait', score: '1/1 14:00 (구매율 78.6% · 윤원상 OUT)' },
-        { match: '대한항공 vs 삼성화재', lg: '남배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.45', res: 'wait', score: '1/1 14:00 (구매율 83.6%)' },
-        { match: 'GS칼텍스 vs SOOP 수퍼스', lg: '여배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.13', res: 'wait', score: '1/1 16:00 (구매율 90.7%)' },
+        { match: '원주DB vs 창원LG', lg: '남농', type: '농구 승패', h: '', opts: ['승','패'], sel: 1, odd: '1.62', res: 'lose', score: '93-89 종료' },
+        { match: '대한항공 vs 삼성화재', lg: '남배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.45', res: 'win', score: '3-0 종료 (25-21 25-16 25-23)' },
+        { match: 'GS칼텍스 vs SOOP 수퍼스', lg: '여배', type: '배구 승패', h: '', opts: ['승','패'], sel: 0, odd: '1.13', res: 'lose', score: '2-3 종료 (19-25 25-12 23-25 25-12 13-15)' },
       ],
     },
     {
@@ -1634,8 +1637,10 @@
     const tierCnt = { all: BET_SLIPS.length, '1': 0, '3': 0, '4': 0 };
     BET_SLIPS.forEach(slip => {
       const st = slipStatus(slip);
-      if (st.key === 'ok') wins++;
-      if (st.key === 'bad') losses++;
+      if (!slip.verify) {
+        if (st.key === 'ok') wins++;
+        if (st.key === 'bad') losses++;
+      }
       if (slip.tier && tierCnt[slip.tier] !== undefined) tierCnt[slip.tier]++;
     });
     if (bar) {
@@ -1667,7 +1672,7 @@
       const wCnt = slip.legs.filter(l => l.res === 'win').length;
       const lCnt = slip.legs.filter(l => l.res === 'lose').length;
       const markLine = slip.legs.map(l => l.res === 'win' ? '○' : l.res === 'lose' ? '×' : '·').join(' ');
-      const tierBadge = slip.tier ? `<span class="slip-tier-pill">${BET_TIER_LABEL[slip.tier]}</span>` : '';
+      const tierBadge = (slip.tier ? `<span class="slip-tier-pill">${BET_TIER_LABEL[slip.tier]}</span>` : '') + (slip.verify ? '<span class="slip-tier-pill verify-pill">검증</span>' : '');
 
       const wrap = document.createElement('div');
       wrap.className = 'slip-item' + (openSlipId === slip.id ? ' open' : '');
@@ -1738,7 +1743,7 @@
     const rec = document.getElementById('toto-hero-rec');
     if (rec) rec.innerHTML = `${wins}<span class="unit">승</span> ${losses}<span class="unit">패</span>`;
     const meta = document.getElementById('bet-slip-meta');
-    if (meta) meta.textContent = `총 ${BET_SLIPS.length}장 · 눌러서 펼치기`;
+    if (meta) meta.textContent = `총 ${BET_SLIPS.length}장 (실구매 ${BET_SLIPS.filter(s => !s.verify).length} · 검증 ${BET_SLIPS.filter(s => s.verify).length}) · 눌러서 펼치기`;
   }
   renderBetSlips();
 
