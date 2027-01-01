@@ -1573,7 +1573,7 @@
   <!-- ================= 승무패 계산기 (독식/<3명 & 과몰림 분산) ================= -->
   <section id="panel-wdl" class="panel">
 
-    <!-- ===== 승무패 14경기 계산기 v48 (실시간 계산기 / 3파전 비교 / 몰림방지 / 4단 필터 / 고정 강축 LOCK) ===== -->
+    <!-- ===== 승무패 14경기 계산기 v48 (실시간 계산기 / 3파전 비교 / 몰림방지 / 5단 필터 / 고정 강축 LOCK) ===== -->
     <div id="wldc" class="wldc">
       <div class="wldc-head">
         <div class="wldc-title">승무패 14경기 계산기</div>
@@ -1602,7 +1602,7 @@
         </div>
         <div class="wldc-tools">
           <button type="button" class="wldc-tool" id="wldc-fav">정배 14개</button>
-          <button type="button" class="wldc-tool rec" id="wldc-combo-btn">🎯 4필터 통과 조합 추천</button>
+          <button type="button" class="wldc-tool rec" id="wldc-combo-btn">🎯 필터 통과 조합 추천</button>
           <button type="button" class="wldc-tool" id="wldc-reset">초기화</button>
           <button type="button" class="wldc-tool lock-on" id="wldc-lock" aria-pressed="true">몰림방지 ON</button>
           <button type="button" class="wldc-tool" id="wldc-lock-clear">🔓 LOCK 전체해제</button>
@@ -1611,18 +1611,18 @@
         <div class="wldc-cluster" id="wldc-cluster" hidden></div>
         <div class="wldc-fcheck" id="wldc-fcheck">
           <div class="wldc-fc-head">
-            <span class="wldc-fc-title">4단 필터 점검판</span>
+            <span class="wldc-fc-title">5단 필터 점검판</span>
             <span class="wldc-fc-lk" id="wldc-fc-lk">🔒 0경기</span>
-            <span class="wldc-fc-sum some" id="wldc-fc-sum">0/4 통과</span>
+            <span class="wldc-fc-sum some" id="wldc-fc-sum">0/5 통과</span>
           </div>
           <div class="wldc-fc-rows" id="wldc-fc-rows"></div>
         </div>
         <div class="wldc-cmb" id="wldc-cmb" hidden>
           <div class="wldc-cmb-head">
-            <span class="wldc-cmb-title">🎯 4필터 통과 조합 3선</span>
+            <span class="wldc-cmb-title">🎯 5필터 통과 조합 3선</span>
             <button type="button" class="wldc-cmb-x" id="wldc-cmb-x">닫기</button>
           </div>
-          <div class="wldc-cmb-note">점수(0~100) = 4필터 통과 40 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) · 꺾기 = 배당 1순위가 아닌 픽(배당 4.10 이하) · 🔒 고정 강축은 [승!]처럼 표시 · [적용]을 누르면 표에 바로 들어가요</div>
+          <div class="wldc-cmb-note">점수(0~100) = 5필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) · 5단 필터 = 블록캡·연속4·무 3~5·정배몰빵·승≤7/무≤6/패≤7(복수 포함 집계) · 꺾기 = 배당 1순위가 아닌 픽(배당 4.10 이하) · 🔒 고정 강축은 [승!]처럼 표시 · [적용]을 누르면 표에 바로 들어가요</div>
           <div id="wldc-cmb-list"></div>
         </div>
         <div class="wldc-thead">
@@ -1698,7 +1698,7 @@
           </button>
         </div>
       </div>
-      <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 4단 필터 = 블록캡 → 연속 4컷 → 전·후반 무 3~5 → 정배 몰빵 컷 · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
+      <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 5단 필터 = 블록캡 → 연속 4컷 → 전·후반 무 3~5 → 정배 몰빵 컷 → 승·무·패 상한(승≤7·무≤6·패≤7, 복수 포함 집계) · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
       <div class="wldc-toast" id="wldc-toast" role="status" aria-live="polite"></div>
     </div>
     <div class="wldc-legacy-head">▼ 5명 미만 필터 · 자동 조합 생성기 (기존 도구)</div>
@@ -4263,7 +4263,7 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <script>
-/* ================= 승무패 14경기 계산기 v48 (실시간 계산기 / 3파전 비교 나·피클·제미 / 몰림방지 / 4단 필터 / 고정 강축 LOCK) ================= */
+/* ================= 승무패 14경기 계산기 v48 (실시간 계산기 / 3파전 비교 나·피클·제미 / 몰림방지 / 5단 필터 / 고정 강축 LOCK) ================= */
 (() => {
   const root = document.getElementById('wldc');
   if (!root) return;
@@ -4459,8 +4459,22 @@ if ('serviceWorker' in navigator) {
     }
     const f4 = ZONE.length === 0 || sf <= ZONE_THR;
     const d4 = f4 ? '1.60~1.95 ' + sf + '/' + ZONE.length + ' 분산 OK' : '정배몰빵 ' + sf + '/' + ZONE.length;
-    const pass = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0);
-    return { f1: f1, f2: f2, f3: f3, f4: f4, d1: d1, d2: d2, d3: d3, d4: d4, pass: pass };
+    /* 5) 승·무·패 총 개수 상한 컷 — 선택된 기호 기준(복수 포함): 승 ≤7 · 무 ≤6 · 패 ≤7 */
+    const cnt = [0, 0, 0];
+    for (let i = 0; i < 14; i++) for (let j = 0; j < sel[i].length; j++) cnt[sel[i][j]]++;
+    const f5 = cnt[0] <= 7 && cnt[1] <= 6 && cnt[2] <= 7;
+    let d5;
+    if (f5) d5 = '승 ' + cnt[0] + ' · 무 ' + cnt[1] + ' · 패 ' + cnt[2];
+    else {
+      const p5 = [];
+      if (cnt[0] >= 8) p5.push('승 ' + cnt[0] + '개');
+      if (cnt[1] >= 7) p5.push('무 ' + cnt[1] + '개');
+      if (cnt[2] >= 8) p5.push('패 ' + cnt[2] + '개');
+      if (p5.length === 1) d5 = p5[0] + ' · ' + (cnt[0] >= 8 ? '승 7' : (cnt[1] >= 7 ? '무 6' : '패 7')) + ' 이하 권장';
+      else d5 = p5.join('·') + ' · 상한 초과';
+    }
+    const pass = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
+    return { f1: f1, f2: f2, f3: f3, f4: f4, f5: f5, d1: d1, d2: d2, d3: d3, d4: d4, d5: d5, pass: pass };
   }
   function lockCount() {
     let n = 0;
@@ -4534,7 +4548,8 @@ if ('serviceWorker' in navigator) {
         [R.f1, '리그·패턴 블록 캡', R.d1],
         [R.f2, '연속 동일 기호 (최대 4연속)', R.d2],
         [R.f3, '전·후반 무 분산 3~5', R.d3],
-        [R.f4, '1.60~1.95 정배 몰빵 컷', R.d4]
+        [R.f4, '1.60~1.95 정배 몰빵 컷', R.d4],
+        [R.f5, '승·무·패 총 개수 상한 컷', R.d5]
       ];
       fcRowsEl.innerHTML = rows.map(r =>
         '<div class="wldc-fc-row' + (r[0] ? '' : ' fail') + '">' +
@@ -4545,8 +4560,8 @@ if ('serviceWorker' in navigator) {
       ).join('');
     }
     if (fcSumEl) {
-      fcSumEl.textContent = R.pass + '/4 통과';
-      fcSumEl.className = 'wldc-fc-sum ' + (R.pass === 4 ? 'all' : 'some');
+      fcSumEl.textContent = R.pass + '/5 통과';
+      fcSumEl.className = 'wldc-fc-sum ' + (R.pass === 5 ? 'all' : 'some');
     }
     if (fcLkEl) {
       const n = lockCount();
@@ -4593,13 +4608,16 @@ if ('serviceWorker' in navigator) {
     let sf = 0;
     for (let j = 0; j < ZONE.length; j++) if (s[ZONE[j]] === FAV[ZONE[j]]) sf++;
     const f4 = ZONE.length === 0 || sf <= ZONE_THR;
+    const cnt = [0, 0, 0];
+    for (let i = 0; i < 14; i++) cnt[s[i]]++;
+    const f5 = cnt[0] <= 7 && cnt[1] <= 6 && cnt[2] <= 7;
     let expw = TOTAL;
     for (let i = 0; i < 14; i++) expw *= PCT[i][s[i]] / 100;
-    const n = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0);
-    return { f1: f1, f2: f2, f3: f3, f4: f4, n: n, expw: expw };
+    const n = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) + (f4 ? 1 : 0) + (f5 ? 1 : 0);
+    return { f1: f1, f2: f2, f3: f3, f4: f4, f5: f5, n: n, expw: expw };
   }
   function comboScore(e) {
-    /* 4필터 통과 40 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) → 예상 3명 부근 90점 최고 */
+    /* 5필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) → 예상 3명 부근 100점 최고 */
     const realism = 20 * Math.max(0, Math.min(1, e.expw / 3));
     const value = 20 * Math.max(0, Math.min(1, (5 - e.expw) / 4));
     return Math.round(10 * e.n + (e.expw < 5 ? 20 : 0) + realism + value);
@@ -4617,7 +4635,7 @@ if ('serviceWorker' in navigator) {
         s.push(r < w0 ? 0 : (r < w0 + CMB_W[i][1] ? 1 : 2));
       }
       const e = comboEval(s);
-      if (e.n !== 4 || !(e.expw < 5)) continue;
+      if (e.n !== 5 || !(e.expw < 5)) continue;
       const key = s.join('');
       if (seen[key]) continue;
       seen[key] = 1;
@@ -4646,7 +4664,7 @@ if ('serviceWorker' in navigator) {
   function renderCombos() {
     if (!cmbListEl || !comboList) return;
     if (!comboList.length) {
-      cmbListEl.innerHTML = '<div class="wldc-cmb-empty">🔒 고정 강축 조건에서는 4필터를 모두 통과하는 조합이 없어요 — LOCK을 풀거나 바꿔 보세요</div>';
+      cmbListEl.innerHTML = '<div class="wldc-cmb-empty">🔒 고정 강축 조건에서는 5필터를 모두 통과하는 조합이 없어요 — LOCK을 풀거나 바꿔 보세요</div>';
       return;
     }
     cmbListEl.innerHTML = comboList.map((c, j) => {
@@ -4944,7 +4962,7 @@ if ('serviceWorker' in navigator) {
     renderCombos();
     cmbEl.hidden = false;
     const n = comboList ? comboList.length : 0;
-    toast(n ? '🔒 고정 ' + lockCount() + '경기 지키고 4필터 통과 조합 ' + n + '선' : '고정 강축 때문에 통과 조합이 없어요 — LOCK을 풀어 보세요');
+    toast(n ? '🔒 고정 ' + lockCount() + '경기 지키고 5필터 통과 조합 ' + n + '선' : '고정 강축 때문에 통과 조합이 없어요 — LOCK을 풀어 보세요');
     if (n && cmbEl.scrollIntoView) cmbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
   if (cmbX) cmbX.addEventListener('click', () => { if (cmbEl) cmbEl.hidden = true; });
@@ -4960,7 +4978,7 @@ if ('serviceWorker' in navigator) {
     updateCalc();
     renderCombos();
     const R = evalFilters();
-    toast('조합 ' + ('0' + (j + 1)).slice(-2) + ' 적용 · 4필터 ' + R.pass + '/4 통과 · 예상 ' + (c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw)));
+    toast('조합 ' + ('0' + (j + 1)).slice(-2) + ' 적용 · 5필터 ' + R.pass + '/5 통과 · 예상 ' + (c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw)));
   });
   if (lockBtn) lockBtn.addEventListener('click', () => {
     lockOn = !lockOn;
