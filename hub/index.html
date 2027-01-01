@@ -1132,6 +1132,17 @@
   .wldc-three-note { font-size:9.5px; color:#64748B; padding:8px 4px 2px; line-height:1.45; }
   .wldc-toast { position:fixed; left:50%; bottom:calc(120px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%) translateY(8px); background:#0F172A; color:#fff; font-size:12px; font-weight:800; padding:9px 14px; border-radius:999px; z-index:80; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; max-width:88vw; text-align:center; box-shadow:0 8px 20px rgba(15,23,42,.28); }
   .wldc-toast.on { opacity:.96; transform:translateX(-50%) translateY(0); }
+  .wldc-lg { display:inline-block; font-size:8px; font-weight:800; color:#64748B; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:4px; padding:1px 3px; line-height:1.15; white-space:nowrap; letter-spacing:-0.03em; }
+  .wldc-tool.lock-on { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldc-tool.lock-off { background:#F1F5F9; border-color:#CBD5E1; color:#64748B; }
+  .wldc-cluster { display:flex; flex-direction:column; gap:5px; margin-top:8px; }
+  .wldc-cl-alert { display:flex; align-items:center; flex-wrap:wrap; gap:5px 6px; background:#FEF3C7; border:1px solid #FCD34D; color:#92400E; border-radius:10px; padding:6px 8px; font-size:10px; font-weight:800; line-height:1.35; }
+  .wldc-cl-alert.hot { background:#FEE2E2; border-color:#FCA5A5; color:#B91C1C; }
+  .wldc-cl-msg { flex:1 1 auto; min-width:0; }
+  .wldc-cl-btn { appearance:none; -webkit-appearance:none; flex:0 0 auto; margin-left:auto; background:#D97706; border:0; color:#fff; border-radius:8px; padding:5px 9px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; }
+  .wldc-cl-alert.hot .wldc-cl-btn { background:#DC2626; }
+  .wldc-cl-btn:active { transform:scale(.97); }
+  .wldc-cl-ok { display:inline-flex; align-items:center; align-self:flex-start; gap:4px; background:#DCFCE7; border:1px solid #86EFAC; color:#15803D; border-radius:999px; padding:5px 9px; font-size:10px; font-weight:800; line-height:1.25; white-space:nowrap; }
   .wldc-legacy-head { margin:16px 2px 8px; font-size:12px; font-weight:800; color:var(--quiet); }
 
 </style>
@@ -1520,7 +1531,7 @@
   <!-- ================= 승무패 계산기 (독식/<3명 & 과몰림 분산) ================= -->
   <section id="panel-wdl" class="panel">
 
-    <!-- ===== 승무패 14경기 계산기 v46 (실시간 계산기 / 3파전 비교) ===== -->
+    <!-- ===== 승무패 14경기 계산기 v47 (실시간 계산기 / 3파전 비교 / 몰림방지) ===== -->
     <div id="wldc" class="wldc">
       <div class="wldc-head">
         <div class="wldc-title">승무패 14경기 계산기</div>
@@ -1550,8 +1561,10 @@
         <div class="wldc-tools">
           <button type="button" class="wldc-tool" id="wldc-fav">정배 14개</button>
           <button type="button" class="wldc-tool" id="wldc-reset">초기화</button>
+          <button type="button" class="wldc-tool lock-on" id="wldc-lock" aria-pressed="true">몰림방지 ON</button>
           <span class="wldc-tool-note">1=승 · 2=무 · 3=패 (배당 낮은 순)</span>
         </div>
+        <div class="wldc-cluster" id="wldc-cluster" hidden></div>
         <div class="wldc-thead">
           <span>번호·패턴</span>
           <span>홈 투표%/배당</span>
@@ -4186,7 +4199,7 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <script>
-/* ================= 승무패 14경기 계산기 v46 (실시간 계산기 / 3파전 비교 나·피클·제미) ================= */
+/* ================= 승무패 14경기 계산기 v47 (실시간 계산기 / 3파전 비교 나·피클·제미 / 같은리그·패턴 몰림방지) ================= */
 (() => {
   const root = document.getElementById('wldc');
   if (!root) return;
@@ -4194,20 +4207,20 @@ if ('serviceWorker' in navigator) {
   const TOTAL = 386242;      /* 전체 투표수 (386,242표) */
   const PRIZE = 96560500;    /* 1등 배당 재원 (이월금 미포함) */
   const M = [
-    { no: '01', home: '브렌트퍼드', hp: 71.5, dp: 20.5, away: '크리스털', ap: 7.9, ow: 1.63, od: 4.27, ol: 4.96 },
-    { no: '02', home: '리버풀', hp: 92.4, dp: 4.9, away: '코번트리', ap: 2.7, ow: 1.26, od: 6.57, ol: 9.56 },
-    { no: '03', home: '노팅엄F', hp: 48.0, dp: 34.4, away: '풀럼', ap: 17.6, ow: 1.92, od: 3.49, ol: 4.09 },
-    { no: '04', home: '선덜랜드', hp: 34.4, dp: 38.6, away: '헐시티', ap: 27.0, ow: 2.02, od: 3.32, ol: 3.91 },
-    { no: '05', home: '레반테', hp: 17.1, dp: 34.6, away: '발렌시아', ap: 48.3, ow: 2.59, od: 3.31, ol: 2.75 },
-    { no: '06', home: '본머스', hp: 24.2, dp: 32.9, away: 'A빌라', ap: 42.9, ow: 2.28, od: 3.67, ol: 2.94 },
-    { no: '07', home: '소시에다드', hp: 78.1, dp: 14.2, away: '오사수나', ap: 7.6, ow: 1.64, od: 4.20, ol: 4.87 },
-    { no: '08', home: '에스파뇰', hp: 4.0, dp: 8.0, away: '바르셀로', ap: 88.0, ow: 14.25, od: 8.04, ol: 1.17 },
-    { no: '09', home: '비야레알', hp: 47.2, dp: 34.3, away: '세비야', ap: 18.6, ow: 1.91, od: 3.83, ol: 3.71 },
-    { no: '10', home: '첼시', hp: 61.6, dp: 22.3, away: '뉴캐슬U', ap: 16.1, ow: 1.79, od: 4.06, ol: 4.03 },
-    { no: '11', home: '맨체스C', hp: 76.8, dp: 14.3, away: '토트넘', ap: 8.9, ow: 1.69, od: 4.21, ol: 4.54 },
-    { no: '12', home: '말라가', hp: 22.9, dp: 39.1, away: '엘체', ap: 37.9, ow: 2.54, od: 3.55, ol: 2.63 },
-    { no: '13', home: '라싱산탄', hp: 11.9, dp: 21.2, away: 'A빌바오', ap: 66.9, ow: 4.17, od: 4.29, ol: 1.72 },
-    { no: '14', home: '셀타비고', hp: 38.6, dp: 40.8, away: '데포아코', ap: 20.6, ow: 1.91, od: 3.49, ol: 4.11 }
+    { no: '01', lg: 'EPL', home: '브렌트퍼드', hp: 71.5, dp: 20.5, away: '크리스털', ap: 7.9, ow: 1.63, od: 4.27, ol: 4.96 },
+    { no: '02', lg: 'EPL', home: '리버풀', hp: 92.4, dp: 4.9, away: '코번트리', ap: 2.7, ow: 1.26, od: 6.57, ol: 9.56 },
+    { no: '03', lg: 'EPL', home: '노팅엄F', hp: 48.0, dp: 34.4, away: '풀럼', ap: 17.6, ow: 1.92, od: 3.49, ol: 4.09 },
+    { no: '04', lg: 'EPL', home: '선덜랜드', hp: 34.4, dp: 38.6, away: '헐시티', ap: 27.0, ow: 2.02, od: 3.32, ol: 3.91 },
+    { no: '05', lg: '라리가', home: '레반테', hp: 17.1, dp: 34.6, away: '발렌시아', ap: 48.3, ow: 2.59, od: 3.31, ol: 2.75 },
+    { no: '06', lg: 'EPL', home: '본머스', hp: 24.2, dp: 32.9, away: 'A빌라', ap: 42.9, ow: 2.28, od: 3.67, ol: 2.94 },
+    { no: '07', lg: '라리가', home: '소시에다드', hp: 78.1, dp: 14.2, away: '오사수나', ap: 7.6, ow: 1.64, od: 4.20, ol: 4.87 },
+    { no: '08', lg: '라리가', home: '에스파뇰', hp: 4.0, dp: 8.0, away: '바르셀로', ap: 88.0, ow: 14.25, od: 8.04, ol: 1.17 },
+    { no: '09', lg: '라리가', home: '비야레알', hp: 47.2, dp: 34.3, away: '세비야', ap: 18.6, ow: 1.91, od: 3.83, ol: 3.71 },
+    { no: '10', lg: 'EPL', home: '첼시', hp: 61.6, dp: 22.3, away: '뉴캐슬U', ap: 16.1, ow: 1.79, od: 4.06, ol: 4.03 },
+    { no: '11', lg: 'EPL', home: '맨체스C', hp: 76.8, dp: 14.3, away: '토트넘', ap: 8.9, ow: 1.69, od: 4.21, ol: 4.54 },
+    { no: '12', lg: '라리가', home: '말라가', hp: 22.9, dp: 39.1, away: '엘체', ap: 37.9, ow: 2.54, od: 3.55, ol: 2.63 },
+    { no: '13', lg: '라리가', home: '라싱산탄', hp: 11.9, dp: 21.2, away: 'A빌바오', ap: 66.9, ow: 4.17, od: 4.29, ol: 1.72 },
+    { no: '14', lg: '라리가', home: '셀타비고', hp: 38.6, dp: 40.8, away: '데포아코', ap: 20.6, ow: 1.91, od: 3.49, ol: 4.11 }
   ];
   const PCT = M.map(m => [m.hp, m.dp, m.ap]);
   const ODD = M.map(m => [m.ow, m.od, m.ol]);
@@ -4230,6 +4243,22 @@ if ('serviceWorker' in navigator) {
     const s = inv[0] + inv[1] + inv[2];
     return inv.map(v => (v / s) * 100);
   });
+  /* 같은 리그 + 같은 배당패턴 4경기 이상 그룹 (몰림방지 v47) — fav = 패턴 첫 자리(배당 1순위 결과)의 인덱스 */
+  const DIGIT_IDX = { '1': 0, '2': 1, '3': 2 };
+  const IDX_LAB = ['승', '무', '패'];
+  const CLUSTERS = (() => {
+    const map = {};
+    const out = [];
+    for (let i = 0; i < 14; i++) {
+      const key = M[i].lg + ' ' + PAT[i];
+      if (!map[key]) { map[key] = { key: key, lg: M[i].lg, pat: PAT[i], fav: DIGIT_IDX[PAT[i][0]], idx: [] }; out.push(map[key]); }
+      map[key].idx.push(i);
+    }
+    return out.filter(g => g.idx.length >= 4);
+  })();
+  function otherLabels(fav) {
+    return IDX_LAB.filter((_, k) => k !== fav).join('/');
+  }
 
   /* 기본 선택 = 승인된 시안(v3) 상태 (0.027명 · 4조합 · 복수 06·14) */
   const DEF_SEL = [[0], [1], [2], [2], [1], [0, 2], [1], [2], [0], [1], [2], [1], [2], [0, 2]];
@@ -4237,7 +4266,7 @@ if ('serviceWorker' in navigator) {
   const DEF_PK = ['승', '승', '무', '패', '무', '무', '승', '패', '무', '승', '승', '패', '패', '무'];
   const CYCLE = ['', '승', '무', '패'];
 
-  const K = { sel: 'wldc_sel_v1', carry: 'wldc_carry_v1', me: 'wldc_me_v1', pk: 'wldc_pk_v1', gem: 'wldc_gem_v1', res: 'wldc_res_v1' };
+  const K = { sel: 'wldc_sel_v1', carry: 'wldc_carry_v1', me: 'wldc_me_v1', pk: 'wldc_pk_v1', gem: 'wldc_gem_v1', res: 'wldc_res_v1', lock: 'wldc_lock_v1' };
   function ld(key, fb) {
     try {
       const raw = localStorage.getItem(key);
@@ -4276,6 +4305,7 @@ if ('serviceWorker' in navigator) {
   let pk = cleanPicks(ld(K.pk, null)) || DEF_PK.slice();
   let gem = cleanPicks(ld(K.gem, null)) || M.map(() => '');
   let res = cleanPicks(ld(K.res, null)) || M.map(() => '');
+  let lockOn = ld(K.lock, true) !== false;
 
   function fmtPeople(w) {
     if (!isFinite(w)) return '-';
@@ -4292,6 +4322,16 @@ if ('serviceWorker' in navigator) {
     if (!isFinite(p)) p = 0;
     return Math.max(3, Math.min(100, p));
   }
+  function isSoleFav(i, g) {
+    const s = sel[i];
+    return s.length === 1 && s[0] === g.fav;
+  }
+  function clusterState() {
+    return CLUSTERS.map(g => {
+      const sole = g.idx.filter(i => isSoleFav(i, g));
+      return { g: g, sole: sole, cnt: sole.length, total: g.idx.length };
+    });
+  }
 
   /* ---------- 실시간 계산기 ---------- */
   const rowsEl = document.getElementById('wldc-rows');
@@ -4304,7 +4344,7 @@ if ('serviceWorker' in navigator) {
       '</button>'
     )).join('');
     return '<div class="wldc-row" data-i="' + i + '" style="--pbg:' + c[0] + ';--ptx:' + c[1] + ';--pc:' + c[2] + ';--pbd:' + c[3] + ';">' +
-      '<div class="wldc-left"><div class="wldc-no"><span>' + m.no + '</span><span class="wldc-mb" hidden>복수</span></div><span class="wldc-pat">' + PAT[i] + '</span></div>' +
+      '<div class="wldc-left"><div class="wldc-no"><span>' + m.no + '</span><span class="wldc-mb" hidden>복수</span></div><span class="wldc-lg">' + m.lg + '</span><span class="wldc-pat">' + PAT[i] + '</span></div>' +
       optHtml +
       '<div class="wldc-right"><div class="wldc-rem">-</div><div class="wldc-bar"><i></i></div><div class="wldc-otline"><span class="wldc-otag" hidden></span></div></div>' +
     '</div>';
@@ -4318,6 +4358,35 @@ if ('serviceWorker' in navigator) {
   const elMultiBadge = document.getElementById('wldc-multi-badge');
   const elPassChip = document.getElementById('wldc-pass-chip');
   const elPassText = document.getElementById('wldc-pass-text');
+  const elCluster = document.getElementById('wldc-cluster');
+  const lockBtn = document.getElementById('wldc-lock');
+  function renderLock() {
+    if (!lockBtn) return;
+    lockBtn.textContent = '몰림방지 ' + (lockOn ? 'ON' : 'OFF');
+    lockBtn.classList.toggle('lock-on', lockOn);
+    lockBtn.classList.toggle('lock-off', !lockOn);
+    lockBtn.setAttribute('aria-pressed', lockOn ? 'true' : 'false');
+  }
+  function updateCluster() {
+    if (!elCluster) return;
+    if (!CLUSTERS.length) { elCluster.hidden = true; elCluster.innerHTML = ''; return; }
+    let html = '';
+    clusterState().forEach(x => {
+      const g = x.g;
+      const favLab = IDX_LAB[g.fav];
+      const others = otherLabels(g.fav);
+      if (x.cnt >= 4) {
+        html += '<div class="wldc-cl-alert' + (x.cnt >= x.total ? ' hot' : '') + '">' +
+          '<span class="wldc-cl-msg">⚠ ' + g.lg + ' ' + g.pat + ' ' + favLab + ' ' + x.cnt + '/' + x.total + ' 몰림 — 최소 1~2경기 ' + others + '로 깨기 권장</span>' +
+          '<button type="button" class="wldc-cl-btn" data-key="' + g.key + '">1~2경기 자동 깨기</button>' +
+        '</div>';
+      } else {
+        html += '<div class="wldc-cl-ok">✓ ' + g.lg + ' ' + g.pat + ' 분산됨 (' + favLab + ' ' + x.cnt + '/' + x.total + ')</div>';
+      }
+    });
+    elCluster.innerHTML = html;
+    elCluster.hidden = false;
+  }
 
   function updateCalc() {
     let cum = TOTAL;
@@ -4376,6 +4445,7 @@ if ('serviceWorker' in navigator) {
       (multiNos.length ? '<small>(복수 ' + multiNos.length + '경기: ' + multiNos.join(' · ') + '번)</small>' : '');
     elMultiBadge.textContent = '복수 ' + multiNos.length + ' / 2';
     elMultiBadge.classList.toggle('over', multiNos.length > 2);
+    updateCluster();
   }
 
   /* ---------- 3파전 비교 (나 · 피클 · 제미) ---------- */
@@ -4481,6 +4551,23 @@ if ('serviceWorker' in navigator) {
     const idx = cur.indexOf(k);
     if (idx >= 0) cur.splice(idx, 1); else cur.push(k);
     cur.sort((a, b) => a - b);
+    if (lockOn) {
+      const g = CLUSTERS.find(x => x.idx.indexOf(i) >= 0);
+      if (g) {
+        const wasSole = isSoleFav(i, g);
+        const willSole = cur.length === 1 && cur[0] === g.fav;
+        if (willSole && !wasSole) {
+          let cnt = 0;
+          for (let j = 0; j < g.idx.length; j++) {
+            if (g.idx[j] === i || isSoleFav(g.idx[j], g)) cnt++;
+          }
+          if (cnt > 3) {
+            toast(g.lg + ' ' + g.pat + '은 최대 3경기만 ' + IDX_LAB[g.fav] + ' 허용 — 1~2경기는 ' + otherLabels(g.fav) + '로!');
+            return;
+          }
+        }
+      }
+    }
     sel[i] = cur;
     sv(K.sel, sel);
     updateCalc();
@@ -4504,13 +4591,47 @@ if ('serviceWorker' in navigator) {
     });
     sv(K.sel, sel);
     updateCalc();
-    toast('정배 14개 적용 · 배당이 가장 낮은 쪽');
+    const piled = clusterState().filter(x => x.cnt >= 4);
+    toast(piled.length
+      ? '정배 14개 적용 · ' + piled.map(x => x.g.lg + ' ' + x.g.pat + ' ' + IDX_LAB[x.g.fav] + ' ' + x.cnt + '/' + x.total + ' 몰림').join(', ') + ' — 아래 자동 깨기로 분산'
+      : '정배 14개 적용 · 배당이 가장 낮은 쪽');
   });
   document.getElementById('wldc-reset').addEventListener('click', () => {
     sel = M.map(() => []);
     sv(K.sel, sel);
     updateCalc();
     toast('초기화했어요 · 선택 없음(각 경기 100%)');
+  });
+  if (lockBtn) lockBtn.addEventListener('click', () => {
+    lockOn = !lockOn;
+    sv(K.lock, lockOn);
+    renderLock();
+    toast(lockOn ? '몰림방지 ON · 같은 리그·같은 패턴 4경기↑은 최대 3경기만 승' : '몰림방지 OFF · 수동 마킹 자유');
+  });
+  if (elCluster) elCluster.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.wldc-cl-btn') : null;
+    if (!btn) return;
+    const g = CLUSTERS.find(x => x.key === btn.dataset.key);
+    if (!g) return;
+    const sole = g.idx.filter(i => isSoleFav(i, g));
+    if (sole.length <= 3) return;
+    /* 배당 1순위가 가장 낮은(강한) 3경기는 유지, 약한 나머지는 승이 아닌 쪽(무/패) 중 투표%가 더 낮은 쪽으로 전환 */
+    const sorted = sole.slice().sort((a, b) => ODD[a][g.fav] - ODD[b][g.fav]);
+    const flips = sorted.slice(3).map(i => {
+      let to = -1;
+      for (let k = 0; k < 3; k++) {
+        if (k === g.fav) continue;
+        if (to < 0 || PCT[i][k] < PCT[i][to]) to = k;
+      }
+      sel[i] = [to];
+      return { no: M[i].no, to: to };
+    });
+    sv(K.sel, sel);
+    updateCalc();
+    const sameLab = flips.every(f => f.to === flips[0].to);
+    toast(g.lg + ' ' + g.pat + ' 분산 · ' + (sameLab
+      ? flips.map(f => f.no).join('·') + '번 ' + IDX_LAB[flips[0].to] + '로 전환'
+      : flips.map(f => f.no + '번 ' + IDX_LAB[f.to]).join(' · ')));
   });
   document.getElementById('wldc-save-btn').addEventListener('click', () => {
     let cnt = 0;
@@ -4578,6 +4699,7 @@ if ('serviceWorker' in navigator) {
   const sum3 = document.getElementById('wldc-sum-3way');
   if (sum3) sum3.addEventListener('click', () => setMode('three'));
 
+  renderLock();
   updateCalc();
   updateThree();
   setMode('calc');
