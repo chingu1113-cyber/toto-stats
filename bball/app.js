@@ -1,8 +1,11 @@
-/* 농구 전용(/bball/) v2 — NBA · KBL 남농 · WKBL 여농 독립 경량 PWA
+/* 농구 전용(/bball/) v3 — NBA · KBL 남농 · WKBL 여농 독립 경량 PWA
    데이터: ./data.js  (window.BB_DATA — 4방통계 hub NB_DATA에서 NBA·KBL·WKBL만 추출)
-          ./stats.js (window.BB_STATS — ESPN 공개 API NBA 30팀 고급 지표·KST 일정·샤프픽 자동 라인)
+          ./stats.js (window.BB_STATS — ESPN 공개 API NBA 30팀 고급 지표·최근 10G 폼·KST 일정·샤프픽 자동 라인·해외 라인(ESPN odds))
    저장: 복기 태그 localStorage['bball_reviews_v1'] / 화면 상태는 sessionStorage
-   v2: 수동 입력칸 제거 — 일정(휴식·B2B·원정 3연전)·기준 라인·핸디·NBA 고급 지표를 전부 자동 채움 */
+   v3: ① 국내 기준점·핸디 직접 수정 + ±0.5 + 자동 복귀(실시간 재계산)
+       ② 컴퓨터 예상 스코어 모델 — NBA ORtg·DRtg·Pace·홈이점·일정·최근 폼 / KBL·WKBL NB_DATA 홈·원정 득실 + 리그 평균 보정
+       ③ 정규분포 σ 기반 승리 확률·언/오 확률
+       ④ 한국(베트맨) vs 해외(ESPN Draft Kings) 라인 비교 + |Δ|≥1.0 경보 + 미수집 리그 수동 비교 칸 */
 (function () {
   'use strict';
 
@@ -12,6 +15,17 @@
   var LG_LABEL = { NBA: 'NBA', KBL: 'KBL 남농', WKBL: 'WKBL 여농' };
   var DAY = 86400000;
   var GRACE_MS = 45 * 60 * 1000; /* 경기 시작 후 이 시간까지는 '진행 중'으로 보고 기본 매치업에 남긴다 */
+
+  /* v3 모델 상수 */
+  var HCA = 2.5;        /* 홈 어드밴티지(점) — 홈 +1.25 / 원정 −1.25 로 나눠 반영 */
+  var FORM_W = 0.30;    /* NBA 최근 10G 폼 가중 */
+  var FORM_MIN = 8;     /* 폼 표본이 이 경기 수보다 적으면 가중치를 비례 축소 */
+  var SIGMA = {
+    NBA: { total: 11.5, margin: 11.5 },
+    KBL: { total: 11.0, margin: 10.5 },
+    WKBL: { total: 11.0, margin: 10.5 }
+  };
+  var CMP_WARN = 1.0;   /* |Δ| ≥ 1.0 이면 배당/라인 차이 주의 */
 
   /* 일정 칩 — 예상 득점 보정치(점)와 피로도(0~100) */
   var CHIPS = [
@@ -81,6 +95,48 @@
     });
   }
   function escAttr(s) { return escHtml(s); }
+
+  /* ---------------- v3 숫자·정규분포 도우미 ---------------- */
+  function numOrNull(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).replace(/[−–—]/g, '-').replace(/＋/g, '+').replace(/\s+/g, '');
+    if (s === '') return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function ovNum(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }
+  function round1(v) { return Math.round(v * 10) / 10; }
+  function erf(x) {
+    var s = x < 0 ? -1 : 1;
+    x = Math.abs(x);
+    var t = 1 / (1 + 0.3275911 * x);
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return s * y;
+  }
+  function normCdf(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
+  function sigmasFor(lg) { return SIGMA[lg] || SIGMA.NBA; }
+  /* 기준점 대비 언/오 확률 (%) — 정규분포 σ 가정. 정수 라인이면 푸시 확률도 계산 */
+  function ouProbs(mu, line, sigma) {
+    if (line === null || line === undefined || !isFinite(line) || mu === null || mu === undefined || !isFinite(mu)) return null;
+    sigma = sigma || 11.5;
+    var isInt = Math.abs(line - Math.round(line)) < 1e-9;
+    var over, under, push = 0;
+    if (isInt) {
+      over = 1 - normCdf((line + 0.5 - mu) / sigma);
+      under = normCdf((line - 0.5 - mu) / sigma);
+      push = 1 - over - under;
+      if (push < 0) push = 0;
+    } else {
+      over = 1 - normCdf((line - mu) / sigma);
+      under = 1 - over;
+    }
+    return { over: over * 100, under: under * 100, push: push * 100, sigma: sigma, line: line, mu: mu };
+  }
+  function formBlend(season, form, w) {
+    if (season === null || season === undefined || !isFinite(season)) return null;
+    if (form === null || form === undefined || !isFinite(form) || !w) return season;
+    return season + (form - season) * w;
+  }
 
   var _cache = {};
   function idx(lg) {
@@ -424,6 +480,118 @@
     return chip.label;
   }
 
+  /* ---------------- v3 예상 스코어 모델 ---------------- */
+  /* NBA: ESPN ORtg·DRtg·Pace(시즌 + 최근 10G 폼 가중) × 홈이점 +2.5 × 일정 보정
+     KBL·WKBL: NB_DATA 홈/원정 득실 + 리그 평균 회귀 + 일정 보정 */
+  function modelScores(lg, home, away, hChipId, aChipId) {
+    var hc = chipById(hChipId), ac = chipById(aChipId);
+    var hAdj = hc ? hc.adj : 0, aAdj = ac ? ac.adj : 0;
+    var sig = sigmasFor(lg);
+    var res = {
+      lg: lg, hAdj: hAdj, aAdj: aAdj, hChip: hc, aChip: ac,
+      sigmaTotal: sig.total, sigmaMargin: sig.margin, hca: 0, pace: null, formW: 0, src: '', basis: ''
+    };
+
+    if (lg === 'NBA') {
+      var th = statsTeam('NBA', home), ta = statsTeam('NBA', away);
+      var st = getStats(), L = st.league || {};
+      var lavg = (L.ortg !== null && L.ortg !== undefined && L.drtg !== null && L.drtg !== undefined) ? (L.ortg + L.drtg) / 2 : null;
+      if (th && ta && lavg && th.ortg !== null && th.ortg !== undefined && th.drtg !== null && th.drtg !== undefined && th.pace !== null && th.pace !== undefined &&
+          ta.ortg !== null && ta.ortg !== undefined && ta.drtg !== null && ta.drtg !== undefined && ta.pace !== null && ta.pace !== undefined) {
+        var fh = th.form10, fa = ta.form10;
+        var wh = (fh && fh.n) ? FORM_W * Math.min(1, fh.n / FORM_MIN) : 0;
+        var wa = (fa && fa.n) ? FORM_W * Math.min(1, fa.n / FORM_MIN) : 0;
+        var oh = formBlend(th.ortg, fh && fh.ortg, wh);
+        var dh = formBlend(th.drtg, fh && fh.drtg, wh);
+        var ph = formBlend(th.pace, fh && fh.pace, wh);
+        var oa = formBlend(ta.ortg, fa && fa.ortg, wa);
+        var da = formBlend(ta.drtg, fa && fa.drtg, wa);
+        var pa = formBlend(ta.pace, fa && fa.pace, wa);
+        var pace = (ph + pa) / 2;
+        var homeBase = (oh * da / lavg) * pace / 100;
+        var awayBase = (oa * dh / lavg) * pace / 100;
+        var homeExp = homeBase + HCA / 2 + hAdj;
+        var awayExp = awayBase - HCA / 2 + aAdj;
+        res.homeBase = homeBase; res.awayBase = awayBase;
+        res.homeExp = homeExp; res.awayExp = awayExp;
+        res.total = homeExp + awayExp; res.diff = homeExp - awayExp;
+        res.hca = HCA; res.pace = pace; res.formW = Math.round(FORM_W * 100);
+        res.src = 'ESPN ORtg·DRtg·Pace';
+        res.basis = '포제션 ' + pace.toFixed(1) + ' · 홈이점 +' + HCA.toFixed(1) + ' · 최근 10G 폼 ' + res.formW + '% 가중' +
+          ' · 일정 홈 ' + signed(hAdj) + ' / 원정 ' + signed(aAdj);
+        res.winHome = normCdf(res.diff / sig.margin) * 100;
+        res.winAway = 100 - res.winHome;
+        return res;
+      }
+    }
+
+    /* KBL·WKBL (또는 NBA 지표 누락 시 폴백): NB_DATA 홈/원정 득실 + 리그 평균 보정 */
+    var m = idx(lg);
+    var base = expected(lg, home, away);
+    var hb = base.homeBase, ab = base.awayBase;
+    var homeExp2 = hb + hAdj;
+    var awayExp2 = ab + aAdj;
+    var hcaObs = (m.homeAvg || 0) - (m.awayAvg || 0);
+    res.homeBase = hb; res.awayBase = ab;
+    res.homeExp = homeExp2; res.awayExp = awayExp2;
+    res.total = homeExp2 + awayExp2; res.diff = homeExp2 - awayExp2;
+    res.hca = round1(hcaObs);
+    res.src = (lg === 'NBA') ? 'NB_DATA 폴백(NBA 지표 없음)' : 'NB_DATA 홈/원정 득실';
+    res.basis = 'NB_DATA 홈/원정 득실(표본 홈 ' + base.homeN + 'G · 원정 ' + base.awayN + 'G · 리그평균 회귀 ' + base.k + 'G)' +
+      ' · 홈이점 ' + signed(hcaObs) + '(리그 홈−원정) · 일정 홈 ' + signed(hAdj) + ' / 원정 ' + signed(aAdj);
+    res.winHome = normCdf(res.diff / sig.margin) * 100;
+    res.winAway = 100 - res.winHome;
+    return res;
+  }
+
+  /* ---------------- v3 한국 vs 해외 라인 비교 ---------------- */
+  function findUsOdds(lg, home, away) {
+    var st = getStats();
+    var list = (st.usOdds && st.usOdds.items) ? st.usOdds.items : [];
+    var h = normTeam(home), a = normTeam(away);
+    var best = null, bestScore = Infinity;
+    var today = startOfDay(nowDate()).getTime();
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (e.lg !== lg) continue;
+      var swap;
+      if (e.home === h && e.away === a) swap = false;
+      else if (e.home === a && e.away === h) swap = true;
+      else continue;
+      var d = isoToDate(e.date);
+      var sc = d ? Math.abs(d.getTime() - today) : 1e12;
+      if (sc < bestScore) { bestScore = sc; best = { e: e, swap: swap }; }
+    }
+    if (!best) return null;
+    var ev = best.e, sgn = best.swap ? -1 : 1;
+    return {
+      line: (ev.line === null || ev.line === undefined) ? null : ev.line,
+      handi: (ev.handi === null || ev.handi === undefined) ? null : (sgn * ev.handi),
+      provider: ev.provider || '', details: ev.details || '', status: ev.status || '',
+      date: ev.date || '', time: ev.time || '', eventId: ev.eventId || '', swapped: best.swap,
+      snap: st.usOdds ? (st.usOdds.snap || '') : ''
+    };
+  }
+
+  function compareLines(md, st) {
+    var us = findUsOdds(md.lg, st.home, st.away);
+    var usLineAuto = us ? us.line : null;
+    var usHandiAuto = us ? us.handi : null;
+    var mLine = ovNum(st.usLineOv), mHandi = ovNum(st.usHandiOv);
+    var usLine = mLine !== null ? mLine : usLineAuto;
+    var usHandi = mHandi !== null ? mHandi : usHandiAuto;
+    var dLine = (md.curLine !== null && usLine !== null) ? round1(md.curLine - usLine) : null;
+    var dHandi = (md.handi !== null && usHandi !== null) ? round1(md.handi - usHandi) : null;
+    return {
+      available: (usLineAuto !== null || usHandiAuto !== null),
+      us: us, usLineAuto: usLineAuto, usHandiAuto: usHandiAuto,
+      mLine: mLine, mHandi: mHandi, usLine: usLine, usHandi: usHandi,
+      dLine: dLine, dHandi: dHandi,
+      warnLine: (dLine !== null && Math.abs(dLine) >= CMP_WARN),
+      warnHandi: (dHandi !== null && Math.abs(dHandi) >= CMP_WARN)
+    };
+  }
+
   function computeModel(st) {
     var base = expected(st.lg, st.home, st.away);
     var am = autoMatch(st.lg, st.home, st.away);
@@ -433,32 +601,43 @@
     var hId = st.hChip || autoH;
     var aId = st.aChip || autoA;
     var hc = chipById(hId), ac = chipById(aId);
-    var hAdj = hc ? hc.adj : 0, aAdj = ac ? ac.adj : 0;
-    var homeExp = base.homeBase + hAdj;
-    var awayExp = base.awayBase + aAdj;
-    var sum = homeExp + awayExp;
-    var diff = homeExp - awayExp;
+    var model = modelScores(st.lg, st.home, st.away, hId, aId);
+    var homeExp = model.homeExp, awayExp = model.awayExp;
+    var sum = model.total, diff = model.diff;
+
     var openLine = (am && am.firstLine !== null && am.firstLine !== undefined) ? am.firstLine : null;
-    var curLine = (am && am.line !== null && am.line !== undefined) ? am.line : null;
-    var refLine = curLine !== null ? curLine : openLine;
-    var lineDelta = (openLine !== null && curLine !== null) ? curLine - openLine : null;
+    var autoLine = (am && am.line !== null && am.line !== undefined) ? am.line : null;
+    var autoHandi = (am && am.handi !== null && am.handi !== undefined) ? am.handi : null;
+    var lineOv = ovNum(st.lineOv), handiOv = ovNum(st.handiOv);
+    var curLine = lineOv !== null ? lineOv : autoLine;
+    var handi = handiOv !== null ? handiOv : autoHandi;
+    var lineDelta = (openLine !== null && autoLine !== null) ? autoLine - openLine : null;
+    var refLine = curLine;
     var vsLine = refLine !== null ? sum - refLine : null;
-    var handi = (am && am.handi !== null && am.handi !== undefined) ? am.handi : null;
+    var sig = sigmasFor(st.lg);
+
     var out = {
-      homeBase: base.homeBase, awayBase: base.awayBase,
+      lg: st.lg,
+      homeBase: model.homeBase, awayBase: model.awayBase,
       homeN: base.homeN, awayN: base.awayN,
-      hChip: hc, aChip: ac, hAdj: hAdj, aAdj: aAdj,
+      hChip: hc, aChip: ac, hAdj: model.hAdj, aAdj: model.aAdj,
       autoH: autoH, autoA: autoA,
       hOverride: !!st.hChip, aOverride: !!st.aChip,
       target: td, match: am,
+      model: model,
       homeExp: homeExp, awayExp: awayExp, sum: sum, diff: diff,
-      openLine: openLine, curLine: curLine, refLine: refLine,
-      lineDelta: lineDelta, vsLine: vsLine, handi: handi
+      openLine: openLine, autoLine: autoLine, autoHandi: autoHandi,
+      curLine: curLine, refLine: refLine, lineDelta: lineDelta, vsLine: vsLine, handi: handi,
+      lineOv: lineOv, handiOv: handiOv,
+      sigmaTotal: sig.total, sigmaMargin: sig.margin,
+      ouProb: ouProbs(sum, refLine, sig.total),
+      winHome: model.winHome, winAway: model.winAway
     };
     out.ou = ouVerdict(vsLine);
     out.handiV = handiVerdict(handi);
     out.garbage = garbageVerdict(diff, handi);
-    out.lineMove = lineMoveVerdict(openLine, curLine);
+    out.lineMove = lineMoveVerdict(openLine, autoLine);
+    out.cmp = compareLines(out, st);
     return out;
   }
 
@@ -532,8 +711,11 @@
   }
 
   /* ---------------- 상태 ---------------- */
-  /* hChip / aChip: 사용자가 직접 고른 일정 칩(수동 변경)만 저장. 비어 있으면 자동 감지값 사용 */
-  var S = { lg: 'NBA', home: '', away: '', hChip: '', aChip: '' };
+  /* hChip / aChip: 사용자가 직접 고른 일정 칩(수동 변경)만 저장. 비어 있으면 자동 감지값 사용
+     lineOv / handiOv: 사용자가 직접 고친 국내 기준점 / 핸디(홈 기준). null이면 자동값
+     usLineOv / usHandiOv: 해외 라인 수동 비교값(해외 미수집 리그·경기용). null이면 없음 */
+  var S = { lg: 'NBA', home: '', away: '', hChip: '', aChip: '', lineOv: null, handiOv: null, usLineOv: null, usHandiOv: null };
+  function freshOverrides() { S.lineOv = null; S.handiOv = null; S.usLineOv = null; S.usHandiOv = null; }
 
   function pickDefault(lg) {
     var m = idx(lg);
@@ -584,13 +766,15 @@
         S = {
           lg: o.s.lg, home: o.s.home, away: o.s.away,
           hChip: chipById(o.s.hChip) ? o.s.hChip : '',
-          aChip: chipById(o.s.aChip) ? o.s.aChip : ''
+          aChip: chipById(o.s.aChip) ? o.s.aChip : '',
+          lineOv: ovNum(o.s.lineOv), handiOv: ovNum(o.s.handiOv),
+          usLineOv: ovNum(o.s.usLineOv), usHandiOv: ovNum(o.s.usHandiOv)
         };
         return;
       }
     }
     var d = pickDefault('NBA');
-    S = { lg: 'NBA', home: d.home, away: d.away, hChip: '', aChip: '' };
+    S = { lg: 'NBA', home: d.home, away: d.away, hChip: '', aChip: '', lineOv: null, handiOv: null, usLineOv: null, usHandiOv: null };
   }
 
   /* ---------------- 렌더 ---------------- */
@@ -684,35 +868,7 @@
     el('home-exp').innerHTML = expBlock(md.homeExp, md.hChip, true);
     el('away-exp').innerHTML = expBlock(md.awayExp, md.aChip, false);
 
-    /* 기준 라인 박스 — 자동 채움(첫 관측 → 현재) */
-    var oEl = el('open-line-val'), cEl = el('cur-line-val');
-    if (oEl) oEl.textContent = md.openLine !== null ? md.openLine.toFixed(1) : '—';
-    if (cEl) cEl.textContent = md.curLine !== null ? md.curLine.toFixed(1) : '—';
-    var lm = md.lineMove;
-    var lineTxt;
-    if (md.curLine === null) lineTxt = '국내 기준선 없음';
-    else if (md.openLine === null) lineTxt = '첫 관측선 없음';
-    else {
-      var d = md.lineDelta;
-      lineTxt = signed(d) + ' ' + (d < 0 ? '하락' : (d > 0 ? '상승' : '변동 없음'));
-      if (Math.abs(d) >= 3.0) lineTxt += ' ⚠ 급변';
-    }
-    var lineMoveEl = el('line-move');
-    lineMoveEl.textContent = lineTxt;
-    lineMoveEl.className = 'box-sub' + (lm.key === 'alert' ? ' alert' : '');
-    var alertEl = el('line-alert');
-    if (lm.key === 'alert') alertEl.removeAttribute('hidden');
-    else alertEl.setAttribute('hidden', '');
-    var srcEl = el('line-src');
-    if (srcEl) {
-      if (md.match) {
-        srcEl.textContent = md.match.src;
-        srcEl.title = md.match.src + (md.match.firstAt ? ' · 첫 관측 ' + md.match.firstAt : '');
-      } else {
-        srcEl.textContent = '자동 라인 없음';
-        srcEl.title = '';
-      }
-    }
+    renderLineControls(md);
 
     /* 예상 합/차 박스 */
     var expSumEl = el('exp-sum');
@@ -732,6 +888,252 @@
     var sumHandiEl = el('sum-handi');
     sumHandiEl.textContent = md.handi === null ? '핸디 없음' : (fmtHandi(md.handi) + ' (' + hv.short + ')');
     el('sum-handi-sub').textContent = '가비지 타임 ' + gv.label + (md.handi === null ? ' · 핸디 없음' : '');
+
+    /* 언/오 확률 박스 */
+    var probEl = el('ou-prob'), probSub = el('ou-prob-sub'), probSig = el('ou-prob-sig');
+    if (probSig) probSig.textContent = 'σ ' + md.sigmaTotal.toFixed(1);
+    if (probEl) {
+      if (md.ouProb) {
+        probEl.textContent = '오버 ' + Math.round(md.ouProb.over) + '% · 언더 ' + Math.round(md.ouProb.under) + '%';
+        probEl.className = 'box-v small ' + (md.ouProb.over >= 55 ? 'o' : (md.ouProb.under >= 55 ? 'u' : 'even'));
+        if (probSub) probSub.textContent = '기준 ' + md.curLine.toFixed(1) + ' · 예상 ' + md.sum.toFixed(1) + (md.ouProb.push >= 0.5 ? ' · 푸시 ' + Math.round(md.ouProb.push) + '%' : '');
+      } else {
+        probEl.textContent = '기준점 없음';
+        probEl.className = 'box-v small even';
+        if (probSub) probSub.textContent = '기준점을 입력하면 확률 계산';
+      }
+    }
+    renderModel(md);
+  }
+
+  /* v3: 기준점·핸디 직접 수정 칸 — 입력 중인 칸은 건드리지 않는다 */
+  function setInputValue(input, text) {
+    if (!input) return;
+    if (typeof document !== 'undefined' && document.activeElement === input) return;
+    if (input.value !== text) input.value = text;
+  }
+  function renderLineControls(md) {
+    var lineIn = el('line-in'), handiIn = el('handi-in');
+    setInputValue(lineIn, md.curLine !== null ? md.curLine.toFixed(1) : '');
+    setInputValue(handiIn, md.handi !== null ? fmtHandi(md.handi) : '');
+    if (lineIn) lineIn.placeholder = md.autoLine !== null ? '예: ' + md.autoLine.toFixed(1) : '직접 입력';
+    if (handiIn) handiIn.placeholder = md.autoHandi !== null ? '예: ' + fmtHandi(md.autoHandi) : '예: -3.5';
+
+    var anyOv = (md.lineOv !== null || md.handiOv !== null);
+    var badge = el('edit-badge'), reset = el('edit-reset');
+    if (badge) {
+      badge.textContent = anyOv ? '수동 수정됨' : '자동 채움';
+      badge.className = 'edit-badge ' + (anyOv ? 'manual' : 'auto');
+    }
+    if (reset) {
+      if (anyOv) reset.removeAttribute('hidden'); else reset.setAttribute('hidden', '');
+    }
+
+    var lsub = el('line-edit-sub');
+    if (lsub) {
+      if (md.lineOv !== null) lsub.textContent = '수동 입력 ' + md.curLine.toFixed(1) + ' · 자동 ' + (md.autoLine !== null ? md.autoLine.toFixed(1) : '없음');
+      else if (md.autoLine !== null) lsub.textContent = '자동 ' + md.autoLine.toFixed(1) + ' · 첫관측 ' + (md.openLine !== null ? md.openLine.toFixed(1) : '—');
+      else lsub.textContent = '자동 기준선 없음 — 숫자를 직접 입력';
+    }
+    var hsub = el('handi-edit-sub');
+    if (hsub) {
+      var hp = [];
+      if (md.handiOv !== null) hp.push('수동 입력 ' + fmtHandi(md.handi) + ' · 자동 ' + (md.autoHandi !== null ? fmtHandi(md.autoHandi) : '없음'));
+      else if (md.autoHandi !== null) hp.push('자동 ' + fmtHandi(md.autoHandi) + ' (＋=홈이 받음)');
+      else hp.push('자동 핸디 없음 — 숫자를 직접 입력');
+      hsub.textContent = hp.join(' · ');
+    }
+
+    /* 라인 이동(첫 관측 → 자동 현재) — 시장 자동값 기준 */
+    var lm = md.lineMove;
+    var lineMoveEl = el('line-move'), alertEl = el('line-alert'), srcEl = el('line-src');
+    if (lineMoveEl) {
+      var lineTxt;
+      if (md.autoLine === null) lineTxt = '국내 기준선 없음';
+      else if (md.openLine === null) lineTxt = '첫 관측선 없음';
+      else {
+        var d = md.lineDelta;
+        lineTxt = '첫관측 ' + md.openLine.toFixed(1) + ' → 자동 현재 ' + md.autoLine.toFixed(1) + ' · ' + signed(d) + ' ' + (d < 0 ? '하락' : (d > 0 ? '상승' : '변동 없음'));
+      }
+      lineMoveEl.textContent = lineTxt;
+      lineMoveEl.className = 'edit-move' + (lm.key === 'alert' ? ' alert' : '');
+    }
+    if (alertEl) {
+      if (lm.key === 'alert') alertEl.removeAttribute('hidden');
+      else alertEl.setAttribute('hidden', '');
+    }
+    if (srcEl) {
+      if (md.match) {
+        srcEl.textContent = md.match.src;
+        srcEl.title = md.match.src + (md.match.firstAt ? ' · 첫 관측 ' + md.match.firstAt : '');
+      } else {
+        srcEl.textContent = '자동 라인 없음';
+        srcEl.title = '';
+      }
+    }
+  }
+
+  function renderModel(md) {
+    var m = md.model;
+    el('mdl-home').textContent = md.homeExp.toFixed(1);
+    el('mdl-away').textContent = md.awayExp.toFixed(1);
+    el('mdl-total').textContent = md.sum.toFixed(1);
+    el('mdl-win-h').textContent = Math.round(md.winHome) + '%';
+    el('mdl-win-a').textContent = Math.round(md.winAway) + '%';
+    var tag = el('model-tag');
+    if (tag) tag.textContent = m.src;
+    var op = el('mdl-over'), up = el('mdl-under');
+    if (md.ouProb) {
+      op.textContent = Math.round(md.ouProb.over) + '%';
+      up.textContent = Math.round(md.ouProb.under) + '%';
+    } else {
+      op.textContent = '—';
+      up.textContent = '—';
+    }
+    var pl = el('mdl-prob-line');
+    if (pl) {
+      if (md.ouProb) {
+        pl.textContent = '기준점 ' + md.curLine.toFixed(1) + ' 대비 · 예상 ' + md.sum.toFixed(1) + ' (차 ' + signed(md.vsLine) + ') · 정규분포 σ ' + md.sigmaTotal.toFixed(1) +
+          (md.ouProb.push >= 0.5 ? ' · 푸시 ' + Math.round(md.ouProb.push) + '%' : '');
+      } else {
+        pl.textContent = '기준점이 없어 언/오 확률을 계산하지 않습니다';
+      }
+    }
+    var basis = el('mdl-basis');
+    if (basis) basis.textContent = '근거: ' + m.basis;
+  }
+
+  function fmtDelta(v) {
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    var r = round1(v);
+    if (Math.abs(r) < 0.05) return '0.0';
+    return (r > 0 ? '+' : '-') + Math.abs(r).toFixed(1);
+  }
+  function dirWord(v) {
+    var r = round1(v);
+    if (Math.abs(r) < 0.05) return '한국 = 해외';
+    return '한국이 ' + Math.abs(r).toFixed(1) + (r > 0 ? ' 높음' : ' 낮음');
+  }
+  function shortSnap(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(s || ''));
+    if (!m) return String(s || '');
+    return Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] + ':' + m[5];
+  }
+
+  function renderCompare(md) {
+    var c = md.cmp;
+    var meta = el('cmp-meta');
+    var us = c.us;
+    if (meta) meta.textContent = c.available ? ((us.provider || 'ESPN') + ' · ' + shortSnap(us.snap) + ' 수집') : '해외 미수집';
+
+    var cells = [
+      { key: 'handi', kr: md.handi !== null ? fmtHandi(md.handi) : null, us: c.usHandi, d: c.dHandi, warn: c.warnHandi },
+      { key: 'line', kr: md.curLine !== null ? md.curLine.toFixed(1) : null, us: c.usLine, d: c.dLine, warn: c.warnLine }
+    ];
+    var warns = [];
+    cells.forEach(function (x) {
+      var krEl = el('cmp-' + x.key + '-kr'), usEl = el('cmp-' + x.key + '-us'), dEl = el('cmp-' + x.key + '-d'), rowEl = el('cmp-' + x.key + '-row');
+      if (krEl) krEl.textContent = x.kr !== null ? x.kr : '기준선 없음';
+      if (usEl) usEl.textContent = x.us !== null ? (x.key === 'handi' ? fmtHandi(x.us) : x.us.toFixed(1)) : '미수집';
+      if (dEl) {
+        if (x.d === null) dEl.innerHTML = '<b>—</b>';
+        else dEl.innerHTML = '<b>' + fmtDelta(x.d) + (x.warn ? ' ⚠️' : '') + '</b><small>' + escHtml(dirWord(x.d)) + '</small>';
+      }
+      if (rowEl) rowEl.className = 'cmp-row' + (x.warn ? ' warn' : '');
+      if (x.warn) warns.push((x.key === 'handi' ? '핸디 ' : '언오바 ') + Math.abs(x.d).toFixed(1) + ' 차 — ' + dirWord(x.d));
+    });
+
+    var warnEl = el('cmp-warn');
+    if (warnEl) {
+      if (warns.length) {
+        warnEl.innerHTML = '<b>⚠️ 배당/라인 차이 주의</b><span>' + escHtml(warns.join(' · ')) + '</span>';
+        warnEl.removeAttribute('hidden');
+      } else {
+        warnEl.setAttribute('hidden', '');
+      }
+    }
+
+    var manualEl = el('cmp-manual');
+    if (manualEl) {
+      if (c.available) manualEl.setAttribute('hidden', '');
+      else manualEl.removeAttribute('hidden');
+    }
+    var usHandiIn = el('us-handi-in'), usLineIn = el('us-line-in');
+    setInputValue(usHandiIn, c.mHandi !== null ? fmtHandi(c.mHandi) : '');
+    setInputValue(usLineIn, c.mLine !== null ? String(c.mLine) : '');
+
+    var stEl = el('cmp-status');
+    if (stEl) {
+      if (c.available) {
+        var stt = us && us.status ? ('ESPN 상태 ' + us.status + (us.status !== 'Scheduled' ? ' · 경기 전 마지막 값' : '')) : '';
+        stEl.textContent = '해외 출처: ' + (us.provider || 'ESPN') + (us.details ? ' (' + us.details + ')' : '') + (stt ? ' · ' + stt : '') + ' · ' + us.date + ' ' + us.time + ' (KST)' + (us.swapped ? ' · 홈·원정 반전 보정' : '');
+      } else {
+        stEl.textContent = md.lg === 'NBA'
+          ? '이 경기는 ESPN에 해외 배당이 없습니다 — 아래 수동 비교 칸에 해외 배당사 값을 넣으면 Δ를 계산합니다.'
+          : 'KBL·WKBL은 무료 공개 해외 배당 API가 없어 해외 미수집입니다 — 아래 수동 비교 칸에 해외 배당사 값을 넣으면 Δ를 계산합니다.';
+      }
+    }
+  }
+
+  /* 수동 수정: 기준점·핸디 입력 → 상태 반영 후 즉시 재계산 */
+  function setLineOverride(which, raw) {
+    var empty = (raw === '' || raw === null || raw === undefined);
+    var v = numOrNull(raw);
+    if (which === 'line') {
+      if (empty) { S.lineOv = null; return true; }
+      if (v === null || v < 1) return false;
+      S.lineOv = round1(v);
+      return true;
+    }
+    if (which === 'handi') {
+      if (empty) { S.handiOv = null; return true; }
+      if (v === null) return false;
+      S.handiOv = round1(v);
+      return true;
+    }
+    return false;
+  }
+  function setUsOverride(which, raw) {
+    var empty = (raw === '' || raw === null || raw === undefined);
+    var v = numOrNull(raw);
+    if (which === 'line') {
+      if (empty) { S.usLineOv = null; return true; }
+      if (v === null || v < 1) return false;
+      S.usLineOv = round1(v);
+      return true;
+    }
+    if (which === 'handi') {
+      if (empty) { S.usHandiOv = null; return true; }
+      if (v === null) return false;
+      S.usHandiOv = round1(v);
+      return true;
+    }
+    return false;
+  }
+  function onManualInput(which, raw) {
+    var ok = setLineOverride(which, raw);
+    if (ok) renderComputed();
+    return ok;
+  }
+  function onUsInput(which, raw) {
+    var ok = setUsOverride(which, raw);
+    if (ok) renderComputed();
+    return ok;
+  }
+  function stepValue(which, delta) {
+    var md = computeModel(S);
+    var cur = (which === 'line') ? md.curLine : md.handi;
+    var base = (cur !== null) ? cur : (which === 'handi' ? 0 : null);
+    if (base === null) return false; /* 기준선 없음 → 직접 입력 */
+    var nv = round1(base + Number(delta));
+    if (which === 'line') { if (nv < 1) return false; S.lineOv = nv; }
+    else S.handiOv = nv;
+    renderComputed();
+    return true;
+  }
+  function resetLineOverrides() {
+    S.lineOv = null; S.handiOv = null;
+    renderComputed();
   }
 
   function autoFmt(key, v) {
@@ -1015,6 +1417,7 @@
     var md = computeModel(S);
     renderChips(md);
     renderSummary(md);
+    renderCompare(md);
     renderMatrix();
     renderFilters(md);
     renderTables();
@@ -1025,6 +1428,7 @@
     var md = computeModel(S);
     renderChips(md);
     renderSummary(md);
+    renderCompare(md);
     renderFilters(md);
     saveSession();
   }
@@ -1040,11 +1444,15 @@
       S.away = value;
     }
     S.hChip = ''; S.aChip = '';
+    freshOverrides();
     renderAll();
   }
   function swapTeams() {
     var t = S.home; S.home = S.away; S.away = t;
     var c = S.hChip; S.hChip = S.aChip; S.aChip = c;
+    /* 홈 기준 핸디는 홈·원정이 바뀌면 부호가 반대가 된다 */
+    if (S.handiOv !== null) S.handiOv = round1(-S.handiOv);
+    if (S.usHandiOv !== null) S.usHandiOv = round1(-S.usHandiOv);
     renderAll();
   }
   function onChipClick(e) {
@@ -1067,7 +1475,7 @@
       var lg = b.getAttribute('data-lg');
       if (!lg || lg === S.lg || LEAGUES.indexOf(lg) < 0) return;
       var d = pickDefault(lg);
-      S = { lg: lg, home: d.home, away: d.away, hChip: '', aChip: '' };
+      S = { lg: lg, home: d.home, away: d.away, hChip: '', aChip: '', lineOv: null, handiOv: null, usLineOv: null, usHandiOv: null };
       renderAll();
     });
     el('home-sel').addEventListener('change', function (e) { onTeamChange('home', e.target.value); });
@@ -1077,6 +1485,34 @@
     el('away-chips').addEventListener('click', onChipClick);
     var reset = el('sched-reset');
     if (reset) reset.addEventListener('click', resetAutoChips);
+    /* v3: 기준점·핸디 직접 수정 */
+    function bindManualInput(id, which, isUs) {
+      var inp = el(id);
+      if (!inp) return;
+      inp.addEventListener('input', function (e) {
+        if (isUs) onUsInput(which, e.target.value); else onManualInput(which, e.target.value);
+      });
+      inp.addEventListener('blur', function () { renderComputed(); });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); if (e.target.blur) e.target.blur(); }
+      });
+    }
+    bindManualInput('line-in', 'line', false);
+    bindManualInput('handi-in', 'handi', false);
+    bindManualInput('us-line-in', 'line', true);
+    bindManualInput('us-handi-in', 'handi', true);
+    var editBox = el('edit-box');
+    if (editBox) {
+      editBox.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('.step-btn') : null;
+        if (!b) return;
+        var tgt = b.getAttribute('data-target'), stp = Number(b.getAttribute('data-step'));
+        if (!isFinite(stp)) return;
+        stepValue(tgt, stp);
+      });
+    }
+    var ereset = el('edit-reset');
+    if (ereset) ereset.addEventListener('click', resetLineOverrides);
     el('rev-save').addEventListener('click', addReview);
     el('rev-memo').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); addReview(); }
@@ -1105,7 +1541,12 @@
     lineMoveVerdict: lineMoveVerdict, barWidths: barWidths, signed: signed, fmtHandi: fmtHandi,
     mdToDate: mdToDate, isoToDate: isoToDate, teamGames: teamGames,
     autoMatch: autoMatch, autoChipFor: autoChipFor, autoDetail: autoDetail, targetDateFor: targetDateFor,
-    statsTeam: statsTeam, pickDefault: pickDefault, pickLineEntry: pickLineEntry
+    statsTeam: statsTeam, pickDefault: pickDefault, pickLineEntry: pickLineEntry,
+    modelScores: modelScores, findUsOdds: findUsOdds, compareLines: compareLines,
+    ouProbs: ouProbs, normCdf: normCdf, numOrNull: numOrNull, sigmasFor: sigmasFor,
+    onManualInput: onManualInput, onUsInput: onUsInput, stepValue: stepValue,
+    resetLineOverrides: resetLineOverrides, renderComputed: renderComputed, renderAll: renderAll,
+    state: function () { return S; }
   };
   if (typeof window !== 'undefined') window.BB = BB;
 

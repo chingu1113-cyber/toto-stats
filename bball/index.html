@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>농구 전용</title>
-<meta name="description" content="NBA · KBL 남농 · WKBL 여농 베트맨 U/O 분석 — 일정(B2B·원정 3연전)·기준선·핸디 자동 감지 · ESPN NBA 고급 지표 · 팀 성향 4분류 · 핸디 5.5↑ 선별 · 복기 태그.">
+<meta name="description" content="NBA · KBL 남농 · WKBL 여농 베트맨 U/O 분석 — 기준점·핸디 직접 수정 + 자동 복귀 · 컴퓨터 예상 스코어 모델(ORtg·DRtg·Pace·홈이점·일정·폼) · 정규분포 승리/언오 확률 · 한국(베트맨) vs 해외(ESPN) 라인 차이 감시 · 일정(B2B·원정 3연전) 자동 감지 · 핸디 5.5↑ 선별 · 복기 태그.">
 <meta name="theme-color" content="#0B1220">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -71,18 +71,35 @@
       <div class="sched-note" id="away-sched-note"></div>
     </div>
 
-    <div class="boxes">
-      <div class="box">
-        <div class="box-k">국내 기준 라인</div>
-        <div class="line-row">
-          <span class="line-val" id="open-line-val">—</span>
-          <span class="arrow">→</span>
-          <span class="line-val cur" id="cur-line-val">—</span>
-        </div>
-        <div class="box-sub" id="line-move">-</div>
-        <div class="line-alert" id="line-alert" hidden>±3.0↑ 급변</div>
-        <div class="box-src" id="line-src"></div>
+    <!-- v3: 국내 기준점 · 핸디 직접 수정 -->
+    <div class="edit-box" id="edit-box">
+      <div class="edit-head">
+        <span class="edit-title">국내 기준점 · 핸디 직접 수정</span>
+        <span class="edit-badge auto" id="edit-badge">자동 채움</span>
+        <button type="button" class="edit-reset" id="edit-reset" hidden>↺ 자동 복귀</button>
       </div>
+      <div class="edit-row">
+        <span class="edit-lbl">기준점</span>
+        <button type="button" class="step-btn" data-target="line" data-step="-0.5" aria-label="기준점 0.5 내리기">−0.5</button>
+        <input id="line-in" class="edit-in" type="text" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="국내 기준점 직접 입력">
+        <button type="button" class="step-btn" data-target="line" data-step="0.5" aria-label="기준점 0.5 올리기">+0.5</button>
+        <span class="edit-sub" id="line-edit-sub">—</span>
+      </div>
+      <div class="edit-row">
+        <span class="edit-lbl">핸디<small>홈 기준</small></span>
+        <button type="button" class="step-btn" data-target="handi" data-step="-0.5" aria-label="핸디 0.5 내리기">−0.5</button>
+        <input id="handi-in" class="edit-in" type="text" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="핸디 직접 입력">
+        <button type="button" class="step-btn" data-target="handi" data-step="0.5" aria-label="핸디 0.5 올리기">+0.5</button>
+        <span class="edit-sub" id="handi-edit-sub">—</span>
+      </div>
+      <div class="edit-foot">
+        <span class="edit-move" id="line-move">-</span>
+        <span class="line-alert" id="line-alert" hidden>±3.0↑ 급변</span>
+        <span class="edit-src" id="line-src"></span>
+      </div>
+    </div>
+
+    <div class="boxes">
       <div class="box">
         <div class="box-k">보정 예상 합 / 차</div>
         <div class="box-v" id="exp-sum">-</div>
@@ -93,9 +110,73 @@
         <div class="box-v small" id="sum-handi">-</div>
         <div class="box-sub" id="sum-handi-sub">-</div>
       </div>
+      <div class="box">
+        <div class="box-k">언/오 확률 <small class="box-k-s" id="ou-prob-sig">σ 11.5</small></div>
+        <div class="box-v small" id="ou-prob">-</div>
+        <div class="box-sub" id="ou-prob-sub">-</div>
+      </div>
     </div>
-    <div class="note">※ 기준 라인·핸디는 샤프픽·NB_DATA에서 자동으로 채웁니다(입력칸 없음). 첫관측은 베트맨 개장 라인이 아니라 샤프픽에서 처음 잡힌 라인입니다.</div>
+
+    <div class="model" id="model-box">
+      <div class="model-head">
+        <span class="model-title">🧮 컴퓨터 예상 스코어 모델</span>
+        <span class="model-tag" id="model-tag">—</span>
+      </div>
+      <div class="model-score">
+        <div class="ms-team home"><span class="ms-lbl">홈</span><b id="mdl-home">—</b></div>
+        <div class="ms-total">예상 총점 <b id="mdl-total">—</b></div>
+        <div class="ms-team away"><span class="ms-lbl">원정</span><b id="mdl-away">—</b></div>
+      </div>
+      <div class="model-grid">
+        <div class="mg-cell"><span>홈 승리</span><b id="mdl-win-h">—</b></div>
+        <div class="mg-cell"><span>원정 승리</span><b id="mdl-win-a">—</b></div>
+        <div class="mg-cell o"><span>기준점 오버</span><b id="mdl-over">—</b></div>
+        <div class="mg-cell u"><span>기준점 언더</span><b id="mdl-under">—</b></div>
+      </div>
+      <div class="model-prob" id="mdl-prob-line">—</div>
+      <div class="model-basis" id="mdl-basis">—</div>
+    </div>
+
+    <div class="note">※ 기준점·핸디는 샤프픽·NB_DATA에서 자동으로 채웁니다. 숫자 칸을 눌러 직접 고치거나 −0.5/+0.5로 조정하면 보정 예상 합/차 · 언/오 판정 · 핸디 5.5↑ 선별 · 한국 vs 해외 Δ가 바로 다시 계산됩니다(↺ 자동 복귀 가능). 첫관측은 베트맨 개장 라인이 아니라 샤프픽에서 처음 잡힌 라인입니다.</div>
     <div class="note">※ 1.5~4.5 초접전 핸디는 노이즈 커서 기본 패스 · 5.5↑ 구간에서만 선별!</div>
+    <div class="note">※ 승리·언/오 확률은 정규분포 가정(σ 총점 11.5 · 마진 11.5 / KBL·WKBL 11.0 · 10.5) 기반 모델 추정치입니다.</div>
+  </section>
+
+  <!-- ===== 한국 vs 해외 라인 비교 (배당작기 감시) ===== -->
+  <section class="card" id="card-compare">
+    <div class="card-top">
+      <h2>한국 vs 해외 라인 비교 — 배당작기 감시</h2>
+      <span id="cmp-meta">해외 미수집</span>
+    </div>
+    <div class="cmp-tbl">
+      <div class="cmp-row cmp-head">
+        <div>구분</div><div>한국 (베트맨)</div><div>해외</div><div>Δ</div>
+      </div>
+      <div class="cmp-row" id="cmp-handi-row">
+        <div class="cmp-k">핸디<small>홈 기준</small></div>
+        <div class="cmp-kr" id="cmp-handi-kr">—</div>
+        <div class="cmp-us" id="cmp-handi-us">—</div>
+        <div class="cmp-d" id="cmp-handi-d">—</div>
+      </div>
+      <div class="cmp-row" id="cmp-line-row">
+        <div class="cmp-k">언오바<small>기준점</small></div>
+        <div class="cmp-kr" id="cmp-line-kr">—</div>
+        <div class="cmp-us" id="cmp-line-us">—</div>
+        <div class="cmp-d" id="cmp-line-d">—</div>
+      </div>
+    </div>
+    <div class="cmp-warn" id="cmp-warn" hidden></div>
+    <div class="cmp-manual" id="cmp-manual" hidden>
+      <div class="cmp-manual-title">해외 미수집 — 해외 배당사 화면의 기준값을 직접 넣으면 Δ를 계산합니다</div>
+      <div class="cmp-manual-row">
+        <span class="cm-lbl">해외 핸디</span>
+        <input id="us-handi-in" class="num-in cmp-in" type="text" inputmode="decimal" autocomplete="off" placeholder="예: -5.5" aria-label="해외 핸디 직접 입력">
+        <span class="cm-lbl">해외 언오바</span>
+        <input id="us-line-in" class="num-in cmp-in" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 170.5" aria-label="해외 언오바 직접 입력">
+      </div>
+    </div>
+    <div class="cmp-status" id="cmp-status"></div>
+    <div class="note">※ 해외 라인 = ESPN 공개 API(scoreboard · core odds)의 Draft Kings 값. 핸디는 홈팀 기준(+ = 홈이 받음, − = 홈이 줌). KBL·WKBL은 무료 공개 배당 API가 없어 해외 미수집 + 수동 비교 칸만 제공합니다(값을 지어내지 않음). |Δ| ≥ 1.0 이면 ⚠️ 배당/라인 차이 주의.</div>
   </section>
 
   <!-- ===== 2. 중단 비교 매트릭스 ===== -->
@@ -204,8 +285,8 @@
   </section>
 
   <footer class="foot">
-    <div>농구 전용 v2 · NBA · KBL 남농 · WKBL 여농 · 베트맨 U/O 기록</div>
-    <div>데이터: 4방통계 NB_DATA(2027-01-02 기준) · NBA 지표 ESPN 공개 API · 자동 라인 샤프픽 캐시 · <a href="../hub/">4방통계로 돌아가기</a></div>
+    <div>농구 전용 v3 · NBA · KBL 남농 · WKBL 여농 · 베트맨 U/O 기록 · 예상 스코어 모델 · 한국 vs 해외 라인 비교</div>
+    <div>데이터: 4방통계 NB_DATA(2027-01-02 기준) · NBA 지표·일정·해외 라인 ESPN 공개 API · 자동 라인 샤프픽 캐시 · <a href="../hub/">4방통계로 돌아가기</a></div>
   </footer>
 </div>
 <script src="./stats.js"></script>

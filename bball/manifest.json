@@ -1,7 +1,7 @@
 {
   "name": "농구 전용",
   "short_name": "농구",
-  "description": "NBA · KBL 남농 · WKBL 여농 베트맨 U/O 분석 — 일정(B2B·원정 3연전)·기준선·핸디 자동 감지 · ESPN NBA 고급 지표(ORtg·DRtg·Pace·3점 시도율·자유투 비율·턴오버율) · 팀 성향 4분류 · 핸디 5.5↑ 선별 · 복기 태그.",
+  "description": "NBA · KBL 남농 · WKBL 여농 베트맨 U/O 분석 — 기준점·핸디 직접 수정 + 자동 복귀 · 컴퓨터 예상 스코어 모델(ORtg·DRtg·Pace·홈이점·일정·최근 폼) · 정규분포 승리/언오 확률 · 한국(베트맨) vs 해외(ESPN) 라인 비교 · 일정(B2B·원정 3연전) 자동 감지 · 핸디 5.5↑ 선별 · 복기 태그.",
   "lang": "ko",
   "dir": "ltr",
   "id": "./",
