@@ -306,6 +306,57 @@
   .wldcs-btn.del { margin-left:auto; background:#FEF2F2; border-color:#FCA5A5; color:#B91C1C; }
   .wldcs-copybox { display:block; width:100%; margin-top:6px; border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-family:inherit; font-size:10.5px; font-weight:700; line-height:1.5; padding:6px 7px; min-height:78px; resize:vertical; user-select:text; -webkit-user-select:text; }
   .wldcs-note { font-size:9.5px; color:#64748B; padding:7px 3px 1px; line-height:1.45; }
+  /* ===== v2: 복수·쓰리마킹 경우의 수 전개 (최소~최대 범위 · #wldc-expand) ===== */
+  .wldc-sum-big.range { font-size:17.5px; letter-spacing:-0.02em; }
+  .wldc-sum-acts { display:flex; align-items:center; gap:5px; margin-left:auto; flex:0 0 auto; }
+  .wldc-ex-toggle { appearance:none; -webkit-appearance:none; background:#4F46E5; border:0; color:#fff; border-radius:10px; padding:8px 10px; font-size:10.5px; font-weight:800; min-height:38px; cursor:pointer; white-space:nowrap; }
+  .wldc-ex-toggle:active { transform:scale(.97); }
+  .wldc-ex { margin:10px 0 0; background:#fff; border:1px solid #C7D2FE; border-radius:14px; padding:10px 5px 9px; }
+  .wldc-ex[hidden] { display:none !important; }
+  .wldc-ex-head { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:0 2px; }
+  .wldc-ex-title { font-size:14px; font-weight:800; color:#1E1B4B; line-height:1.25; letter-spacing:-0.02em; }
+  .wldc-ex-sub { font-size:10px; font-weight:800; color:#334155; margin-top:6px; padding:0 2px; line-height:1.45; overflow-wrap:anywhere; letter-spacing:-0.02em; }
+  .wldc-ex-x { appearance:none; -webkit-appearance:none; flex:0 0 auto; background:#F1F5F9; border:1px solid #CBD5E1; color:#475569; border-radius:8px; padding:4px 9px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; }
+  .wldc-ex-chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; padding:0 2px; }
+  .wldc-ex-chip { appearance:none; -webkit-appearance:none; background:#F8FAFC; border:1px solid #CBD5E1; color:#475569; border-radius:999px; padding:5px 9px; font-size:9.5px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; line-height:1.2; }
+  .wldc-ex-chip.on { background:#1E1B4B; border-color:#1E1B4B; color:#fff; }
+  .wldc-ex-chip.on.green { background:#059669; border-color:#059669; color:#fff; }
+  .wldc-ex-chip:active { transform:scale(.97); }
+  .wldc-ex-scroll { margin-top:7px; overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid #D5DCE6; border-radius:9px; background:#fff; }
+  .wldc-ex-scroll[hidden] { display:none !important; }
+  .wldc-ex-table { width:100%; min-width:316px; border-collapse:collapse; table-layout:fixed; }
+  .wldc-ex-table th { background:#EEF2F7; color:#334155; font-size:8.5px; font-weight:800; padding:5px 1px; border-bottom:1px solid #C4CDD9; border-right:1px solid #E2E8F0; white-space:nowrap; text-align:center; letter-spacing:-0.03em; line-height:1.2; }
+  .wldc-ex-table td { font-size:9.5px; font-weight:700; color:#1E293B; padding:3px 1px; border-bottom:1px solid #E8ECF1; text-align:center; white-space:nowrap; vertical-align:middle; line-height:1.2; }
+  .wldc-ex-tr { cursor:pointer; background:#fff; }
+  .wldc-ex-tr.alt { background:#F8FAFC; }
+  .wldc-ex-tr.sel { background:#EEF2FF; }
+  .wldc-ex-tr.pass td.t-no { box-shadow:inset 2px 0 0 #22C55E; color:#15803D; }
+  .wldc-ex-tr.fail td.t-no { box-shadow:inset 2px 0 0 #F87171; color:#B91C1C; }
+  .wldc-ex-table td.t-no { font-size:9px; font-weight:800; color:#64748B; }
+  .wldc-ex-table td.t-exp { text-align:right; padding-right:3px; font-size:9.5px; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums; letter-spacing:-0.03em; }
+  .wldc-ex-table td.t-prize { text-align:right; padding-right:3px; font-size:8.5px; font-weight:800; color:#B45309; font-variant-numeric:tabular-nums; letter-spacing:-0.04em; }
+  .wldc-ex-table td.t-g { padding:2px 0.5px; }
+  .wldc-ex-tile { display:flex; align-items:center; justify-content:center; width:100%; height:19px; border-radius:3px; color:#fff; font-size:9px; font-weight:800; line-height:1; }
+  .wldc-ex-tile.s { background:#2563EB; }
+  .wldc-ex-tile.d { background:#16A34A; }
+  .wldc-ex-tile.l { background:#EA580C; }
+  .wldc-ex-act td { padding:0; border-bottom:1px solid #C7D2FE; background:#EEF2FF; text-align:left; font-weight:700; white-space:normal; }
+  .wldc-ex-act-in { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; padding:6px 7px; }
+  .wldc-ex-act-info { flex:1 1 auto; min-width:0; font-size:9.5px; font-weight:800; color:#1E1B4B; line-height:1.45; overflow-wrap:anywhere; }
+  .wldc-ex-act-btns { display:flex; gap:4px; margin-left:auto; }
+  .wldc-ex-act-btn { appearance:none; -webkit-appearance:none; border:1px solid; border-radius:7px; padding:0 10px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; }
+  .wldc-ex-act-btn.apply { background:#2563EB; border-color:#2563EB; color:#fff; }
+  .wldc-ex-act-btn.cart { background:#059669; border-color:#059669; color:#fff; }
+  .wldc-ex-act-btn:active { transform:scale(.97); }
+  .wldc-ex-bd { display:inline-block; border-radius:999px; padding:1px 5px; font-size:8.5px; font-weight:800; border:1px solid; white-space:nowrap; line-height:1.25; }
+  .wldc-ex-bd.ok { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldc-ex-bd.no { background:#FEE2E2; border-color:#FCA5A5; color:#B91C1C; }
+  .wldc-ex-more { appearance:none; -webkit-appearance:none; display:block; width:100%; margin-top:7px; background:#EEF2FF; border:1px solid #A5B4FC; color:#3730A3; border-radius:10px; padding:8px 0; font-size:10.5px; font-weight:800; min-height:36px; cursor:pointer; }
+  .wldc-ex-more[hidden] { display:none !important; }
+  .wldc-ex-empty { font-size:10.5px; font-weight:800; color:#B45309; background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:8px 9px; line-height:1.5; margin-top:7px; }
+  .wldc-ex-empty[hidden] { display:none !important; }
+  .wldc-ex-copybox { display:block; width:100%; margin-top:7px; border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-family:inherit; font-size:10.5px; font-weight:700; line-height:1.5; padding:6px 7px; min-height:78px; resize:vertical; user-select:text; -webkit-user-select:text; }
+  .wldc-ex-copybox[hidden] { display:none !important; }
 </style>
 </head>
 <body>
@@ -374,6 +425,37 @@
           <span class="r">남은 인원↓</span>
         </div>
         <div id="wldc-rows"></div>
+        <div class="wldc-ex" id="wldc-expand" hidden>
+          <div class="wldc-ex-head">
+            <div class="wldc-ex-title">경우의 수 조합 리스트</div>
+            <button type="button" class="wldc-ex-x" id="wldc-ex-x">닫기</button>
+          </div>
+          <div class="wldc-ex-sub" id="wldc-ex-sub">전체조합수: 0  |  필터조합수: 0</div>
+          <div class="wldc-ex-chips" id="wldc-ex-chips">
+            <button type="button" class="wldc-ex-chip on" id="wldc-ex-sort-asc">희소순 (인원 적은 순)</button>
+            <button type="button" class="wldc-ex-chip" id="wldc-ex-sort-desc">인기순 (인원 많은 순)</button>
+            <button type="button" class="wldc-ex-chip" id="wldc-ex-under5" aria-pressed="false">5명 미만만</button>
+            <button type="button" class="wldc-ex-chip" id="wldc-ex-passonly" aria-pressed="false">켜진 필터 통과만</button>
+          </div>
+          <div class="wldc-ex-empty" id="wldc-ex-empty" hidden></div>
+          <div class="wldc-ex-scroll" id="wldc-ex-scroll">
+            <table class="wldc-ex-table" aria-label="경우의 수 조합 테이블">
+              <colgroup>
+                <col style="width:22px"><col style="width:41px"><col style="width:60px">
+                <col><col><col><col><col><col><col><col><col><col><col><col><col><col>
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>No</th><th>예상인원</th><th>예상적중금</th>
+                  <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th>
+                </tr>
+              </thead>
+              <tbody id="wldc-ex-list"></tbody>
+            </table>
+          </div>
+          <button type="button" class="wldc-ex-more" id="wldc-ex-more" hidden>더 보기 (+100)</button>
+          <textarea class="wldc-ex-copybox" id="wldc-ex-copybox" readonly hidden aria-label="복사용 텍스트"></textarea>
+        </div>
       </div>
 
       <div id="wldc-three" hidden>
@@ -429,7 +511,10 @@
           </div>
           <div class="wldc-sum-mid">
             <div class="wldc-sum-combos" id="wldc-s-combos">조합: 4조합 · 4,000원</div>
-            <button type="button" class="wldc-save" id="wldc-save-btn">내 픽으로 저장</button>
+            <div class="wldc-sum-acts">
+              <button type="button" class="wldc-ex-toggle" id="wldc-exp-toggle" hidden>경우의 수 보기 ▼</button>
+              <button type="button" class="wldc-save" id="wldc-save-btn">내 픽으로 저장</button>
+            </div>
           </div>
           <button type="button" class="wldc-sum-3way" id="wldc-sum-3way">
             <span class="k">3파전 (42점 만점)</span>
@@ -667,6 +752,28 @@
     if (!isFinite(p)) p = 0;
     return Math.max(3, Math.min(100, p));
   }
+  /* v2: 경우의 수 범위·조합 행 숫자 포맷 — <1 → 0.12 / <100 → 12.4 / ≥100 → 500 */
+  function fmtExpVal(w) {
+    if (!isFinite(w)) return '-';
+    if (w >= 100) return comma(Math.round(w));
+    if (w >= 1) return w.toFixed(1);
+    if (w >= 0.01) return w.toFixed(2);
+    if (w >= 0.001) return w.toFixed(3);
+    if (w >= 0.0001) return w.toFixed(4);
+    if (w > 0) return w.toExponential(1);
+    return '0';
+  }
+  function fmtExp(w) { return fmtExpVal(w) + '명'; }
+  /* v2: 조합 테이블 예상인원 — 소수 4자리 고정(100 미만) · 100 이상은 소수 1자리/정수 */
+  function fmtExPeople(w) {
+    if (!isFinite(w)) return '-';
+    if (w >= 1000) return comma(Math.round(w));
+    if (w >= 100) return w.toFixed(1);
+    if (w >= 0.00005) return w.toFixed(4);
+    if (w > 0) return '<0.0001';
+    return '0.0000';
+  }
+  function exHtmlNum(s) { return String(s).replace(/</g, '&lt;'); }
   /* v55: 그룹 안 단독 선택 기호별 개수 [승, 무, 패] — 복수 선택은 쏠림 계산에서 제외 (evalFilters·자동마킹·추천 공통) */
   function clusterCounts(g) {
     const c = [0, 0, 0];
@@ -1454,10 +1561,349 @@
     }).join('');
   }
 
+  /* ---------- v2: 복수·쓰리마킹 경우의 수 전개 (무제한 정확 계산 · 50,000조합 청크 전개) ---------- */
+  const EX_FULL_MAX = 50000;           /* 전체조합수 ≤ 50,000 → 전수 전개 */
+  const EX_SCAN_MAX = 50000;           /* 50,000 초과 → 희소/인기 상위 추출용 스캔 상한 (전체 수는 항상 정확히 계산) */
+  const EX_CHUNK = 1500;               /* 청크당 처리 조합 수 — 메인 스레드 멈춤 방지 */
+  const EX_PAGE = 100;                 /* 화면 렌더 100개 + 더 보기 (+100) */
+  let exOpen = false;
+  let exSort = 'asc';                  /* asc = 희소순(인원 적은 순), desc = 인기순(인원 많은 순) */
+  let exUnder5 = false;
+  let exPassOnly = false;
+  let exLimit = EX_PAGE;
+  let exSelKey = null;                 /* 탭한 조합 키 (적용/카트복사 액션 행) */
+  let exBuildSeq = 0;
+  let exCache = null;
+  let exStats = { total: 0, scanned: 0, full: true, pass: 0, under5: 0, filtered: 0, shown: 0, computing: false, empty: false };
+  const expandEl = document.getElementById('wldc-expand');
+  const exSubEl = document.getElementById('wldc-ex-sub');
+  const exListEl = document.getElementById('wldc-ex-list');
+  const exMoreEl = document.getElementById('wldc-ex-more');
+  const exChipsEl = document.getElementById('wldc-ex-chips');
+  const exScrollEl = document.getElementById('wldc-ex-scroll');
+  const exEmptyEl = document.getElementById('wldc-ex-empty');
+  const exCopyEl = document.getElementById('wldc-ex-copybox');
+  const exToggleEl = document.getElementById('wldc-exp-toggle');
+  const exXEl = document.getElementById('wldc-ex-x');
+  const exSortAsc = document.getElementById('wldc-ex-sort-asc');
+  const exSortDesc = document.getElementById('wldc-ex-sort-desc');
+  const exUnder5El = document.getElementById('wldc-ex-under5');
+  const exPassOnlyEl = document.getElementById('wldc-ex-passonly');
+
+  function exCountWays() {
+    let n = 1;
+    for (let i = 0; i < 14; i++) n *= Math.max(1, sel[i].length);
+    return n;
+  }
+  function exSig() {
+    let a = '';
+    for (let i = 0; i < 14; i++) a += sel[i].join('') + '|';
+    for (let q = 0; q < FK; q++) a += filterOn[q] ? '1' : '0';
+    return a;
+  }
+  function exExpOfKey(key) {
+    let w = TOTAL;
+    for (let i = 0; i < 14; i++) w *= PCT[i][Number(key.charAt(i))] / 100;
+    return w;
+  }
+  function exPrizeOf(w) { return Math.round((PRIZE + carry) / Math.max(1, w)); }
+  function exFailList(mask) {
+    const out = [];
+    for (let q = 0; q < FK; q++) if (filterOn[q] && !(mask & (1 << q))) out.push(q + 1);
+    return out;
+  }
+  function exStartBuild(sig, total) {
+    const seq = ++exBuildSeq;
+    exSelKey = null;
+    const full = total <= EX_FULL_MAX;
+    const scanN = full ? total : EX_SCAN_MAX;
+    const cache = {
+      sig: sig, total: total, full: full, scanN: scanN, list: [], scanned: 0,
+      passCnt: 0, underCnt: 0, computing: true, sortedAsc: null, sortedDesc: null
+    };
+    exCache = cache;
+    const seen = {};
+    let pos = 0;
+    function decode(n) {
+      const s = new Array(14);
+      for (let i = 13; i >= 0; i--) {
+        const b = sel[i].length;
+        const d = n % b;
+        n = Math.floor(n / b);
+        s[i] = sel[i][d];
+      }
+      return s;
+    }
+    function pushKey(key) {
+      if (seen[key]) return;
+      seen[key] = 1;
+      const s = new Array(14);
+      for (let i = 0; i < 14; i++) s[i] = Number(key.charAt(i));
+      const e = comboEval(s);
+      let mask = 0;
+      for (let q = 0; q < FK; q++) if (e.raw[q]) mask |= (1 << q);
+      cache.list.push({ key: key, expw: e.expw, n: e.n, act: e.act, mask: mask });
+      if (e.n === e.act) cache.passCnt++;
+      if (e.expw < 5) cache.underCnt++;
+      cache.scanned++;
+    }
+    function pushCombo(s) {
+      let key = '';
+      for (let i = 0; i < 14; i++) key += s[i];
+      pushKey(key);
+    }
+    function runChunk() {
+      if (seq !== exBuildSeq) return;
+      let cnt = 0;
+      while (pos < scanN && cnt < EX_CHUNK) {
+        /* 50,000 초과 시: idx = (i × 9973) % total — total(2^a·3^b)과 서로소인 소수 간격이라 중복 없이 전 구간에 고루 퍼진다 */
+        const n = full ? pos : (pos * 9973) % total;
+        pushCombo(decode(n));
+        pos++;
+        cnt++;
+      }
+      if (pos < scanN) {
+        if (exOpen && exCache === cache && exSubEl) exSubEl.textContent = '전체조합수: ' + comma(total) + '  |  계산 중… ' + comma(cache.scanned) + ' / ' + comma(scanN);
+        setTimeout(runChunk, 0);
+        return;
+      }
+      if (!full) {
+        /* 표본에 없어도 전역 최소·최대 극단 조합은 항상 포함 */
+        const lo = new Array(14), hi = new Array(14);
+        for (let i = 0; i < 14; i++) {
+          const arr = sel[i];
+          let a = arr[0], b = arr[0];
+          for (let q = 1; q < arr.length; q++) {
+            if (PCT[i][arr[q]] < PCT[i][a]) a = arr[q];
+            if (PCT[i][arr[q]] > PCT[i][b]) b = arr[q];
+          }
+          lo[i] = a; hi[i] = b;
+        }
+        pushCombo(lo);
+        pushCombo(hi);
+      }
+      cache.computing = false;
+      if (seq === exBuildSeq && exOpen && exCache === cache) renderExpandNow();
+    }
+    runChunk();
+  }
+  function updateExpandUI() {
+    const multi = exCountWays() >= 2;
+    if (exToggleEl) {
+      exToggleEl.hidden = !multi;
+      exToggleEl.textContent = exOpen ? '경우의 수 접기 ▲' : '경우의 수 보기 ▼';
+      exToggleEl.setAttribute('aria-expanded', exOpen ? 'true' : 'false');
+    }
+    if (expandEl) expandEl.hidden = !exOpen;
+    if (exSortAsc) exSortAsc.classList.toggle('on', exSort === 'asc');
+    if (exSortDesc) exSortDesc.classList.toggle('on', exSort === 'desc');
+    if (exUnder5El) { exUnder5El.classList.toggle('on', exUnder5); exUnder5El.classList.toggle('green', exUnder5); exUnder5El.setAttribute('aria-pressed', exUnder5 ? 'true' : 'false'); }
+    if (exPassOnlyEl) { exPassOnlyEl.classList.toggle('on', exPassOnly); exPassOnlyEl.classList.toggle('green', exPassOnly); exPassOnlyEl.setAttribute('aria-pressed', exPassOnly ? 'true' : 'false'); }
+    if (exCopyEl && !exOpen) { exCopyEl.hidden = true; exCopyEl.value = ''; }
+  }
+  function renderExpandNow() {
+    const c = exCache;
+    if (!c) return exStats;
+    if (c.computing) {
+      if (exScrollEl) exScrollEl.hidden = true;
+      if (exEmptyEl) { exEmptyEl.hidden = false; exEmptyEl.textContent = '경우의 수 계산 중… ' + comma(c.scanned) + ' / ' + comma(c.scanN) + '조합'; }
+      if (exMoreEl) exMoreEl.hidden = true;
+      exStats = { total: c.total, scanned: c.scanned, full: c.full, pass: c.passCnt, under5: c.underCnt, filtered: 0, shown: 0, computing: true, empty: false };
+      return exStats;
+    }
+    let sorted;
+    if (exSort === 'asc') {
+      if (!c.sortedAsc) c.sortedAsc = c.list.slice().sort(function (a, b) { return (a.expw - b.expw) || (a.key < b.key ? -1 : (a.key > b.key ? 1 : 0)); });
+      sorted = c.sortedAsc;
+    } else {
+      if (!c.sortedDesc) c.sortedDesc = c.list.slice().sort(function (a, b) { return (b.expw - a.expw) || (a.key < b.key ? -1 : (a.key > b.key ? 1 : 0)); });
+      sorted = c.sortedDesc;
+    }
+    let view;
+    if (!exUnder5 && !exPassOnly) view = sorted;
+    else {
+      view = [];
+      for (let j = 0; j < sorted.length; j++) {
+        const x = sorted[j];
+        if (exUnder5 && !(x.expw < 5)) continue;
+        if (exPassOnly && x.n !== x.act) continue;
+        view.push(x);
+      }
+    }
+    const shown = view.slice(0, exLimit);
+    let sub = '전체조합수: ' + comma(c.total) + '  |  필터조합수: ' + comma(c.passCnt);
+    if (!c.full) sub += '  ·  전체 ' + comma(c.total) + '조합 중 ' + comma(c.scanned) + '조합 탐색';
+    if (exUnder5 || exPassOnly) sub += '  ·  조건 ' + comma(view.length) + '건';
+    if (exSubEl) exSubEl.textContent = sub;
+    if (exEmptyEl) exEmptyEl.hidden = true;
+    if (exScrollEl) exScrollEl.hidden = false;
+    if (exListEl) {
+      if (!view.length) {
+        exListEl.innerHTML = '';
+        if (exScrollEl) exScrollEl.hidden = true;
+        if (exEmptyEl) { exEmptyEl.hidden = false; exEmptyEl.textContent = '조건에 맞는 조합이 없어요 — 아래 필터 칩을 풀어 보세요'; }
+      } else {
+        let html = '';
+        for (let j = 0; j < shown.length; j++) {
+          const x = shown[j];
+          const pass = x.n === x.act;
+          const alt = (j % 2) === 1;
+          const selRow = exSelKey === x.key;
+          let tiles = '';
+          for (let i = 0; i < 14; i++) {
+            const k = Number(x.key.charAt(i));
+            tiles += '<td class="t-g"><span class="wldc-ex-tile ' + (k === 0 ? 's' : (k === 1 ? 'd' : 'l')) + '">' + LAB[k] + '</span></td>';
+          }
+          html += '<tr class="wldc-ex-tr' + (alt ? ' alt' : '') + (selRow ? ' sel' : '') + ' ' + (pass ? 'pass' : 'fail') + '" data-s="' + x.key + '">' +
+            '<td class="t-no">' + (j + 1) + '</td>' +
+            '<td class="t-exp">' + exHtmlNum(fmtExPeople(x.expw)) + '</td>' +
+            '<td class="t-prize">' + comma(exPrizeOf(x.expw)) + '</td>' +
+            tiles +
+          '</tr>';
+          if (selRow) {
+            const fails = exFailList(x.mask);
+            const badge = pass ? '<span class="wldc-ex-bd ok">' + x.act + '/' + x.act + ' 통과</span>' : '<span class="wldc-ex-bd no">탈락' + (fails.length ? ' (필터 ' + fails.join('·') + '번)' : '') + '</span>';
+            html += '<tr class="wldc-ex-act" data-s="' + x.key + '"><td colspan="17"><div class="wldc-ex-act-in">' +
+              '<span class="wldc-ex-act-info">No.' + (j + 1) + ' · 예상 ' + exHtmlNum(fmtExPeople(x.expw)) + '명 · 1등 ' + comma(exPrizeOf(x.expw)) + '원 · ' + badge + '</span>' +
+              '<span class="wldc-ex-act-btns">' +
+                '<button type="button" class="wldc-ex-act-btn apply" data-ex="apply" data-s="' + x.key + '">적용</button>' +
+                '<button type="button" class="wldc-ex-act-btn cart" data-ex="cart" data-s="' + x.key + '">카트복사</button>' +
+              '</span>' +
+            '</div></td></tr>';
+          }
+        }
+        exListEl.innerHTML = html;
+      }
+    }
+    if (exMoreEl) {
+      const remain = view.length - shown.length;
+      exMoreEl.hidden = remain <= 0;
+      exMoreEl.textContent = '더 보기 (+' + EX_PAGE + ') · 남은 ' + comma(Math.max(0, remain)) + '조합';
+    }
+    exStats = { total: c.total, scanned: c.scanned, full: c.full, pass: c.passCnt, under5: c.underCnt, filtered: view.length, shown: shown.length, computing: false, empty: false };
+    return exStats;
+  }
+  function renderExpand() {
+    updateExpandUI();
+    if (!exOpen || !expandEl) {
+      if (exCache && exCache.computing) { exBuildSeq++; exCache = null; }
+      return exStats;
+    }
+    let empty = false;
+    for (let i = 0; i < 14; i++) if (!sel[i].length) empty = true;
+    if (empty) {
+      exBuildSeq++;
+      exCache = null;
+      if (exScrollEl) exScrollEl.hidden = true;
+      if (exEmptyEl) { exEmptyEl.hidden = false; exEmptyEl.textContent = '비어 있는 경기가 있어 조합을 펼칠 수 없어요 — 14경기 모두 마킹해 주세요'; }
+      if (exSubEl) exSubEl.textContent = '전체조합수: 0  |  필터조합수: 0';
+      if (exMoreEl) exMoreEl.hidden = true;
+      exStats = { total: 0, scanned: 0, full: true, pass: 0, under5: 0, filtered: 0, shown: 0, computing: false, empty: true };
+      return exStats;
+    }
+    const sig = exSig();
+    const total = exCountWays();
+    if (!exCache || exCache.sig !== sig || exCache.total !== total) exStartBuild(sig, total);
+    return renderExpandNow();
+  }
+  function exApplyCombo(key) {
+    if (!key || key.length !== 14) return;
+    const s = new Array(14);
+    for (let i = 0; i < 14; i++) {
+      const k = Number(key.charAt(i));
+      if (!(k >= 0 && k < 3)) return;
+      s[i] = k;
+    }
+    for (let i = 0; i < 14; i++) sel[i] = [s[i]];
+    sv(K.sel, sel);
+    appliedCombo = -1;
+    exOpen = false;
+    exLimit = EX_PAGE;
+    exSelKey = null;
+    updateCalc();
+    if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+    const w = exExpOfKey(key);
+    toast('조합 적용 · ' + s.map(function (k) { return LAB[k]; }).join('') + ' · 예상 ' + fmtExp(w) + ' · 1등 ' + comma(exPrizeOf(w)) + '원', 3000);
+  }
+  function exShowCopyBox(text) {
+    if (!exCopyEl) return;
+    exCopyEl.hidden = false;
+    exCopyEl.value = text;
+    try { exCopyEl.focus(); exCopyEl.select(); if (exCopyEl.setSelectionRange) exCopyEl.setSelectionRange(0, text.length); } catch (e) {}
+    if (exCopyEl.scrollIntoView) exCopyEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  async function exCartCopy(key) {
+    if (!key || key.length !== 14) return;
+    const s = new Array(14);
+    for (let i = 0; i < 14; i++) {
+      const k = Number(key.charAt(i));
+      if (!(k >= 0 && k < 3)) return;
+      s[i] = k;
+    }
+    const w = exExpOfKey(key);
+    const o = { sel: s.map(function (k) { return [k]; }), combos: 1, amount: 1000, estWinners: w };
+    const text = slipCopyText(o);
+    const how = await copySlipText(text);
+    if (how === 'none') {
+      exShowCopyBox(text);
+      toast('복사가 막혔어요 — 아래 복사용 텍스트를 길게 눌러 복사해 주세요', 3200);
+    } else {
+      if (how === 'exec') exShowCopyBox(text);
+      toast('복사 완료! 빅보스 채팅에 붙여 넣으면 카트에 담아 드려요 🛒', 3200);
+    }
+  }
+  function exResetPage() { exLimit = EX_PAGE; exSelKey = null; }
+  if (exToggleEl) exToggleEl.addEventListener('click', function () {
+    if (exCountWays() < 2) return;
+    exOpen = !exOpen;
+    exResetPage();
+    if (!exOpen && exCache && exCache.computing) { exBuildSeq++; exCache = null; }
+    renderExpand();
+    if (exOpen && expandEl && expandEl.scrollIntoView) expandEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  if (exXEl) exXEl.addEventListener('click', function () {
+    exOpen = false;
+    if (exCache && exCache.computing) { exBuildSeq++; exCache = null; }
+    renderExpand();
+  });
+  if (exSortAsc) exSortAsc.addEventListener('click', function () { exSort = 'asc'; exResetPage(); renderExpand(); });
+  if (exSortDesc) exSortDesc.addEventListener('click', function () { exSort = 'desc'; exResetPage(); renderExpand(); });
+  if (exUnder5El) exUnder5El.addEventListener('click', function () {
+    exUnder5 = !exUnder5; exResetPage(); renderExpand();
+    toast('5명 미만만 ' + (exUnder5 ? 'ON' : 'OFF') + ' · 조건 ' + comma(exStats.filtered || 0) + '조합', 1800);
+  });
+  if (exPassOnlyEl) exPassOnlyEl.addEventListener('click', function () {
+    exPassOnly = !exPassOnly; exResetPage(); renderExpand();
+    toast('켜진 필터 통과만 ' + (exPassOnly ? 'ON' : 'OFF') + ' · 조건 ' + comma(exStats.filtered || 0) + '조합', 1800);
+  });
+  if (exMoreEl) exMoreEl.addEventListener('click', function () {
+    if (exLimit >= (exStats.filtered || 0)) return;
+    exLimit += EX_PAGE;
+    renderExpandNow();
+  });
+  if (exListEl) exListEl.addEventListener('click', function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest('button[data-ex]') : null;
+    if (btn) {
+      const act = btn.getAttribute('data-ex');
+      const key = btn.getAttribute('data-s') || '';
+      if (act === 'apply') exApplyCombo(key);
+      else if (act === 'cart') exCartCopy(key);
+      return;
+    }
+    const tr = e.target && e.target.closest ? e.target.closest('tr.wldc-ex-tr') : null;
+    if (!tr) return;
+    const key = tr.getAttribute('data-s') || '';
+    if (!key) return;
+    exSelKey = (exSelKey === key) ? null : key;
+    renderExpandNow();
+  });
+
   function updateCalc() {
     for (let i = 0; i < 14; i++) if (locks[i] >= 0) sel[i] = [locks[i]];
     let cum = TOTAL;
     let combos = 1;
+    let minExp = TOTAL;
+    let maxExp = TOTAL;
     const multiNos = [];
     for (let i = 0; i < 14; i++) {
       const row = rowsEl.children[i];
@@ -1488,6 +1934,16 @@
       cum *= factor;
       if (multi) multiNos.push(M[i].no);
       combos *= Math.max(1, s.length);
+      if (s.length) {
+        let lo = PCT[i][s[0]], hi = PCT[i][s[0]];
+        for (let j = 1; j < s.length; j++) {
+          const pv2 = PCT[i][s[j]];
+          if (pv2 < lo) lo = pv2;
+          if (pv2 > hi) hi = pv2;
+        }
+        minExp *= lo / 100;
+        maxExp *= hi / 100;
+      }
 
       const rem = row.querySelector('.wldc-rem');
       rem.textContent = fmtPeople(cum);
@@ -1511,21 +1967,35 @@
     }
 
     const expW = cum;
-    const pass = expW < 5;
+    const isMulti = combos >= 2;
+    let pass;
+    let passLabel;
+    if (isMulti) {
+      if (maxExp < 5 - 1e-9) { pass = true; passLabel = '5명 미만 통과'; }
+      else if (minExp < 5 - 1e-9) { pass = true; passLabel = '5명 미만 일부'; }
+      else { pass = false; passLabel = '5명 이상'; }
+    } else {
+      pass = expW < 5;
+      passLabel = pass ? '5명 미만 통과' : '5명 이상';
+    }
     const prize = Math.round((PRIZE + carry) / Math.max(1, expW));
-    elExp.textContent = fmtPeople(expW);
+    if (isMulti) elExp.textContent = fmtExpVal(minExp) + ' ~ ' + fmtExp(maxExp);
+    else elExp.textContent = fmtPeople(expW);
+    elExp.classList.toggle('range', isMulti);
     elPass.className = 'wldc-pass' + (pass ? '' : ' bad');
-    elPass.innerHTML = '<i></i>' + (pass ? '5명 미만 통과' : '5명 이상');
+    elPass.innerHTML = '<i></i>' + passLabel;
     elPassChip.className = 'wldc-lchip pass' + (pass ? '' : ' bad');
-    elPassText.textContent = pass ? '5명 미만 통과' : '5명 이상';
+    elPassText.textContent = passLabel;
     elNoteSub.textContent = carry > 0 ? '(이월금 +' + comma(carry) + '원 포함)' : '(이월금 미포함)';
     elPrize.textContent = comma(prize) + '원';
     elCombos.innerHTML = '조합: ' + comma(combos) + '조합 · ' + comma(combos * 1000) + '원' +
-      (multiNos.length ? '<small>(복수 ' + multiNos.length + '경기: ' + multiNos.join(' · ') + '번)</small>' : '');
+      (isMulti ? '<small>(복수 합계 ' + fmtPeople(expW) + ' · 복수 ' + multiNos.length + '경기: ' + multiNos.join(' · ') + '번)</small>' : '');
     elMultiBadge.textContent = '복수 ' + multiNos.length + ' / 2';
     elMultiBadge.classList.toggle('over', multiNos.length > 2);
+    if (exOpen && combos < 2) exOpen = false;
     updateCluster();
     updateFilters();
+    renderExpand();
   }
 
   /* ---------- 3파전 비교 (나 · 피클 · 제미) ---------- */

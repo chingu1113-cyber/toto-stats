@@ -1,6 +1,6 @@
 /* 승무패 14 — NETWORK-FIRST service worker
    항상 최신 버전을 먼저 불러오고, 오프라인일 때만 캐시를 사용합니다. */
-const CACHE_NAME = 'wdl14-v1';
+const CACHE_NAME = 'wdl14-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
