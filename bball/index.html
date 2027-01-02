@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>농구 전용</title>
+<meta name="description" content="NBA · KBL 남농 · WKBL 여농 베트맨 U/O 분석 — 팀 성향 4분류 · 일정(B2B·원정 3연전) 보정 · 핸디 5.5↑ 선별 · 복기 태그.">
+<meta name="theme-color" content="#0B1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="농구">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="back" href="../hub/">← 4방통계</a>
+    <div class="brand">
+      <h1>농구 전용</h1>
+      <p>미국 NBA · 한국 KBL 남농 · WKBL 여농 · 베트맨 U/O 기준</p>
+    </div>
+  </header>
+
+  <nav class="lg-tabs" id="lg-tabs" aria-label="리그 선택">
+    <button type="button" class="lg-tab" data-lg="NBA">NBA</button>
+    <button type="button" class="lg-tab" data-lg="KBL">KBL 남농</button>
+    <button type="button" class="lg-tab" data-lg="WKBL">WKBL 여농</button>
+  </nav>
+
+  <!-- ===== 1. 상단 요약 카드 ===== -->
+  <section class="card" id="card-summary">
+    <div class="card-top">
+      <h2>1. 상단 요약 카드</h2>
+      <span>홈 vs 원정 · 일정/B2B · 예상득점</span>
+    </div>
+    <div class="matchup">
+      <div class="side home">
+        <div class="side-lbl">홈팀</div>
+        <select id="home-sel" class="team-sel" aria-label="홈팀 선택"></select>
+        <div class="side-tend" id="home-tend"></div>
+        <div class="side-exp" id="home-exp"></div>
+      </div>
+      <button type="button" class="swap-btn" id="swap-btn" aria-label="홈·원정 바꾸기" title="홈·원정 바꾸기">⇄<span>바꾸기</span></button>
+      <div class="side away">
+        <div class="side-lbl">원정팀</div>
+        <select id="away-sel" class="team-sel" aria-label="원정팀 선택"></select>
+        <div class="side-tend" id="away-tend"></div>
+        <div class="side-exp" id="away-exp"></div>
+      </div>
+    </div>
+
+    <div class="sched">
+      <div class="sched-row">
+        <span class="sched-side home">홈</span>
+        <div class="sched-chips" id="home-chips" role="group" aria-label="홈팀 일정 칩"></div>
+      </div>
+      <div class="sched-row">
+        <span class="sched-side away">원정</span>
+        <div class="sched-chips" id="away-chips" role="group" aria-label="원정팀 일정 칩"></div>
+      </div>
+    </div>
+
+    <div class="boxes">
+      <div class="box">
+        <div class="box-k">국내 기준 라인</div>
+        <div class="line-row">
+          <input id="open-line" class="num-in" type="text" inputmode="decimal" placeholder="오프닝" aria-label="오프닝 기준 라인">
+          <span class="arrow">→</span>
+          <input id="cur-line" class="num-in" type="text" inputmode="decimal" placeholder="현재" aria-label="현재 기준 라인">
+        </div>
+        <div class="box-sub" id="line-move">급변 체크</div>
+        <div class="line-alert" id="line-alert" hidden>±3.0↑ 급변</div>
+      </div>
+      <div class="box">
+        <div class="box-k">보정 예상 합 / 차</div>
+        <div class="box-v" id="exp-sum">-</div>
+        <div class="box-sub" id="exp-ou">-</div>
+      </div>
+      <div class="box">
+        <div class="box-k">핸디 구간 선별</div>
+        <div class="box-v small" id="sum-handi">-</div>
+        <div class="box-sub" id="sum-handi-sub">-</div>
+      </div>
+    </div>
+    <div class="note">※ 1.5~4.5 초접전 핸디는 노이즈 커서 기본 패스 · 5.5↑ 구간에서만 선별!</div>
+  </section>
+
+  <!-- ===== 2. 중단 비교 매트릭스 ===== -->
+  <section class="card" id="card-matrix">
+    <div class="card-top">
+      <h2>2. 중단 비교 매트릭스</h2>
+      <span id="mx-meta">최근 10경기(홈/원정별) · 좌우 대칭</span>
+    </div>
+    <div class="mx-head">
+      <div class="mx-team home" id="mx-home-name">홈</div>
+      <div class="mx-mid">핵심 지표</div>
+      <div class="mx-team away" id="mx-away-name">원정</div>
+    </div>
+    <div class="mx-body" id="mx-body"></div>
+    <div class="note">팀 성향 4분류 = 최근 10경기(홈/원정별) 득점·실점 비율(리그 평균 대비) + 기준점 오버율 타이브레이크. 표본이 적으면 보유 경기만 사용합니다.</div>
+    <div class="note">ORtg·DRtg·Pace·3점 시도율·자유투 비율·턴오버율은 NB_DATA에 없는 값이라 수동 입력 전에는 "데이터 수집 전"으로 표시하며 예상 계산에 쓰지 않습니다.</div>
+  </section>
+
+  <!-- ===== 3. 하단 선별 필터 + 복기 태그 ===== -->
+  <section class="card" id="card-filter">
+    <div class="card-top">
+      <h2>3. 하단 선별 필터 + 가비지 · 결장 + 복기 태그</h2>
+      <span>1차 → 핸디 → 가비지 → 복기</span>
+    </div>
+    <div class="f-row">
+      <div class="f-lbl">언오 1차 필터</div>
+      <div class="f-detail" id="f-ou-detail">-</div>
+      <div class="f-badge" id="f-ou-badge">-</div>
+    </div>
+    <div class="f-row">
+      <div class="f-lbl">핸디 5.5↑ 선별</div>
+      <div class="f-detail f-handi">
+        <input id="handi-in" class="num-in handi-in" type="text" inputmode="decimal" placeholder="예: -6.5" aria-label="핸디 입력">
+        <span id="f-handi-detail">-</span>
+      </div>
+      <div class="f-badge" id="f-handi-badge">-</div>
+    </div>
+    <div class="f-row">
+      <div class="f-lbl">가비지 타임 경보</div>
+      <div class="f-detail" id="f-garbage-detail">-</div>
+      <div class="f-badge" id="f-garbage-badge">-</div>
+    </div>
+    <div class="f-row">
+      <div class="f-lbl">주력 결장/라인 이동</div>
+      <div class="f-detail" id="f-line-detail">-</div>
+      <div class="f-badge" id="f-line-badge">-</div>
+    </div>
+
+    <div class="review">
+      <div class="review-title">복기 태그 1줄</div>
+      <div class="review-form">
+        <select id="rev-res" aria-label="복기 결과">
+          <option value="적중">[적중]</option>
+          <option value="깡">[깡]</option>
+        </select>
+        <input id="rev-memo" type="text" placeholder="주원인: 원정 B2B + 4Q 가비지 언더 → 가중치 반영" aria-label="복기 주원인 메모">
+        <button type="button" id="rev-save">저장</button>
+      </div>
+      <div class="rev-list" id="rev-list"></div>
+    </div>
+  </section>
+
+  <!-- ===== 최근 7경기 국내 베트맨 U/O 표 ===== -->
+  <section class="card" id="card-table">
+    <div class="card-top">
+      <h2>최근 7경기 국내 베트맨 U/O 표</h2>
+      <span>상대전적 · 홈 · 원정</span>
+    </div>
+    <div class="tbl-block">
+      <div class="tbl-title"><b id="h2h-title">① 상대전적</b><span id="h2h-cnt">0경기</span></div>
+      <div class="tbl-wrap">
+        <table class="uotbl">
+          <colgroup><col style="width:46px"><col style="width:54px"><col style="width:54px"><col style="width:32px"><col style="width:42px"><col style="width:31px"><col style="width:31px"><col style="width:36px"></colgroup>
+          <thead><tr><th>날짜</th><th>홈</th><th>원정</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th></tr></thead>
+          <tbody id="h2h-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-sum" id="h2h-sum"></div>
+    </div>
+
+    <div class="tbl-block">
+      <div class="tbl-title"><b id="home-tbl-title">② 홈팀 최근 7경기</b><span id="home-tbl-cnt"></span></div>
+      <div class="tbl-wrap">
+        <table class="uotbl">
+          <colgroup><col style="width:46px"><col style="width:54px"><col style="width:54px"><col style="width:32px"><col style="width:42px"><col style="width:31px"><col style="width:31px"><col style="width:36px"></colgroup>
+          <thead><tr><th>날짜</th><th>홈</th><th>원정</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th></tr></thead>
+          <tbody id="home-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-sum" id="home-sum"></div>
+    </div>
+
+    <div class="tbl-block">
+      <div class="tbl-title"><b id="away-tbl-title">③ 원정팀 최근 7경기</b><span id="away-tbl-cnt"></span></div>
+      <div class="tbl-wrap">
+        <table class="uotbl">
+          <colgroup><col style="width:46px"><col style="width:54px"><col style="width:54px"><col style="width:32px"><col style="width:42px"><col style="width:31px"><col style="width:31px"><col style="width:36px"></colgroup>
+          <thead><tr><th>날짜</th><th>홈</th><th>원정</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th></tr></thead>
+          <tbody id="away-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-sum" id="away-sum"></div>
+    </div>
+
+    <div class="note">적중 배당 강조: 언더 U = 언더배당 파랑 · 오버 O = 오버배당 빨강 · 스코어 아래 괄호는 실제 총점.</div>
+  </section>
+
+  <footer class="foot">
+    <div>농구 전용 · NBA · KBL 남농 · WKBL 여농 · 베트맨 U/O 기록</div>
+    <div>데이터: 4방통계 NB_DATA(2027-01-02 기준) · <a href="../hub/">4방통계로 돌아가기</a></div>
+  </footer>
+</div>
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
