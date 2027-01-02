@@ -206,6 +206,7 @@
   .wldc-pk.p-s { background:#DBEAFE; border-color:#93C5FD; color:#1D4ED8; }
   .wldc-pk.p-d { background:#E2E8F0; border-color:#CBD5E1; color:#334155; }
   .wldc-pk.p-l { background:#FEE2E2; border-color:#FCA5A5; color:#B91C1C; }
+  .wldc-pk.p-x { background:linear-gradient(90deg,#DBEAFE 0 50%,#FEE2E2 50% 100%); border-color:#A5B4FC; color:#0F172A; font-size:10px; letter-spacing:-0.04em; }
   .wldc-res { width:100%; min-width:0; border:1px solid #CBD5E1; border-radius:7px; background:#fff; color:#0F172A; font-size:10px; font-weight:800; min-height:30px; padding:2px 1px; }
   .wldc-res.r-set { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
   .wldc-three-note { font-size:9.5px; color:#64748B; padding:8px 4px 2px; line-height:1.45; }
@@ -469,10 +470,10 @@
           </div>
           <div class="wldc-sc-grid">
             <div class="wldc-sc-tile me"><span class="nm"><i></i>조느님</span><strong id="wldc-sc-me">0점</strong><small id="wldc-sc-me-s">1회차 0/14</small></div>
-            <div class="wldc-sc-tile pk"><span class="nm"><i></i>피클<em>임시</em></span><strong id="wldc-sc-pk">0점</strong><small id="wldc-sc-pk-s">1회차 0/14</small></div>
+            <div class="wldc-sc-tile pk"><span class="nm"><i></i>피클<em>10시 초안</em></span><strong id="wldc-sc-pk">0점</strong><small id="wldc-sc-pk-s">1회차 0/14</small></div>
             <div class="wldc-sc-tile gem"><span class="nm"><i></i>제미</span><strong id="wldc-sc-gem">0점</strong><small id="wldc-sc-gem-s">1회차 0/14</small></div>
           </div>
-          <div class="wldc-sc-legend">피클 = 임시 · 12시 최종 전 · 조느님/제미 칸을 누르면 미정 → 승 → 무 → 패 순서로 바뀌어요. 실제 결과를 고르면 점수가 자동으로 매겨져요.</div>
+          <div class="wldc-sc-legend">피클 = 10시 초안 (12시 최종 확정 예정) · 조느님/제미 칸을 누르면 미정 → 승 → 무 → 패 순서로 바뀌어요. 실제 결과를 고르면 점수가 자동으로 매겨져요. · 피클 복수칸(승·패)은 승·패 중 하나만 맞으면 +1점(무면 0점)</div>
           <div class="wldc-paste">
             <select id="wldc-paste-target" class="wldc-sel" aria-label="붙여넣기 대상">
               <option value="me">조느님</option>
@@ -491,7 +492,7 @@
           <span>실제결과</span>
         </div>
         <div id="wldc-trows"></div>
-        <div class="wldc-three-note">※ 줄무늬 칸 = 세 사람 픽이 갈린 경기 · 점수는 결과를 고른 경기만 자동 채점 (42점 = 14경기 × 3회) · 픽은 이 기기에 자동 저장</div>
+        <div class="wldc-three-note">※ 줄무늬 칸 = 세 사람 픽이 갈린 경기 · 점수는 결과를 고른 경기만 자동 채점 (42점 = 14경기 × 3회) · 피클 복수(승·패)는 승·패 중 하나만 맞으면 +1점 · 픽은 이 기기에 자동 저장</div>
       </div>
 
       <div class="wldc-sticky">
@@ -672,8 +673,8 @@
 
   /* 기본 선택 = 승인된 시안(v3) 상태 (0.027명 · 4조합 · 복수 06·14) */
   const DEF_SEL = [[0], [1], [2], [2], [1], [0, 2], [1], [2], [0], [1], [2], [1], [2], [0, 2]];
-  /* 피클 1회차 임시 픽 (12시 최종 전) */
-  const DEF_PK = ['승', '승', '무', '패', '무', '무', '승', '패', '무', '승', '승', '패', '패', '무'];
+  /* 피클 1회차 10시 초안 (12시 최종 확정 예정 · 05·12번은 승·패 복수) */
+  const DEF_PK = ['승', '승', '승', '승', '승·패', '승', '승', '패', '승', '승', '승', '승·패', '패', '승'];
   const CYCLE = ['', '승', '무', '패'];
 
   const K = { sel: 'wldc_sel_v1', carry: 'wldc_carry_v1', me: 'wldc_me_v1', pk: 'wldc_pk_v1', gem: 'wldc_gem_v1', res: 'wldc_res_v1', lock: 'wldc_lock_v1', locks: 'wldc_locks_v2', fon: 'wldc_filter_on_v2' };
@@ -702,9 +703,21 @@
     }
     return out;
   }
+  /* 픽 정규화: '승'/'무'/'패' 단일 또는 '승·패' 같은 복수(승·무·패 순서로 정렬, 중복 제거) */
+  function normPick(v) {
+    if (typeof v !== 'string') return '';
+    const toks = v.split(/[·/+,&\s]+/).filter(Boolean);
+    const out = [];
+    ['승', '무', '패'].forEach(k => { if (toks.indexOf(k) >= 0) out.push(k); });
+    return out.join('·');
+  }
+  function pickHit(pick, result) {
+    if (!result || !pick) return false;
+    return String(pick).split('·').indexOf(result) >= 0;
+  }
   function cleanPicks(a) {
     if (!Array.isArray(a) || a.length !== 14) return null;
-    return a.map(v => (v === '승' || v === '무' || v === '패') ? v : '');
+    return a.map(v => normPick(v));
   }
 
   let sel = cleanSel(ld(K.sel, null)) || DEF_SEL.map(r => r.slice());
@@ -2017,6 +2030,7 @@
     if (v === '승') return 'p-s';
     if (v === '무') return 'p-d';
     if (v === '패') return 'p-l';
+    if (v && v.indexOf('·') >= 0) return 'p-x';
     return 'p-e';
   }
   function updateThree() {
@@ -2024,15 +2038,15 @@
     for (let i = 0; i < 14; i++) {
       const row = trowsEl.children[i];
       const diffSet = {};
-      if (me[i]) diffSet[me[i]] = 1;
-      if (pk[i]) diffSet[pk[i]] = 1;
-      if (gem[i]) diffSet[gem[i]] = 1;
+      if (me[i]) String(me[i]).split('·').forEach(k => { diffSet[k] = 1; });
+      if (pk[i]) String(pk[i]).split('·').forEach(k => { diffSet[k] = 1; });
+      if (gem[i]) String(gem[i]).split('·').forEach(k => { diffSet[k] = 1; });
       row.classList.toggle('diff', Object.keys(diffSet).length >= 2);
       ['me', 'pk', 'gem'].forEach(who => {
         const el = row.querySelector('[data-who="' + who + '"]');
         const v = who === 'me' ? me[i] : (who === 'pk' ? pk[i] : gem[i]);
         el.textContent = v || '·';
-        el.classList.remove('p-s', 'p-d', 'p-l', 'p-e');
+        el.classList.remove('p-s', 'p-d', 'p-l', 'p-e', 'p-x');
         el.classList.add(pkClass(v));
       });
       const rs = row.querySelector('.wldc-res');
@@ -2043,9 +2057,9 @@
     const sc = { me: 0, pk: 0, gem: 0 };
     for (let i = 0; i < 14; i++) {
       if (!res[i]) continue;
-      if (me[i] === res[i]) sc.me++;
-      if (pk[i] === res[i]) sc.pk++;
-      if (gem[i] === res[i]) sc.gem++;
+      if (pickHit(me[i], res[i])) sc.me++;
+      if (pickHit(pk[i], res[i])) sc.pk++;
+      if (pickHit(gem[i], res[i])) sc.gem++;
     }
     document.getElementById('wldc-sc-me').textContent = sc.me + '점';
     document.getElementById('wldc-sc-pk').textContent = sc.pk + '점';
