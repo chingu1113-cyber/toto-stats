@@ -187,6 +187,13 @@
   .wldc-sc-tile.pk strong { color:#15803D; }
   .wldc-sc-tile.gem strong { color:#6D28D9; }
   .wldc-sc-legend { margin-top:8px; font-size:9.5px; color:#64748B; line-height:1.45; }
+  .wldc-sc-est { display:flex; flex-direction:column; align-items:center; gap:1px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(100,116,139,.35); width:100%; min-width:0; line-height:1.25; font-size:8.5px; font-weight:700; color:#475569; }
+  .wldc-sc-est .e0 { color:#94A3B8; font-weight:800; font-size:9px; padding:2px 0; }
+  .wldc-sc-est .e1, .wldc-sc-est .e2 { display:block; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .wldc-sc-est b { font-weight:800; color:#0F172A; }
+  .wldc-sc-tile.me .wldc-sc-est b { color:#1D4ED8; }
+  .wldc-sc-tile.pk .wldc-sc-est b { color:#15803D; }
+  .wldc-sc-tile.gem .wldc-sc-est b { color:#6D28D9; }
   .wldc-paste { display:flex; gap:4px; align-items:center; margin-top:8px; }
   .wldc-sel { border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-size:10px; font-weight:800; padding:5px 3px; min-height:32px; flex:0 0 auto; }
   .wldc-pinp { flex:1 1 auto; min-width:0; border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-size:10.5px; padding:6px 8px; min-height:32px; }
@@ -469,11 +476,11 @@
             <div class="wldc-sc-note">1회차 결과 입력 <b id="wldc-r1-done">0</b>/14</div>
           </div>
           <div class="wldc-sc-grid">
-            <div class="wldc-sc-tile me"><span class="nm"><i></i>조느님</span><strong id="wldc-sc-me">0점</strong><small id="wldc-sc-me-s">1회차 0/14</small></div>
-            <div class="wldc-sc-tile pk"><span class="nm"><i></i>피클<em>10시 초안</em></span><strong id="wldc-sc-pk">0점</strong><small id="wldc-sc-pk-s">1회차 0/14</small></div>
-            <div class="wldc-sc-tile gem"><span class="nm"><i></i>제미</span><strong id="wldc-sc-gem">0점</strong><small id="wldc-sc-gem-s">1회차 0/14</small></div>
+            <div class="wldc-sc-tile me"><span class="nm"><i></i>조느님</span><strong id="wldc-sc-me">0점</strong><small id="wldc-sc-me-s">1회차 0/14</small><div class="wldc-sc-est" id="wldc-sc-me-est" title="조느님 픽 14경기 전부 적중 시 예상 1등 적중 인원 · 1등 수령액"></div></div>
+            <div class="wldc-sc-tile pk"><span class="nm"><i></i>피클<em>10시 초안</em></span><strong id="wldc-sc-pk">0점</strong><small id="wldc-sc-pk-s">1회차 0/14</small><div class="wldc-sc-est" id="wldc-sc-pk-est" title="피클 픽 14경기 전부 적중 시 예상 1등 적중 인원 · 1등 수령액"></div></div>
+            <div class="wldc-sc-tile gem"><span class="nm"><i></i>제미</span><strong id="wldc-sc-gem">0점</strong><small id="wldc-sc-gem-s">1회차 0/14</small><div class="wldc-sc-est" id="wldc-sc-gem-est" title="제미 픽 14경기 전부 적중 시 예상 1등 적중 인원 · 1등 수령액"></div></div>
           </div>
-          <div class="wldc-sc-legend">피클 = 10시 초안 (12시 최종 확정 예정) · 조느님/제미 칸을 누르면 미정 → 승 → 무 → 패 순서로 바뀌어요. 실제 결과를 고르면 점수가 자동으로 매겨져요. · 피클 복수칸(승·패)은 승·패 중 하나만 맞으면 +1점(무면 0점)</div>
+          <div class="wldc-sc-legend">피클 = 10시 초안 (12시 최종 확정 예정) · 조느님/제미 칸을 누르면 미정 → 승 → 무 → 패 순서로 바뀌어요. 실제 결과를 고르면 점수가 자동으로 매겨져요. · 피클 복수칸(승·패)은 승·패 중 하나만 맞으면 +1점(무면 0점) · 카드 아래 = 그 픽으로 14경기 모두 맞혔을 때 예상 1등 적중 인원·수령액(이월금 반영, 복수는 최소~최대) · 미입력이 있으면 N/14 입력됨</div>
           <div class="wldc-paste">
             <select id="wldc-paste-target" class="wldc-sel" aria-label="붙여넣기 대상">
               <option value="me">조느님</option>
@@ -2033,6 +2040,56 @@
     if (v && v.indexOf('·') >= 0) return 'p-x';
     return 'p-e';
   }
+  /* 예상 1등 수령액 짧은 표기 — 1억↑ 억, 1만↑ 만, 그 아래 원 */
+  function fmtWin(w) {
+    if (!isFinite(w)) return '-';
+    if (w >= 1e8) {
+      const v = w / 1e8;
+      return (v >= 100 ? comma(Math.round(v)) : String(Number(v.toPrecision(3)))) + '억';
+    }
+    if (w >= 1e4) return comma(Math.round(w / 1e4)) + '만';
+    return comma(Math.round(w)) + '원';
+  }
+  /* 3파전 카드용: 한 사람의 14경기 픽 → 예상 적중 인원·수령액 (기존 TOTAL·WDL_SOURCE_ARR 투표%·PRIZE+carry 재사용) */
+  function pickEst(arr) {
+    let n = 0;
+    let multi = false;
+    let w = TOTAL, mn = TOTAL, mx = TOTAL;
+    for (let i = 0; i < 14; i++) {
+      const p = normPick(arr[i] || '');
+      if (!p) continue;
+      n++;
+      const toks = p.split('·').map(k => k === '승' ? 0 : (k === '무' ? 1 : 2));
+      if (toks.length > 1) multi = true;
+      let sum = 0;
+      let lo = PCT[i][toks[0]];
+      let hi = PCT[i][toks[0]];
+      for (let j = 0; j < toks.length; j++) {
+        const pv = PCT[i][toks[j]];
+        sum += pv;
+        if (pv < lo) lo = pv;
+        if (pv > hi) hi = pv;
+      }
+      w *= sum / 100;
+      mn *= lo / 100;
+      mx *= hi / 100;
+    }
+    return { n: n, multi: multi, w: w, mn: mn, mx: mx };
+  }
+  function estHtml(arr) {
+    const e = pickEst(arr);
+    if (e.n < 14) return '<span class="e0">' + e.n + '/14 입력됨</span>';
+    const fund = PRIZE + carry;
+    if (!e.multi) {
+      const pz = Math.round(fund / Math.max(1, e.w));
+      return '<span class="e1">예상 <b>' + fmtPeople(e.w) + '</b></span>' +
+        '<span class="e2">약 <b>' + fmtWin(pz) + '</b></span>';
+    }
+    const pzLo = Math.round(fund / Math.max(1, e.mx));
+    const pzHi = Math.round(fund / Math.max(1, e.mn));
+    return '<span class="e1">예상 <b>' + fmtPeople(e.mn).replace(/명$/, '') + '~' + fmtPeople(e.mx) + '</b></span>' +
+      '<span class="e2">약 <b>' + fmtWin(pzLo) + '~' + fmtWin(pzHi) + '</b></span>';
+  }
   function updateThree() {
     let done = 0;
     for (let i = 0; i < 14; i++) {
@@ -2071,6 +2128,11 @@
     document.getElementById('wldc-m-me').textContent = sc.me + '점';
     document.getElementById('wldc-m-pk').textContent = sc.pk + '점';
     document.getElementById('wldc-m-gem').textContent = sc.gem + '점';
+    const estEls = { me: document.getElementById('wldc-sc-me-est'), pk: document.getElementById('wldc-sc-pk-est'), gem: document.getElementById('wldc-sc-gem-est') };
+    const estArrs = { me: me, pk: pk, gem: gem };
+    ['me', 'pk', 'gem'].forEach(function (who) {
+      if (estEls[who]) estEls[who].innerHTML = estHtml(estArrs[who]);
+    });
   }
 
   /* ---------- 모드 전환 ---------- */
@@ -2345,6 +2407,7 @@
     carry = Math.round(v);
     sv(K.carry, carry);
     updateCalc();
+    updateThree();
   });
 
   document.getElementById('wldc-fav').addEventListener('click', () => {
