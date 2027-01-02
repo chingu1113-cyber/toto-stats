@@ -1,6 +1,8 @@
-/* 농구 전용(/bball/) — NBA · KBL 남농 · WKBL 여농 독립 경량 PWA
-   데이터: ./data.js (window.BB_DATA — 4방통계 hub NB_DATA에서 NBA·KBL·WKBL만 추출)
-   저장: 복기 태그 localStorage['bball_reviews_v1'] / 화면 상태는 sessionStorage */
+/* 농구 전용(/bball/) v2 — NBA · KBL 남농 · WKBL 여농 독립 경량 PWA
+   데이터: ./data.js  (window.BB_DATA — 4방통계 hub NB_DATA에서 NBA·KBL·WKBL만 추출)
+          ./stats.js (window.BB_STATS — ESPN 공개 API NBA 30팀 고급 지표·KST 일정·샤프픽 자동 라인)
+   저장: 복기 태그 localStorage['bball_reviews_v1'] / 화면 상태는 sessionStorage
+   v2: 수동 입력칸 제거 — 일정(휴식·B2B·원정 3연전)·기준 라인·핸디·NBA 고급 지표를 전부 자동 채움 */
 (function () {
   'use strict';
 
@@ -8,6 +10,8 @@
   var SESSION_KEY = 'bball_session_v1';
   var LEAGUES = ['NBA', 'KBL', 'WKBL'];
   var LG_LABEL = { NBA: 'NBA', KBL: 'KBL 남농', WKBL: 'WKBL 여농' };
+  var DAY = 86400000;
+  var GRACE_MS = 45 * 60 * 1000; /* 경기 시작 후 이 시간까지는 '진행 중'으로 보고 기본 매치업에 남긴다 */
 
   /* 일정 칩 — 예상 득점 보정치(점)와 피로도(0~100) */
   var CHIPS = [
@@ -26,19 +30,27 @@
     { key: 'dev', label: '기준 대비', sub: '+오버 · −언더' }
   ];
 
-  /* NB_DATA에 없는 값 — 수동 입력 전에는 '데이터 수집 전' */
-  var MANUAL_ROWS = [
-    { key: 'ortg', label: '공격력', sub: 'ORtg' },
-    { key: 'drtg', label: '수비력', sub: 'DRtg' },
-    { key: 'pace', label: '페이스', sub: 'Pace' },
-    { key: 'tp3', label: '3점 시도율', sub: '%' },
-    { key: 'ft', label: '자유투 비율', sub: '%' },
-    { key: 'tov', label: '턴오버율', sub: '%' }
+  /* ESPN 공개 API 실제 집계 (NBA 30팀) — stats.js */
+  var ADV_ROWS = [
+    { key: 'ortg', label: '공격력', sub: 'ORtg · 높을수록↑' },
+    { key: 'drtg', label: '수비력', sub: 'DRtg · 낮을수록↑' },
+    { key: 'pace', label: '페이스', sub: '포제션/경기' },
+    { key: 'tp3', label: '3점 시도율', sub: '3PA/FGA · %' },
+    { key: 'fta', label: '자유투 비율', sub: 'FTA/FGA · %' },
+    { key: 'tov', label: '턴오버율', sub: 'TOV · %' }
   ];
 
   /* ---------------- 데이터 인덱스 ---------------- */
   function getData() {
     return (typeof window !== 'undefined' && window.BB_DATA) ? window.BB_DATA : {};
+  }
+  function getStats() {
+    return (typeof window !== 'undefined' && window.BB_STATS) ? window.BB_STATS : {};
+  }
+  function statsTeam(lg, team) {
+    if (lg !== 'NBA') return null;
+    var st = getStats();
+    return (st.teams && st.teams[team]) ? st.teams[team] : null;
   }
   function normTeam(t) { return String(t === null || t === undefined ? '' : t).replace(/\s+/g, ''); }
   function parseScore(sc) {
@@ -57,11 +69,6 @@
   function lineVal(v) {
     var n = num(v);
     return (n !== null && n > 0) ? n : null;
-  }
-  function handiVal(v) {
-    if (v === '' || v === null || v === undefined) return null;
-    if (String(v).trim() === '') return null;
-    return num(v);
   }
   function signed(v) {
     var n = Number(v);
@@ -115,6 +122,221 @@
     };
     _cache[lg] = meta;
     return meta;
+  }
+
+  /* ---------------- 날짜 도우미 ---------------- */
+  function nowDate() { return new Date(); }
+  function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function fmtMD(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function isoToDate(s) {
+    var p = String(s || '').split('-');
+    if (p.length !== 3) return null;
+    var y = Number(p[0]), mo = Number(p[1]), da = Number(p[2]);
+    if (!isFinite(y) || !isFinite(mo) || !isFinite(da)) return null;
+    var d = new Date(y, mo - 1, da);
+    if (d.getMonth() !== mo - 1 || d.getDate() !== da) return null;
+    return d;
+  }
+  /* '12.30' 처럼 연도 없는 날짜를 ref와 가장 가까운 연도로 해석 */
+  function mdToDate(md, ref) {
+    var p = String(md || '').split('.');
+    if (p.length !== 2) return null;
+    var mo = Number(p[0]), da = Number(p[1]);
+    if (!isFinite(mo) || !isFinite(da)) return null;
+    var base = ref || nowDate();
+    var ry = base.getFullYear();
+    var best = null, bestD = Infinity;
+    for (var i = -1; i <= 1; i++) {
+      var cand = new Date(ry + i, mo - 1, da);
+      if (cand.getMonth() !== mo - 1 || cand.getDate() !== da) continue;
+      var dd = Math.abs(cand.getTime() - base.getTime());
+      if (dd < bestD) { bestD = dd; best = cand; }
+    }
+    return best;
+  }
+  function entryDateTime(e) {
+    var d = isoToDate(e && e.date);
+    if (!d) return null;
+    var hm = String((e && e.time) || '00:00').split(':');
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Number(hm[0]) || 0, Number(hm[1]) || 0);
+  }
+
+  /* ---------------- 자동 라인 (샤프픽 캐시 → NB_DATA 폴백) ---------------- */
+  function sortedLines() {
+    var arr = (getStats().lines || []).slice();
+    arr.sort(function (a, b) {
+      var ka = String(a.date || '') + ' ' + String(a.time || '');
+      var kb = String(b.date || '') + ' ' + String(b.time || '');
+      if (ka !== kb) return ka < kb ? -1 : 1;
+      if (a.lg !== b.lg) return String(a.lg) < String(b.lg) ? -1 : 1;
+      if (a.home !== b.home) return String(a.home) < String(b.home) ? -1 : 1;
+      return 0;
+    });
+    return arr;
+  }
+  function matchEntries(lg, home, away) {
+    var h = normTeam(home), a = normTeam(away);
+    return sortedLines().filter(function (e) {
+      return e.lg === lg && ((e.home === h && e.away === a) || (e.home === a && e.away === h));
+    });
+  }
+  function pickLineEntry(lg, home, away) {
+    var list = matchEntries(lg, home, away);
+    if (!list.length) return null;
+    var now = nowDate().getTime();
+    var up = list.filter(function (e) {
+      var dt = entryDateTime(e);
+      return !e.res && dt && dt.getTime() >= now - GRACE_MS;
+    });
+    if (up.length) return up[0];
+    var up2 = list.filter(function (e) { return !e.res; });
+    if (up2.length) return up2[up2.length - 1];
+    return list[list.length - 1];
+  }
+  function autoMatch(lg, home, away) {
+    var e = pickLineEntry(lg, home, away);
+    if (e) {
+      var handi = (e.handi !== null && e.handi !== undefined) ? e.handi : null;
+      if (handi !== null && e.home !== normTeam(home)) handi = -handi;
+      var line = (e.line !== null && e.line !== undefined && e.line > 0) ? e.line : null;
+      if (line === null && handi === null) return null;
+      return {
+        line: line, handi: handi,
+        firstLine: (e.firstLine !== null && e.firstLine !== undefined) ? e.firstLine : null,
+        firstAt: e.firstAt || null,
+        date: isoToDate(e.date), time: e.time || '',
+        dt: entryDateTime(e),
+        uodd: e.uodd, oodd: e.oodd, res: e.res || '',
+        src: '샤프픽 ' + (getStats().linesSnap || '')
+      };
+    }
+    var m = idx(lg);
+    var t = normTeam(home), a2 = normTeam(away);
+    for (var i = 0; i < m.rows.length; i++) {
+      var r = m.rows[i];
+      if (r.h === t && r.a === a2 && !r.ps && r.line > 0) {
+        return {
+          line: r.line, handi: null, firstLine: null, firstAt: null,
+          date: mdToDate(r.dt, nowDate()), time: '', dt: null,
+          uodd: r.uodd, oodd: r.oodd, res: '', src: '베트맨 NB_DATA'
+        };
+      }
+    }
+    return null;
+  }
+
+  /* ---------------- 일정 자동 감지 ---------------- */
+  /* 팀 경기 목록 [{d: Date, ven:'H'|'A', opp, done}] — NBA는 ESPN 정규시즌 일정, KBL·WKBL은 NB_DATA */
+  function teamGames(lg, team) {
+    var t = normTeam(team);
+    var st = getStats();
+    if (lg === 'NBA' && st.sched && st.sched[t] && st.sched[t].length) {
+      var out = [];
+      st.sched[t].forEach(function (g) {
+        var d = isoToDate(g[0]);
+        if (d) out.push({ d: d, ven: g[1], opp: g[2], done: !!g[3] });
+      });
+      out.sort(function (a, b) { return a.d - b.d; });
+      return out;
+    }
+    var m = idx(lg);
+    var ref = nowDate();
+    var res = [];
+    m.rows.forEach(function (r) {
+      var d = mdToDate(r.dt, ref);
+      if (!d) return;
+      if (r.h === t) res.push({ d: d, ven: 'H', opp: r.a, done: !!r.ps });
+      else if (r.a === t) res.push({ d: d, ven: 'A', opp: r.h, done: !!r.ps });
+    });
+    res.sort(function (a, b) { return a.d - b.d; });
+    return res;
+  }
+
+  function targetDateFor(lg, home, away, am) {
+    if (am && am.date) return startOfDay(am.date);
+    var today = startOfDay(nowDate());
+    var h = normTeam(home), a = normTeam(away);
+    if (lg === 'NBA') {
+      var hg = teamGames(lg, home);
+      var i;
+      for (i = 0; i < hg.length; i++) {
+        if (hg[i].ven === 'H' && hg[i].opp === a && hg[i].d.getTime() >= today.getTime()) return hg[i].d;
+      }
+      var ag = teamGames(lg, away);
+      for (i = 0; i < ag.length; i++) {
+        if (ag[i].ven === 'A' && ag[i].opp === h && ag[i].d.getTime() >= today.getTime()) return ag[i].d;
+      }
+      for (i = 0; i < hg.length; i++) {
+        if (hg[i].d.getTime() >= today.getTime()) return hg[i].d;
+      }
+      return today;
+    }
+    var m = idx(lg);
+    for (var k = 0; k < m.rows.length; k++) {
+      var r = m.rows[k];
+      if (r.h === h && r.a === a && !r.ps) {
+        var d = mdToDate(r.dt, nowDate());
+        if (d) return d;
+      }
+    }
+    return today;
+  }
+
+  /* 이 경기(선택한 대진) 기준 일정 칩 자동 판정
+     어제 경기(간격 1일)=B2B · 간격 2일=1일 휴식 · 3일+=2일+ 휴식
+     연속 원정 3경기 이상 또는 4일 안 원정 3경기(이번 경기 포함)=원정 3연전 (최우선) */
+  function autoChipFor(lg, team, isHomeSide, target) {
+    if (!target) return null;
+    var games = teamGames(lg, team);
+    if (!games.length) return null;
+    var tds = startOfDay(target).getTime();
+    var prior = games.filter(function (g) { return g.d.getTime() < tds; });
+    if (!prior.length) return null;
+    var last = prior[prior.length - 1].d.getTime();
+    var gap = Math.round((tds - last) / DAY);
+    var targetVen = isHomeSide ? 'H' : 'A';
+    var seq = 0;
+    for (var i = prior.length - 1; i >= 0; i--) {
+      if (prior[i].ven === 'A') seq++; else break;
+    }
+    if (targetVen === 'A') {
+      if (seq + 1 >= 3) return 'road3';
+      var cnt = 1; /* 이번 원정 포함 */
+      for (var j = 0; j < prior.length; j++) {
+        if (prior[j].ven === 'A' && prior[j].d.getTime() >= tds - 3 * DAY) cnt++;
+      }
+      if (cnt >= 3) return 'road3';
+    } else if (seq >= 3) {
+      return 'road3';
+    }
+    if (gap <= 1) return 'b2b';
+    if (gap === 2) return 'rest1';
+    return 'rest2';
+  }
+
+  /* 자동 감지 근거 문구 */
+  function autoDetail(lg, team, isHomeSide, target) {
+    if (!target) return { chip: null, lead: '예정 경기 없음' };
+    var games = teamGames(lg, team);
+    var tds = startOfDay(target).getTime();
+    var prior = games.filter(function (g) { return g.d.getTime() < tds; });
+    if (!prior.length) return { chip: null, lead: '직전 경기 기록 없음' };
+    var lastG = prior[prior.length - 1];
+    var gap = Math.round((tds - lastG.d.getTime()) / DAY);
+    var chip = autoChipFor(lg, team, isHomeSide, target);
+    var lead = '직전 ' + fmtMD(lastG.d) + '(' + (lastG.ven === 'H' ? '홈' : '원정') + ') → ' + fmtMD(target);
+    if (chip === 'road3') {
+      var cnt = 0;
+      for (var i = prior.length - 1; i >= 0; i--) {
+        if (prior[i].ven === 'A') cnt++; else break;
+      }
+      var consec = cnt + (isHomeSide ? 0 : 1);
+      if (consec >= 3) lead += ' · 원정 ' + consec + '연속';
+      else lead += ' · 4일 안 원정 3경기';
+    } else {
+      lead += ' · 간격 ' + gap + '일';
+    }
+    return { chip: chip, lead: lead };
   }
 
   /* 팀의 해당 홈/원정 최근 경기(최대 10경기, 완료 경기만) 통계 */
@@ -204,21 +426,31 @@
 
   function computeModel(st) {
     var base = expected(st.lg, st.home, st.away);
-    var hc = chipById(st.hChip), ac = chipById(st.aChip);
+    var am = autoMatch(st.lg, st.home, st.away);
+    var td = targetDateFor(st.lg, st.home, st.away, am);
+    var autoH = autoChipFor(st.lg, st.home, true, td);
+    var autoA = autoChipFor(st.lg, st.away, false, td);
+    var hId = st.hChip || autoH;
+    var aId = st.aChip || autoA;
+    var hc = chipById(hId), ac = chipById(aId);
     var hAdj = hc ? hc.adj : 0, aAdj = ac ? ac.adj : 0;
     var homeExp = base.homeBase + hAdj;
     var awayExp = base.awayBase + aAdj;
     var sum = homeExp + awayExp;
     var diff = homeExp - awayExp;
-    var openLine = lineVal(st.openLine), curLine = lineVal(st.curLine);
+    var openLine = (am && am.firstLine !== null && am.firstLine !== undefined) ? am.firstLine : null;
+    var curLine = (am && am.line !== null && am.line !== undefined) ? am.line : null;
     var refLine = curLine !== null ? curLine : openLine;
     var lineDelta = (openLine !== null && curLine !== null) ? curLine - openLine : null;
     var vsLine = refLine !== null ? sum - refLine : null;
-    var handi = handiVal(st.handi);
+    var handi = (am && am.handi !== null && am.handi !== undefined) ? am.handi : null;
     var out = {
       homeBase: base.homeBase, awayBase: base.awayBase,
       homeN: base.homeN, awayN: base.awayN,
       hChip: hc, aChip: ac, hAdj: hAdj, aAdj: aAdj,
+      autoH: autoH, autoA: autoA,
+      hOverride: !!st.hChip, aOverride: !!st.aChip,
+      target: td, match: am,
       homeExp: homeExp, awayExp: awayExp, sum: sum, diff: diff,
       openLine: openLine, curLine: curLine, refLine: refLine,
       lineDelta: lineDelta, vsLine: vsLine, handi: handi
@@ -233,7 +465,7 @@
   /* ---------------- 판정 규칙 ---------------- */
   function ouVerdict(vsLine) {
     if (vsLine === null || !isFinite(vsLine)) {
-      return { key: 'none', label: '기준 입력 전', tone: 'gray', detail: '기준 라인을 입력하면 1차 필터가 켜집니다' };
+      return { key: 'none', label: '기준선 없음', tone: 'gray', detail: '국내 기준 라인 데이터가 없습니다' };
     }
     if (Math.abs(vsLine) < 0.5) {
       return { key: 'even', label: '박빙 패스', tone: 'gray', detail: '기준 대비 ' + signed(vsLine) + ' → 언오 패스' };
@@ -246,7 +478,7 @@
   function fmtHandi(h) { return (Number(h) > 0 ? '+' : '') + Number(h).toFixed(1); }
   function handiVerdict(h) {
     if (h === null || h === undefined || !isFinite(h)) {
-      return { key: 'none', label: '핸디 입력 전', tone: 'gray', short: '입력 전', detail: '핸디를 넣으면 1.5~4.5 노이즈 / 5.5↑ 선별을 가립니다' };
+      return { key: 'none', label: '핸디 없음', tone: 'gray', short: '없음', detail: '핸디 라인 데이터가 없습니다' };
     }
     var a = Math.abs(h);
     if (a < 1.5) {
@@ -274,15 +506,15 @@
   }
   function lineMoveVerdict(openLine, curLine) {
     if (openLine === null || curLine === null) {
-      return { key: 'none', label: '라인 입력 전', tone: 'gray', delta: null, detail: '오프닝·현재 라인을 넣으면 ±3.0↑ 급변 경보가 켜집니다' };
+      return { key: 'none', label: '오프닝 없음', tone: 'gray', delta: null, detail: '첫 관측 라인 데이터가 없습니다' };
     }
     var d = curLine - openLine;
     if (Math.abs(d) >= 3.0) {
-      return { key: 'alert', label: '확인 필수', tone: 'red', delta: d, detail: '라인 ' + signed(d) + ' 이동 원인 확인 (결장 vs 자금)' };
+      return { key: 'alert', label: '확인 필수', tone: 'red', delta: d, detail: '첫 관측→현재 라인 ' + signed(d) + ' 이동 원인 확인 (결장 vs 자금)' };
     }
     return {
       key: 'ok', label: '이상 없음', tone: 'green', delta: d,
-      detail: Math.abs(d) < 1e-9 ? '오프닝→현재 변동 없음' : '라인 ' + signed(d) + ' 변동 (3.0 미만)'
+      detail: Math.abs(d) < 1e-9 ? '첫 관측→현재 변동 없음 (3.0 미만)' : '첫 관측→현재 라인 ' + signed(d) + ' 변동 (3.0 미만)'
     };
   }
   function barWidths(a, b) {
@@ -300,23 +532,41 @@
   }
 
   /* ---------------- 상태 ---------------- */
-  var S = { lg: 'NBA', home: '', away: '', hChip: '', aChip: '', openLine: '', curLine: '', handi: '' };
-  var manualMap = {};
+  /* hChip / aChip: 사용자가 직접 고른 일정 칩(수동 변경)만 저장. 비어 있으면 자동 감지값 사용 */
+  var S = { lg: 'NBA', home: '', away: '', hChip: '', aChip: '' };
 
   function pickDefault(lg) {
     var m = idx(lg);
+    var now = nowDate().getTime();
+    var cands = sortedLines().filter(function (e) {
+      return e.lg === lg && m.teams.indexOf(e.home) >= 0 && m.teams.indexOf(e.away) >= 0 && e.home !== e.away &&
+        ((e.line !== null && e.line !== undefined && e.line > 0) || (e.handi !== null && e.handi !== undefined));
+    });
+    if (cands.length) {
+      var up = cands.filter(function (e) {
+        var dt = entryDateTime(e);
+        return !e.res && dt && dt.getTime() >= now - GRACE_MS;
+      });
+      if (up.length) return { home: up[0].home, away: up[0].away };
+      var up2 = cands.filter(function (e) { return !e.res; });
+      if (up2.length) return { home: up2[up2.length - 1].home, away: up2[up2.length - 1].away };
+      var sorted = cands.slice().sort(function (a, b) {
+        return Math.abs((entryDateTime(a) || 0) - now) - Math.abs((entryDateTime(b) || 0) - now);
+      });
+      return { home: sorted[0].home, away: sorted[0].away };
+    }
     var row = null;
     for (var i = 0; i < m.rows.length; i++) {
       var r = m.rows[i];
       if (!r.ps && r.h && r.a) { row = r; break; }
     }
-    if (!row) row = m.rows[0] || { h: '', a: '', line: 0 };
-    return { home: row.h, away: row.a, curLine: row.line > 0 ? String(row.line) : '' };
+    if (!row) row = m.rows[0] || { h: '', a: '' };
+    return { home: row.h, away: row.a };
   }
   function saveSession() {
     try {
       if (typeof sessionStorage === 'undefined') return;
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ s: S, manual: manualMap }));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ s: S }));
     } catch (e) {}
   }
   function loadSession() {
@@ -333,21 +583,14 @@
       if (m.teams.indexOf(o.s.home) >= 0 && m.teams.indexOf(o.s.away) >= 0 && o.s.home !== o.s.away) {
         S = {
           lg: o.s.lg, home: o.s.home, away: o.s.away,
-          hChip: o.s.hChip || '', aChip: o.s.aChip || '',
-          openLine: o.s.openLine || '', curLine: o.s.curLine || '', handi: o.s.handi || ''
+          hChip: chipById(o.s.hChip) ? o.s.hChip : '',
+          aChip: chipById(o.s.aChip) ? o.s.aChip : ''
         };
-        manualMap = (o.manual && typeof o.manual === 'object') ? o.manual : {};
         return;
       }
     }
     var d = pickDefault('NBA');
-    S = { lg: 'NBA', home: d.home, away: d.away, hChip: '', aChip: '', openLine: '', curLine: d.curLine, handi: '' };
-    manualMap = {};
-  }
-  function manualOf(lg, team, create) {
-    var k = lg + '|' + team;
-    if (!manualMap[k] && create) manualMap[k] = {};
-    return manualMap[k] || {};
+    S = { lg: 'NBA', home: d.home, away: d.away, hChip: '', aChip: '' };
   }
 
   /* ---------------- 렌더 ---------------- */
@@ -363,7 +606,7 @@
   function expBlock(exp, chip, isHome) {
     var tag;
     if (!chip) {
-      tag = '<span class="chip-tag none">일정 미입력 · 보정 0.0</span>';
+      tag = '<span class="chip-tag none">일정 미감지 · 보정 0.0</span>';
     } else {
       tag = '<span class="chip-tag ' + chip.tone + '">' + escHtml(chipName(chip, isHome)) + ' · 보정 ' + signed(chip.adj) + '<br>피로 ' + chip.fatigue + '/100</span>';
     }
@@ -388,20 +631,46 @@
     }
   }
 
-  function chipButtonsHtml(side) {
-    var cur = side === 'home' ? S.hChip : S.aChip;
+  function chipButtonsHtml(side, effId, autoId, hasOverride) {
     return CHIPS.map(function (c) {
-      var on = cur === c.id;
-      return '<button type="button" class="chip ' + side + (on ? ' on' : '') + '" data-side="' + side + '" data-chip="' + c.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + escHtml(c.label) + '</button>';
+      var on = effId === c.id;
+      var auto = (!hasOverride && autoId === c.id);
+      var cls = 'chip ' + side + (on ? ' on' : '') + (auto ? ' auto' : '');
+      return '<button type="button" class="' + cls + '" data-side="' + side + '" data-chip="' + c.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + escHtml(c.label) + '</button>';
     }).join('');
   }
-  function renderChips() {
-    el('home-chips').innerHTML = chipButtonsHtml('home');
-    el('away-chips').innerHTML = chipButtonsHtml('away');
+  function schedNoteHtml(detail, autoId, overrideId) {
+    var autoChip = chipById(autoId);
+    var autoTxt = autoChip ? autoChip.short : '감지 불가';
+    if (overrideId) {
+      var oc = chipById(overrideId);
+      return '수동 ' + escHtml(oc ? oc.short : overrideId) + ' · 자동 감지 ' + escHtml(autoTxt) + ' (' + escHtml(detail.lead) + ')';
+    }
+    return escHtml(detail.lead) + (autoChip ? ' → 자동 ' + escHtml(autoTxt) : ' · 자동 감지 불가');
+  }
+  function renderChips(md) {
+    md = md || computeModel(S);
+    var hEff = S.hChip || md.autoH, aEff = S.aChip || md.autoA;
+    el('home-chips').innerHTML = chipButtonsHtml('home', hEff, md.autoH, !!S.hChip);
+    el('away-chips').innerHTML = chipButtonsHtml('away', aEff, md.autoA, !!S.aChip);
+    var badge = el('sched-badge'), reset = el('sched-reset');
+    var anyOverride = !!(S.hChip || S.aChip);
+    if (badge) {
+      badge.textContent = anyOverride ? '수동 변경' : '자동 감지됨';
+      badge.className = 'sched-badge ' + (anyOverride ? 'manual' : 'auto');
+    }
+    if (reset) {
+      if (anyOverride) reset.removeAttribute('hidden'); else reset.setAttribute('hidden', '');
+    }
+    var hd = autoDetail(S.lg, S.home, true, md.target);
+    var ad = autoDetail(S.lg, S.away, false, md.target);
+    var hn = el('home-sched-note'), an = el('away-sched-note');
+    if (hn) hn.innerHTML = schedNoteHtml(hd, md.autoH, S.hChip);
+    if (an) an.innerHTML = schedNoteHtml(ad, md.autoA, S.aChip);
   }
 
-  function renderSummary() {
-    var md = computeModel(S);
+  function renderSummary(md) {
+    md = md || computeModel(S);
     var hCls = classify(S.lg, S.home);
     var aCls = classify(S.lg, S.away);
     var hSt = hCls.h, aSt = aCls.a;
@@ -415,12 +684,14 @@
     el('home-exp').innerHTML = expBlock(md.homeExp, md.hChip, true);
     el('away-exp').innerHTML = expBlock(md.awayExp, md.aChip, false);
 
-    /* 기준 라인 박스 */
+    /* 기준 라인 박스 — 자동 채움(첫 관측 → 현재) */
+    var oEl = el('open-line-val'), cEl = el('cur-line-val');
+    if (oEl) oEl.textContent = md.openLine !== null ? md.openLine.toFixed(1) : '—';
+    if (cEl) cEl.textContent = md.curLine !== null ? md.curLine.toFixed(1) : '—';
     var lm = md.lineMove;
     var lineTxt;
-    if (md.openLine === null && md.curLine === null) lineTxt = '오프닝·현재 입력 전';
-    else if (md.openLine === null) lineTxt = '현재 ' + md.curLine.toFixed(1) + ' · 오프닝 입력 대기';
-    else if (md.curLine === null) lineTxt = '오프닝 ' + md.openLine.toFixed(1) + ' · 현재 입력 대기';
+    if (md.curLine === null) lineTxt = '국내 기준선 없음';
+    else if (md.openLine === null) lineTxt = '첫 관측선 없음';
     else {
       var d = md.lineDelta;
       lineTxt = signed(d) + ' ' + (d < 0 ? '하락' : (d > 0 ? '상승' : '변동 없음'));
@@ -432,6 +703,14 @@
     var alertEl = el('line-alert');
     if (lm.key === 'alert') alertEl.removeAttribute('hidden');
     else alertEl.setAttribute('hidden', '');
+    var srcEl = el('line-src');
+    if (srcEl) {
+      if (md.match) {
+        srcEl.textContent = md.match.src + (md.match.firstAt ? ' · 첫관측 ' + md.match.firstAt : '');
+      } else {
+        srcEl.textContent = '자동 라인 없음';
+      }
+    }
 
     /* 예상 합/차 박스 */
     var expSumEl = el('exp-sum');
@@ -441,7 +720,7 @@
     if (md.ou.key === 'over') ouTxt = '오버 1차 우세';
     else if (md.ou.key === 'under') ouTxt = '언더 1차 우세';
     else if (md.ou.key === 'even') ouTxt = '박빙 · 언오 패스';
-    else ouTxt = '기준 라인 입력 전';
+    else ouTxt = '국내 기준선 없음';
     var expOuEl = el('exp-ou');
     expOuEl.textContent = ouTxt;
     expOuEl.className = 'box-sub' + (md.ou.key === 'over' ? ' alert' : '');
@@ -449,8 +728,8 @@
     /* 핸디 박스 */
     var hv = md.handiV, gv = md.garbage;
     var sumHandiEl = el('sum-handi');
-    sumHandiEl.textContent = md.handi === null ? '핸디 입력 전' : (fmtHandi(md.handi) + ' (' + hv.short + ')');
-    el('sum-handi-sub').textContent = '가비지 타임 ' + gv.label + (md.handi === null ? ' · 핸디 입력 전' : '');
+    sumHandiEl.textContent = md.handi === null ? '핸디 없음' : (fmtHandi(md.handi) + ' (' + hv.short + ')');
+    el('sum-handi-sub').textContent = '가비지 타임 ' + gv.label + (md.handi === null ? ' · 핸디 없음' : '');
   }
 
   function autoFmt(key, v) {
@@ -460,6 +739,11 @@
     if (key === 'dev') return signed(v);
     return String(v);
   }
+  function advFmt(row, v) {
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    if (row.key === 'tp3' || row.key === 'fta' || row.key === 'tov') return v.toFixed(1) + '%';
+    return v.toFixed(1);
+  }
 
   function renderMatrix() {
     var hSt = teamVenue(S.lg, S.home, 'H');
@@ -467,7 +751,7 @@
     el('mx-home-name').textContent = S.home + ' (홈)';
     el('mx-away-name').textContent = S.away + ' (원정)';
     var metaEl = el('mx-meta');
-    if (metaEl) metaEl.textContent = '홈 ' + hSt.n + 'G · 원정 ' + aSt.n + 'G (최근 최대 10G)';
+    if (metaEl) metaEl.textContent = '홈 ' + hSt.n + 'G · 원정 ' + aSt.n + 'G (NB_DATA 최근 최대 10G)';
 
     var autoVals = {
       pts: [hSt.pts, aSt.pts],
@@ -491,60 +775,55 @@
         '<div class="mx-val away' + clsB + '">' + autoFmt(row.key, b) + '</div>' +
         '</div>';
     });
-    var mh = manualOf(S.lg, S.home), ma = manualOf(S.lg, S.away);
-    MANUAL_ROWS.forEach(function (row) {
-      var rawH = mh[row.key] || '', rawA = ma[row.key] || '';
-      var nh = num(rawH), na = num(rawA);
-      var w = barWidths(nh, na);
-      var any = (nh !== null || na !== null);
-      html += '<div class="mx-row" data-key="' + row.key + '" data-manual="1">' +
-        '<div class="mx-val home manual"><input class="mx-in" data-side="home" data-key="' + row.key + '" inputmode="decimal" placeholder="—" value="' + escAttr(rawH) + '" aria-label="' + escAttr(S.home + ' ' + row.label) + '"></div>' +
-        '<div class="mx-bar left"><div class="mx-fill home" data-bar="home-' + row.key + '" style="width:' + w[0] + '%"></div></div>' +
-        '<div class="mx-label">' + row.label + '<small class="' + (any ? '' : 'manual-empty') + '" data-ms="' + row.key + '">' + row.sub + ' · ' + (any ? '수동 입력값' : '데이터 수집 전') + '</small></div>' +
-        '<div class="mx-bar right"><div class="mx-fill away" data-bar="away-' + row.key + '" style="width:' + w[1] + '%"></div></div>' +
-        '<div class="mx-val away manual"><input class="mx-in" data-side="away" data-key="' + row.key + '" inputmode="decimal" placeholder="—" value="' + escAttr(rawA) + '" aria-label="' + escAttr(S.away + ' ' + row.label) + '"></div>' +
-        '</div>';
-    });
+
+    /* NBA 고급 지표 6행 (ESPN 공개 API 실제 집계) — KBL·WKBL은 ESPN 미지원이라 숨김 */
+    var th = statsTeam(S.lg, S.home), ta = statsTeam(S.lg, S.away);
+    var stObj = getStats();
+    if (S.lg === 'NBA' && (th || ta)) {
+      ADV_ROWS.forEach(function (row) {
+        var a = th ? th[row.key] : null, b = ta ? ta[row.key] : null;
+        if (a === undefined) a = null;
+        if (b === undefined) b = null;
+        var w = barWidths(a, b);
+        html += '<div class="mx-row adv" data-key="' + row.key + '">' +
+          '<div class="mx-val home">' + advFmt(row, a) + '</div>' +
+          '<div class="mx-bar left"><div class="mx-fill home" style="width:' + w[0] + '%"></div></div>' +
+          '<div class="mx-label">' + row.label + '<small>' + row.sub + '</small></div>' +
+          '<div class="mx-bar right"><div class="mx-fill away" style="width:' + w[1] + '%"></div></div>' +
+          '<div class="mx-val away">' + advFmt(row, b) + '</div>' +
+          '</div>';
+      });
+    }
     el('mx-body').innerHTML = html;
-  }
 
-  function updateManualRows() {
-    var mh = manualOf(S.lg, S.home), ma = manualOf(S.lg, S.away);
-    MANUAL_ROWS.forEach(function (row) {
-      var nh = num(mh[row.key]), na = num(ma[row.key]);
-      var w = barWidths(nh, na);
-      var bh = document.querySelector('[data-bar="home-' + row.key + '"]');
-      var ba = document.querySelector('[data-bar="away-' + row.key + '"]');
-      if (bh) bh.style.width = w[0] + '%';
-      if (ba) ba.style.width = w[1] + '%';
-      var sm = document.querySelector('[data-ms="' + row.key + '"]');
-      if (sm) {
-        var any = (nh !== null || na !== null);
-        sm.textContent = row.sub + ' · ' + (any ? '수동 입력값' : '데이터 수집 전');
-        sm.className = any ? '' : 'manual-empty';
+    var noteEl = el('mx-note');
+    if (noteEl) {
+      if (S.lg === 'NBA') {
+        var lg = stObj.league || {};
+        noteEl.textContent = '공격력·수비력·페이스·3점 시도율·자유투 비율·턴오버율 = ESPN 공개 API 실제 집계(' +
+          (stObj.season || '-') + ' 정규시즌 · 30팀 ' + (lg.games || '-') + '경기). ' +
+          'ORtg=100×득점/추정포제션 · DRtg=100×실점/상대 추정포제션 · Pace=경기당 (팀+상대 포제션)/2 · ' +
+          '3PA%=3PA/FGA · FTA%=FTA/FGA · TOV%=TOV/(FGA+0.44×FTA+TOV). 값이 없는 항목은 —로 비웁니다.';
+      } else {
+        noteEl.textContent = 'KBL·WKBL은 ESPN 미지원이라 고급 지표 6개(공격력·수비력·페이스·3점 시도율·자유투 비율·턴오버율)는 표시하지 않고 위 5개 지표만 보여 줍니다.';
       }
-    });
-  }
-  function onManualInput(e) {
-    var t = e.target;
-    if (!t || !t.classList || !t.classList.contains('mx-in')) return;
-    var side = t.getAttribute('data-side'), key = t.getAttribute('data-key');
-    var team = side === 'home' ? S.home : S.away;
-    var map = manualOf(S.lg, team, true);
-    map[key] = t.value;
-    saveSession();
-    updateManualRows();
+    }
   }
 
-  function renderFilters() {
-    var md = computeModel(S);
+  function renderFilters(md) {
+    md = md || computeModel(S);
     var ouB = el('f-ou-badge'), ouD = el('f-ou-detail');
     ouB.textContent = md.ou.label;
     ouB.className = 'f-badge ' + md.ou.tone;
     ouD.textContent = md.vsLine === null
-      ? '예상합 ' + md.sum.toFixed(1) + ' · 기준선 입력 전'
+      ? '예상합 ' + md.sum.toFixed(1) + ' · 국내 기준선 없음'
       : '예상합 ' + md.sum.toFixed(1) + ' vs 기준 ' + md.refLine.toFixed(1) + ' (차 ' + signed(md.vsLine) + ')';
 
+    var hAutoEl = el('f-handi-auto');
+    if (hAutoEl) {
+      hAutoEl.textContent = md.handi === null ? '—' : fmtHandi(md.handi);
+      hAutoEl.className = 'handi-auto' + (md.handi === null ? ' none' : '');
+    }
     var hv = md.handiV;
     el('f-handi-badge').textContent = hv.label;
     el('f-handi-badge').className = 'f-badge ' + hv.tone;
@@ -559,11 +838,6 @@
     el('f-line-badge').textContent = lv.label;
     el('f-line-badge').className = 'f-badge ' + lv.tone;
     el('f-line-detail').textContent = lv.detail;
-
-    var oEl = el('open-line'), cEl = el('cur-line'), hEl = el('handi-in');
-    if (oEl && document.activeElement !== oEl) oEl.value = S.openLine || '';
-    if (cEl && document.activeElement !== cEl) cEl.value = S.curLine || '';
-    if (hEl && document.activeElement !== hEl) hEl.value = S.handi || '';
   }
 
   /* ---------------- 복기 태그 (localStorage['bball_reviews_v1']) ---------------- */
@@ -729,18 +1003,20 @@
 
   function renderAll() {
     renderSelects();
-    renderChips();
-    renderSummary();
+    var md = computeModel(S);
+    renderChips(md);
+    renderSummary(md);
     renderMatrix();
-    renderFilters();
+    renderFilters(md);
     renderTables();
     renderReviews();
     saveSession();
   }
   function renderComputed() {
-    renderChips();
-    renderSummary();
-    renderFilters();
+    var md = computeModel(S);
+    renderChips(md);
+    renderSummary(md);
+    renderFilters(md);
     saveSession();
   }
 
@@ -754,35 +1030,25 @@
       if (value === S.home) S.home = S.away;
       S.away = value;
     }
-    S.hChip = ''; S.aChip = ''; S.openLine = ''; S.handi = '';
-    var m = idx(S.lg);
-    var match = null;
-    for (var i = 0; i < m.rows.length; i++) {
-      var r = m.rows[i];
-      if (r.h === S.home && r.a === S.away && r.line > 0 && !r.ps) { match = r; break; }
-    }
-    if (!match) {
-      for (var j = 0; j < m.rows.length; j++) {
-        var r2 = m.rows[j];
-        if (r2.h === S.home && r2.a === S.away && r2.line > 0) { match = r2; break; }
-      }
-    }
-    S.curLine = match ? String(match.line) : '';
+    S.hChip = ''; S.aChip = '';
     renderAll();
   }
   function swapTeams() {
     var t = S.home; S.home = S.away; S.away = t;
     var c = S.hChip; S.hChip = S.aChip; S.aChip = c;
-    var h = handiVal(S.handi);
-    if (h !== null) S.handi = (h === 0 ? '0' : String(-h));
     renderAll();
   }
   function onChipClick(e) {
     var b = e.target && e.target.closest ? e.target.closest('.chip') : null;
     if (!b) return;
     var side = b.getAttribute('data-side'), id = b.getAttribute('data-chip');
+    if (!chipById(id)) return;
     if (side === 'home') S.hChip = (S.hChip === id) ? '' : id;
     else S.aChip = (S.aChip === id) ? '' : id;
+    renderComputed();
+  }
+  function resetAutoChips() {
+    S.hChip = ''; S.aChip = '';
     renderComputed();
   }
   function bindEvents() {
@@ -792,7 +1058,7 @@
       var lg = b.getAttribute('data-lg');
       if (!lg || lg === S.lg || LEAGUES.indexOf(lg) < 0) return;
       var d = pickDefault(lg);
-      S = { lg: lg, home: d.home, away: d.away, hChip: '', aChip: '', openLine: '', curLine: d.curLine, handi: '' };
+      S = { lg: lg, home: d.home, away: d.away, hChip: '', aChip: '' };
       renderAll();
     });
     el('home-sel').addEventListener('change', function (e) { onTeamChange('home', e.target.value); });
@@ -800,19 +1066,8 @@
     el('swap-btn').addEventListener('click', swapTeams);
     el('home-chips').addEventListener('click', onChipClick);
     el('away-chips').addEventListener('click', onChipClick);
-    el('open-line').addEventListener('input', function (e) {
-      S.openLine = e.target.value;
-      renderSummary(); renderFilters(); saveSession();
-    });
-    el('cur-line').addEventListener('input', function (e) {
-      S.curLine = e.target.value;
-      renderSummary(); renderFilters(); saveSession();
-    });
-    el('handi-in').addEventListener('input', function (e) {
-      S.handi = e.target.value;
-      renderSummary(); renderFilters(); saveSession();
-    });
-    el('mx-body').addEventListener('input', onManualInput);
+    var reset = el('sched-reset');
+    if (reset) reset.addEventListener('click', resetAutoChips);
     el('rev-save').addEventListener('click', addReview);
     el('rev-memo').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); addReview(); }
@@ -834,11 +1089,14 @@
   }
 
   var BB = {
-    LEAGUES: LEAGUES, CHIPS: CHIPS, AUTO_ROWS: AUTO_ROWS, MANUAL_ROWS: MANUAL_ROWS,
+    LEAGUES: LEAGUES, CHIPS: CHIPS, AUTO_ROWS: AUTO_ROWS, ADV_ROWS: ADV_ROWS,
     normTeam: normTeam, parseScore: parseScore, idx: idx, teamVenue: teamVenue,
     classify: classify, expected: expected, computeModel: computeModel,
     ouVerdict: ouVerdict, handiVerdict: handiVerdict, garbageVerdict: garbageVerdict,
-    lineMoveVerdict: lineMoveVerdict, barWidths: barWidths, signed: signed, fmtHandi: fmtHandi
+    lineMoveVerdict: lineMoveVerdict, barWidths: barWidths, signed: signed, fmtHandi: fmtHandi,
+    mdToDate: mdToDate, isoToDate: isoToDate, teamGames: teamGames,
+    autoMatch: autoMatch, autoChipFor: autoChipFor, autoDetail: autoDetail, targetDateFor: targetDateFor,
+    statsTeam: statsTeam, pickDefault: pickDefault, pickLineEntry: pickLineEntry
   };
   if (typeof window !== 'undefined') window.BB = BB;
 

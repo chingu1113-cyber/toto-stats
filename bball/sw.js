@@ -1,7 +1,7 @@
 /* 농구 전용(/bball/) — NETWORK-FIRST service worker
    항상 최신 버전을 먼저 불러오고, 오프라인일 때만 캐시를 사용합니다. */
-const CACHE_NAME = 'bball-v1';
-const SHELL = ['./', './index.html', './styles.css', './data.js', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'bball-v2';
+const SHELL = ['./', './index.html', './styles.css', './data.js', './stats.js', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

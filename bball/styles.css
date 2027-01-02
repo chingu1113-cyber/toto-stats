@@ -117,7 +117,22 @@ button { cursor: pointer; }
 .chip-tag.max { background: var(--red-bg); color: var(--red); }
 .chip-tag.ok { background: var(--green-bg); color: var(--green); }
 
-.sched { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+.sched { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 9px; display: flex; flex-direction: column; gap: 5px; }
+.sched-head { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.sched-title { font-size: 9.5px; font-weight: 900; color: var(--body); line-height: 1.1; }
+.sched-badge {
+  display: inline-block; padding: 2px 6px; border-radius: 99px; font-size: 8.5px; font-weight: 900; line-height: 1.2;
+  white-space: nowrap;
+}
+.sched-badge.auto { background: var(--green-bg); color: var(--green); }
+.sched-badge.manual { background: var(--amber-bg); color: var(--amber); }
+.sched-reset {
+  margin-left: auto; border: 1px solid #CBD5E1; background: #F8FAFC; color: var(--body);
+  border-radius: 7px; padding: 3px 6px; font-size: 8.5px; font-weight: 800; line-height: 1.1;
+}
+.sched-reset[hidden] { display: none; }
+.sched-reset:active { transform: scale(.96); }
+.sched-note { margin: -1px 0 1px 29px; font-size: 8.5px; font-weight: 700; color: var(--muted); line-height: 1.3; }
 .sched-row { display: flex; align-items: center; gap: 5px; }
 .sched-side { width: 24px; flex: none; font-size: 9.5px; font-weight: 900; }
 .sched-side.home { color: var(--home-dark); }
@@ -137,6 +152,7 @@ button { cursor: pointer; }
   background: #F6F8FB; border: 1px solid #E6ECF3; border-radius: 10px; padding: 7px 7px 6px; min-width: 0;
 }
 .box-k { font-size: 9px; font-weight: 800; color: var(--muted); line-height: 1.25; white-space: nowrap; }
+.box-k2 { font-size: 7.5px; font-weight: 700; color: var(--faint); margin-left: 2px; }
 .box-v { margin-top: 4px; font-size: 12.5px; font-weight: 900; color: var(--ink); line-height: 1.2; letter-spacing: -0.02em; }
 .box-v.small { font-size: 11.5px; }
 .box-v.u { color: var(--blue); }
@@ -146,6 +162,13 @@ button { cursor: pointer; }
 .box-sub.alert { color: var(--red); }
 .line-row { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
 .line-row .arrow { font-size: 9px; color: var(--faint); flex: none; }
+.line-val {
+  flex: 1 1 0; min-width: 0; text-align: center; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF;
+  padding: 3px 1px; font-size: 11px; font-weight: 900; color: var(--body); line-height: 1.2;
+  white-space: nowrap; overflow: hidden;
+}
+.line-val.cur { border-color: rgba(37,99,235,0.45); color: var(--ink); background: #F0F6FF; }
+.box-src { margin-top: 3px; font-size: 7.5px; font-weight: 700; color: var(--faint); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .num-in {
   min-width: 0; width: 100%; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF;
   padding: 4px 3px; font-size: 10.5px; font-weight: 800; color: var(--ink); text-align: center;
@@ -202,6 +225,12 @@ button { cursor: pointer; }
 .f-lbl { font-size: 10.5px; font-weight: 900; color: var(--ink); white-space: nowrap; line-height: 1.2; }
 .f-detail { font-size: 9.5px; font-weight: 700; color: #475569; line-height: 1.3; min-width: 0; }
 .f-handi { display: flex; align-items: center; gap: 5px; }
+.handi-auto {
+  flex: none; display: inline-block; min-width: 40px; text-align: center; padding: 3px 5px; border-radius: 6px;
+  background: #EFF6FF; border: 1px solid rgba(37,99,235,0.35); color: var(--home-dark); font-size: 10.5px; font-weight: 900;
+  line-height: 1.2; white-space: nowrap;
+}
+.handi-auto.none { background: var(--gray-bg); border-color: var(--line); color: var(--muted); }
 .handi-in { width: 52px; flex: none; padding: 5px 3px; font-size: 10.5px; }
 .f-badge {
   flex: none; padding: 4px 7px; border-radius: 8px; font-size: 9.5px; font-weight: 900; line-height: 1.2;
