@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>wdl v2 390px verify</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  #fr { display: block; width: 390px; height: 940px; border: 0; }
+  #metrics { position: fixed; left: 400px; top: 8px; width: 1400px; font: 12px/1.4 monospace; white-space: pre-wrap; color: #0F172A; }
+  body.shot #metrics { display: none; }
+</style>
+</head>
+<body>
+<iframe id="fr" src="./?v=2"></iframe>
+<pre id="metrics">loading…</pre>
+<script>
+(function () {
+  var fr = document.getElementById('fr');
+  var metrics = document.getElementById('metrics');
+  var qs = new URLSearchParams(location.search);
+  var shot = qs.get('shot');
+  fr.addEventListener('load', function () {
+    setTimeout(function () {
+      try {
+        var d = fr.contentDocument, w = fr.contentWindow;
+        var tg = d.getElementById('wldc-exp-toggle');
+        if (tg && !tg.hidden) tg.click();
+        setTimeout(function () {
+          try {
+            var ex = d.getElementById('wldc-expand');
+            var h = d.getElementById('wldc-ex-list');
+            var tbl = d.querySelector('.wldc-ex-table');
+            var sc = d.getElementById('wldc-ex-scroll');
+            var tiles = [].slice.call(h.querySelectorAll('.wldc-ex-tile')).slice(0, 14);
+            var out = {
+              innerWidth: w.innerWidth,
+              docScrollWidth: d.documentElement.scrollWidth,
+              bodyScrollWidth: d.body.scrollWidth,
+              overflowX: d.documentElement.scrollWidth - w.innerWidth,
+              sub: d.getElementById('wldc-ex-sub').textContent,
+              exp: d.getElementById('wldc-s-exp').textContent,
+              pass: d.getElementById('wldc-s-pass').textContent,
+              combos: d.getElementById('wldc-s-combos').innerText,
+              rows: h.querySelectorAll('tr.wldc-ex-tr').length,
+              tableW: Math.round(tbl.getBoundingClientRect().width),
+              tableScrollW: tbl.scrollWidth,
+              scrollClientW: sc.clientWidth,
+              scrollW: sc.scrollWidth,
+              tileW: tiles.map(function (t) { return Math.round(t.getBoundingClientRect().width * 10) / 10; }),
+              tileH: tiles.map(function (t) { return Math.round(t.getBoundingClientRect().height); }),
+              tileColors: tiles.map(function (t) { return getComputedStyle(t).backgroundColor + '|' + t.textContent; }),
+              firstRow: h.querySelector('tr.wldc-ex-tr').innerText.replace(/\n/g, ' | '),
+              expandW: Math.round(ex.getBoundingClientRect().width),
+              expandH: Math.round(ex.getBoundingClientRect().height),
+              overEls: (function () {
+                var o = [], all = d.querySelectorAll('#wldc *');
+                for (var i = 0; i < all.length; i++) {
+                  var b = all[i].getBoundingClientRect();
+                  if (b.width > 0 && b.right > w.innerWidth + 0.5) {
+                    o.push((all[i].className || all[i].tagName) + ':' + Math.round(b.right));
+                    if (o.length > 12) break;
+                  }
+                }
+                return o;
+              })()
+            };
+            var tr = h.querySelector('tr.wldc-ex-tr');
+            if (tr) tr.click();
+            setTimeout(function () {
+              try {
+                var act = d.querySelector('tr.wldc-ex-act');
+                out.actText = act ? act.innerText.replace(/\n/g, ' | ') : null;
+                out.actBtnCount = act ? act.querySelectorAll('button').length : 0;
+                out.docScrollWidthAfter = d.documentElement.scrollWidth;
+                out.expandHAfter = Math.round(ex.getBoundingClientRect().height);
+                out.innerH = w.innerHeight;
+                metrics.textContent = JSON.stringify(out, null, 1);
+                if (shot) {
+                  var top = 0;
+                  if (shot === 'expand') {
+                    var first = h.querySelector('tr.wldc-ex-tr');
+                    top = ex.getBoundingClientRect().top + w.scrollY - 6;
+                  } else if (shot === 'expand2') {
+                    top = ex.getBoundingClientRect().top + w.scrollY - 6 + 600;
+                  } else if (shot === 'act') {
+                    var a2 = d.querySelector('tr.wldc-ex-act') || ex;
+                    top = a2.getBoundingClientRect().top + w.scrollY - 260;
+                  }
+                  w.scrollTo(0, Math.max(0, top));
+                  document.body.classList.add('shot');
+                }
+              } catch (e2) { metrics.textContent = 'ERR2 ' + e2; }
+            }, 80);
+          } catch (e1) { metrics.textContent = 'ERR1 ' + e1; }
+        }, 120);
+      } catch (e) { metrics.textContent = 'ERR ' + e; }
+    }, 350);
+  });
+})();
+</script>
+</body>
+</html>
