@@ -324,6 +324,19 @@
   .pat-btn.active { background: var(--key); color: var(--on-key); }
   .pat-btn:active { transform: scale(.96); }
   .pat-sub { font-size: 11px; font-weight: 600; opacity: .75; display: block; margin-top: 1px; }
+  #lp-pat-h { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  #lp-pat-h .pat-btn { font-size: 14px; padding: 0 2px; }
+  .pat-single-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 4px; }
+  .pat-single-box { border-radius: 12px; padding: 9px 4px 8px; text-align: center; background: var(--fill); border-top: 4px solid var(--quiet); }
+  .pat-single-box.win { border-top-color: var(--up); }
+  .pat-single-box.draw { border-top-color: var(--quiet); }
+  .pat-single-box.lose { border-top-color: var(--down); }
+  .pat-single-box.hot { background: rgba(245, 158, 11, 0.18); }
+  .pat-single-lbl { font-size: 12px; font-weight: 700; color: var(--quiet); }
+  .pat-single-num { font-size: 20px; font-weight: 800; line-height: 1.15; }
+  .pat-single-pct { font-size: 12px; font-weight: 700; }
+  .pat-single-box.win .pat-single-num, .pat-single-box.win .pat-single-pct { color: var(--up); }
+  .pat-single-box.lose .pat-single-num, .pat-single-box.lose .pat-single-pct { color: var(--down); }
   .combo-list { margin-top: 14px; }
   .combo-item {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1468,8 +1481,9 @@
             <button type="button" class="pat-btn" data-p="321">321<span class="pat-sub">패무승</span></button>
             <button type="button" class="pat-btn" data-p="312">312<span class="pat-sub">패승무</span></button>
           </div>
-          <div class="note" style="margin:0 0 6px;">핸디(±1.0) 패턴 선택</div>
+          <div class="note" style="margin:0 0 6px;">핸디(±1.0) 패턴 선택 <span style="opacity:.7;">(다시 누르면 해제)</span></div>
           <div class="pat-grid" id="lp-pat-h">
+            <button type="button" class="pat-btn active" data-p="all">전체<span class="pat-sub">해제</span></button>
             <button type="button" class="pat-btn" data-p="123">123<span class="pat-sub">승무패</span></button>
             <button type="button" class="pat-btn" data-p="132">132<span class="pat-sub">승패무</span></button>
             <button type="button" class="pat-btn" data-p="321">321<span class="pat-sub">패무승</span></button>
@@ -2709,6 +2723,7 @@
   // 전력 탭(LEAGUE_POWER) 리그 id → 토토 국내 결합 통계(LG_LIST) 키 (이 표에 없는 리그는 미수집 안내)
   const LP_TO_TOTO_LG = { 'eng.1': '0', 'eng.2': '1', 'esp.1': '2', 'ita.1': '3', 'ger.1': '4', 'fra.1': '5', 'jpn.1': '8', 'aus.1': '19', 'ned.1': '12' };
   let powerPatLgId = null;
+  let lpSelH = null; // 전력 탭 핸디 패턴: null = 전체(해제) → 일반 패턴 단독 통계
 
   function renderPatternInto(scope, lgKey) {
     const T = PAT_TARGETS[scope];
@@ -2721,17 +2736,64 @@
       if (none) none.hidden = okLg;
       if (!okLg) return;
     }
-    document.querySelectorAll(T.g + ' .pat-btn').forEach(b => b.classList.toggle('active', b.dataset.p === selG));
-    document.querySelectorAll(T.h + ' .pat-btn').forEach(b => b.classList.toggle('active', b.dataset.p === selH));
+    const hActive = (scope === 'power') ? (lpSelH || 'all') : selH;
+    document.querySelectorAll(T.g + ' .pat-btn').forEach(b => b.classList.toggle('active', b.dataset.p === selG && b.dataset.p !== 'all'));
+    document.querySelectorAll(T.h + ' .pat-btn').forEach(b => b.classList.toggle('active', b.dataset.p === hActive));
     const lgMap = okLg ? (DOM_BY_LG[lgKey] || {}) : (DOM_BY_LG[selLg] || {});
+    const singleMode = scope === 'power' && !lpSelH;
     const key = `${selG}·${selH}`;
     const out = document.getElementById(T.out);
-    const v = lgMap[key];
+    const v = singleMode ? null : lgMap[key];
     const lgName = getLgLabel(okLg ? lgKey : selLg);
     const hs = getHSign(selG);
     const hLabel = hs === -1 ? 'H -1.0' : 'H +1.0';
     const hCls = hs === -1 ? 'hsign-m' : 'hsign-p';
-    if (!v) {
+    if (singleMode) {
+      let sn = 0, sgw = 0, sgd = 0, sgl = 0;
+      PAT_ORDER.forEach(hp => {
+        const cv = lgMap[`${selG}·${hp}`];
+        if (cv) { sn += cv[0]; sgw += cv[1]; sgd += cv[2]; sgl += cv[3]; }
+      });
+      if (!sn) {
+        out.innerHTML = `
+          <div style="font-size:14px;font-weight:700;color:var(--quiet);margin-bottom:2px;">${lgName}</div>
+          <div style="font-size:16px;font-weight:800;margin-bottom:4px;">패턴 ${selG} · 전체(일반 단독) · 총 0경기</div>
+          <div class="note" style="padding:6px 0;">이 리그에는 패턴 ${selG} 기록이 없어요.</div>`;
+      } else {
+        const wp = sgw / sn * 100, dp = sgd / sn * 100, lpp = sgl / sn * 100;
+        const sHot = hotLabel(sgw, sgd, sgl, sn);
+        const boxHot = (pct) => pct >= 70 ? ' hot' : '';
+        out.innerHTML = `
+          <div style="font-size:14px;font-weight:700;color:var(--quiet);margin-bottom:2px;">${lgName}</div>
+          <div style="font-size:16px;font-weight:800;margin-bottom:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">패턴 ${selG} · 전체(일반 단독) · 총 ${sn}경기 ${sHot ? `<span class="hot-badge">${sHot}</span>` : ''}</div>
+          <div class="note" style="margin:0 0 2px;">H-1.0 · H+1.0 전체 합산 (핸디 결과 제외)</div>
+          <div class="pat-single-grid">
+            <div class="pat-single-box win${boxHot(wp)}">
+              <div class="pat-single-lbl">승 통계</div>
+              <div class="pat-single-num">${sgw}경기</div>
+              <div class="pat-single-pct">${wp.toFixed(1)}%</div>
+            </div>
+            <div class="pat-single-box draw${boxHot(dp)}">
+              <div class="pat-single-lbl">무 통계</div>
+              <div class="pat-single-num">${sgd}경기</div>
+              <div class="pat-single-pct">${dp.toFixed(1)}%</div>
+            </div>
+            <div class="pat-single-box lose${boxHot(lpp)}">
+              <div class="pat-single-lbl">패 통계</div>
+              <div class="pat-single-num">${sgl}경기</div>
+              <div class="pat-single-pct">${lpp.toFixed(1)}%</div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span>일반 결과</span><span>승 ${sgw} · 무 ${sgd} · 패 ${sgl}</span></div>
+            <div class="bar-track">
+              <div class="bar-w" style="width:${wp}%"></div>
+              <div class="bar-d" style="width:${dp}%"></div>
+              <div class="bar-l" style="width:${lpp}%"></div>
+            </div>
+          </div>`;
+      }
+    } else if (!v) {
       const effLg = okLg ? lgKey : selLg;
       const av = (effLg !== 'all' && DOM_BY_LG.all) ? DOM_BY_LG.all[key] : null;
       if (!av) {
@@ -2804,9 +2866,11 @@
       `;
     }
     const list = document.getElementById(T.list);
-    list.innerHTML = `<div class="note" style="margin:0 0 6px;">${lgName} 전체 조합 · <span class="hsign-pill hsign-m">H-1</span>/<span class="hsign-pill hsign-p">H+1</span> · <span class="hl-badge" style="vertical-align:middle;">🔵 핸패</span> 파랑 강조 · <span class="hot-badge" style="vertical-align:middle;">🔥 70%↑</span></div>`;
+    list.innerHTML = `<div class="note" style="margin:0 0 6px;">${lgName} 전체 조합 · <span class="hsign-pill hsign-m">H-1</span>/<span class="hsign-pill hsign-p">H+1</span> · <span class="hl-badge" style="vertical-align:middle;">🔵 핸패</span> 파랑 강조 · <span class="hot-badge" style="vertical-align:middle;">🔥 70%↑</span>${singleMode ? `<br><strong>패턴 ${selG}</strong> 조합을 먼저, 나머지 일반 패턴 조합은 아래에 표시` : ''}</div>`;
     let shown = 0;
-    PAT_ORDER.forEach(gp => {
+    let lastGp = null;
+    const gpOrder = singleMode ? [selG, ...PAT_ORDER.filter(g => g !== selG)] : PAT_ORDER;
+    gpOrder.forEach(gp => {
       PAT_ORDER.forEach(hp => {
         const ck = `${gp}·${hp}`;
         const cv = lgMap[ck];
@@ -2820,8 +2884,16 @@
         const hlHot = hlPct >= 60;
         const badge = hot ? '<span class="hot-badge">🔥 70%↑</span>' : '';
         const hBadge = hlHot ? `<span class="hl-badge">🔵 핸패 ${Math.round(hlPct)}%</span>` : '';
+        if (singleMode && lastGp !== gp) {
+          lastGp = gp;
+          const dv = document.createElement('div');
+          dv.className = 'note';
+          dv.style.cssText = 'margin:8px 0 4px;font-weight:700;';
+          dv.textContent = gp === selG ? `▼ 패턴 ${selG} (일반) 조합` : '▼ 다른 일반 패턴 조합';
+          list.appendChild(dv);
+        }
         const item = document.createElement('div');
-        item.className = 'combo-item' + (hot ? ' hot' : (hlHot ? ' hl-hot' : '')) + (ck === key ? ' active' : '');
+        item.className = 'combo-item' + (hot ? ' hot' : (hlHot ? ' hl-hot' : '')) + ((singleMode ? gp === selG : ck === key) ? ' active' : '');
         item.innerHTML = `
           <div class="combo-row-wrap">
             <div class="combo-top">
@@ -2836,6 +2908,7 @@
         `;
         item.addEventListener('click', () => {
           selG = gp; selH = hp;
+          if (scope === 'power') lpSelH = hp;
           try { sessionStorage.setItem('toto_sel_g', selG); sessionStorage.setItem('toto_sel_h', selH); } catch {}
           refreshAllPatterns();
         });
@@ -2853,10 +2926,18 @@
   function renderTotoCombo() { refreshAllPatterns(); }
   [['#pat-g', 'g'], ['#pat-h', 'h'], ['#lp-pat-g', 'g'], ['#lp-pat-h', 'h']].forEach(([sel, which]) => {
     document.querySelectorAll(sel + ' .pat-btn').forEach(b => b.addEventListener('click', () => {
-      if (which === 'g') selG = b.dataset.p; else selH = b.dataset.p;
+      const pv = b.dataset.p;
+      if (sel === '#lp-pat-h') {
+        // 전력 탭 핸디: '전체' 선택 또는 이미 선택된 패턴을 다시 누르면 해제
+        lpSelH = (!lpSelH || lpSelH === pv || pv === 'all') ? null : pv;
+      } else if (which === 'g') {
+        if (pv !== 'all') selG = pv;
+      } else {
+        selH = pv;
+      }
       try {
         if (which === 'g') sessionStorage.setItem('toto_sel_g', selG);
-        else sessionStorage.setItem('toto_sel_h', selH);
+        else if (sel !== '#lp-pat-h') sessionStorage.setItem('toto_sel_h', selH);
       } catch {}
       refreshAllPatterns();
     }));
