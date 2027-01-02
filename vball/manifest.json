@@ -1,0 +1,29 @@
+{
+  "name": "배구 전용",
+  "short_name": "배구",
+  "description": "한국 KOVO 남배 · 여배 베트맨 U/O 분석 — 1강 셧아웃/언더 위험 · -1.5 억지 배팅 체크 · 최근 7경기 U/O 표.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06182C",
+  "theme_color": "#06182C",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

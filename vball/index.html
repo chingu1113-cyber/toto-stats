@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>배구 전용</title>
+<meta name="description" content="한국 KOVO 남배 · 여배 베트맨 U/O 분석 — 1강 셧아웃/언더 위험 · -1.5 억지 배팅 체크 · 홈/원정 최근 7경기 기록.">
+<meta name="theme-color" content="#06182C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="배구">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="back" href="../hub/">← 4방통계</a>
+    <div class="brand">
+      <h1>배구 전용</h1>
+      <p>한국 KOVO 남배 · 여배 · 국내 베트맨 U/O 기준</p>
+    </div>
+  </header>
+
+  <nav class="lg-tabs" id="lg-tabs" aria-label="리그 선택">
+    <button type="button" class="lg-tab" data-lg="KOVO남">KOVO 남배</button>
+    <button type="button" class="lg-tab" data-lg="KOVO여">KOVO 여배</button>
+  </nav>
+
+  <!-- ===== 1. 상단 요약 카드 ===== -->
+  <section class="card" id="card-summary">
+    <div class="card-top">
+      <h2>1. 상단 요약 카드</h2>
+      <span>홈 vs 원정 · 분위기 칩 · 예상 총점</span>
+    </div>
+    <div class="matchup">
+      <div class="side home">
+        <div class="side-lbl">홈팀</div>
+        <select id="home-sel" class="team-sel" aria-label="홈팀 선택"></select>
+        <div class="side-tend" id="home-tend"></div>
+        <div class="side-exp" id="home-exp"></div>
+      </div>
+      <button type="button" class="swap-btn" id="swap-btn" aria-label="홈·원정 바꾸기" title="홈·원정 바꾸기">⇄<span>바꾸기</span></button>
+      <div class="side away">
+        <div class="side-lbl">원정팀</div>
+        <select id="away-sel" class="team-sel" aria-label="원정팀 선택"></select>
+        <div class="side-tend" id="away-tend"></div>
+        <div class="side-exp" id="away-exp"></div>
+      </div>
+    </div>
+
+    <div class="sched">
+      <div class="sched-row">
+        <span class="sched-side home">홈</span>
+        <div class="sched-chips" id="home-chips" role="group" aria-label="홈팀 분위기 칩"></div>
+      </div>
+      <div class="sched-row">
+        <span class="sched-side away">원정</span>
+        <div class="sched-chips" id="away-chips" role="group" aria-label="원정팀 분위기 칩"></div>
+      </div>
+    </div>
+
+    <div class="boxes">
+      <div class="box">
+        <div class="box-k">국내 기준 라인</div>
+        <div class="line-row">
+          <input id="open-line" class="num-in" type="text" inputmode="decimal" placeholder="오프닝" aria-label="오프닝 기준 라인">
+          <span class="arrow">→</span>
+          <input id="cur-line" class="num-in" type="text" inputmode="decimal" placeholder="현재" aria-label="현재 기준 라인">
+        </div>
+        <div class="box-sub" id="line-move">급변 체크</div>
+        <div class="line-alert" id="line-alert" hidden>±3.0↑ 급변</div>
+      </div>
+      <div class="box">
+        <div class="box-k">예상 총점 / 차</div>
+        <div class="box-v" id="exp-sum">-</div>
+        <div class="box-sub" id="exp-ou">-</div>
+      </div>
+      <div class="box">
+        <div class="box-k">셧아웃 · 풀세트 위험</div>
+        <div class="box-v small" id="sum-set">-</div>
+        <div class="box-sub" id="sum-set-sub">-</div>
+      </div>
+    </div>
+    <div class="note">※ 분위기 칩(연패 늪 · 구단 악재·내분 · 은퇴식·특별 홈)은 통계 숫자를 바꾸지 않고 아래 <b>-1.5 억지 배팅 금지</b> 경보만 켭니다. 구단 악재·연패·멘탈이 흔들린 팀은 통계보다 분위기 먼저!</div>
+    <div class="note">※ 예상 총점/차 = 최근 10경기 홈·원정 기록(내 공격력 + 상대 수비력)/2를 리그 평균으로 4경기 회귀해 산출. 기준 라인을 넣으면 오버/언더 1차 우세를 표시합니다.</div>
+  </section>
+
+  <!-- ===== 2. 중단 비교 매트릭스 ===== -->
+  <section class="card" id="card-matrix">
+    <div class="card-top">
+      <h2>2. 중단 비교 매트릭스</h2>
+      <span id="mx-meta">최근 10경기(홈/원정별) · 좌우 대칭</span>
+    </div>
+    <div class="mx-head">
+      <div class="mx-team home" id="mx-home-name">홈</div>
+      <div class="mx-mid">배구 지표</div>
+      <div class="mx-team away" id="mx-away-name">원정</div>
+    </div>
+    <div class="mx-body" id="mx-body"></div>
+    <div class="note">평균 총점·오버율·기준 대비 편차·셧아웃(3-0/0-3) 비율·풀세트(5세트) 비율은 NB_DATA에서 실제 계산합니다(홈팀은 홈 최근 10G, 원정팀은 원정 최근 10G). 여자부 `확인필요(CHK)` 경기는 기준점이 불확실해 오버율·기준 대비 편차에서 빼고, 총점·셧아웃·풀세트 비율에는 넣습니다.</div>
+    <div class="note">공격성공률·범실·블로킹은 NB_DATA에 없는 값이라 수동 입력 전에는 "수동 입력/수집 전"으로 표시하며 예상 계산에 쓰지 않습니다. (범실은 낮을수록 좋음)</div>
+  </section>
+
+  <!-- ===== 3. 하단 배구 필터 + 복기 태그 ===== -->
+  <section class="card" id="card-filter">
+    <div class="card-top">
+      <h2>3. 하단 배구 필터 + 복기 태그</h2>
+      <span>1강 → -1.5 → 복기</span>
+    </div>
+    <div class="f-row">
+      <div class="f-lbl">1강 셧아웃/언더 위험 체크</div>
+      <div class="f-detail f-odd">
+        <input id="win-odd" class="num-in odd-in" type="text" inputmode="decimal" placeholder="일반 승 배당" aria-label="1강 일반 승 배당 입력">
+        <span id="f-odds-detail">-</span>
+      </div>
+      <div class="f-badge multi" id="f-odds-badge">-</div>
+    </div>
+    <div class="f-row">
+      <div class="f-lbl">핸디 -1.5 똥줄 체크</div>
+      <div class="f-detail" id="f-handi-detail">-</div>
+      <div class="f-badge multi" id="f-handi-badge">-</div>
+    </div>
+    <div class="note">※ 1강 일반 승 배당을 1.30 이하로 넣으면 <b>초저배당 금지 + 3-0 언더 위험</b> 경보 — 1.10~1.30을 '안전한 축'으로 끼워 넣지 말고 패스하거나 핸디/언오버(1.60~1.95)를 검토!</div>
+    <div class="note">※ 연패 늪 · 구단 악재·내분 · 은퇴식·특별 홈 중 하나라도 체크되면 <b>-1.5 억지 배팅 금지</b> 경보가 켜집니다. 특별 홈·흔들린 팀의 -1.5는 패스!</div>
+
+    <div class="review">
+      <div class="review-title">복기 태그 1줄</div>
+      <div class="review-form">
+        <select id="rev-res" aria-label="복기 결과">
+          <option value="적중">[적중]</option>
+          <option value="깡">[깡]</option>
+        </select>
+        <input id="rev-memo" type="text" placeholder="주원인: 1강 1.25 셧아웃 언더 / 은퇴식 -1.5 실패 → 가중치 반영" aria-label="복기 주원인 메모">
+        <button type="button" id="rev-save">저장</button>
+      </div>
+      <div class="rev-list" id="rev-list"></div>
+    </div>
+  </section>
+
+  <!-- ===== 최근 7경기 국내 베트맨 U/O 표 ===== -->
+  <section class="card" id="card-table">
+    <div class="card-top">
+      <h2>최근 7경기 국내 베트맨 U/O 표</h2>
+      <span>상대전적 · 홈 · 원정</span>
+    </div>
+    <div class="tbl-block">
+      <div class="tbl-title"><b id="h2h-title">① 상대전적</b><span id="h2h-cnt">0경기</span></div>
+      <div class="tbl-wrap">
+        <table class="uotbl">
+          <colgroup><col style="width:46px"><col style="width:54px"><col style="width:54px"><col style="width:32px"><col style="width:42px"><col style="width:31px"><col style="width:31px"><col style="width:36px"></colgroup>
+          <thead><tr><th>날짜</th><th>홈</th><th>원정</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th></tr></thead>
+          <tbody id="h2h-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-sum" id="h2h-sum"></div>
+    </div>
+
+    <div class="tbl-block">
+      <div class="tbl-title"><b id="home-tbl-title">② 홈팀 최근 7경기</b><span id="home-tbl-cnt"></span></div>
+      <div class="tbl-wrap">
+        <table class="uotbl">
+          <colgroup><col style="width:46px"><col style="width:54px"><col style="width:54px"><col style="width:32px"><col style="width:42px"><col style="width:31px"><col style="width:31px"><col style="width:36px"></colgroup>
+          <thead><tr><th>날짜</th><th>홈</th><th>원정</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th></tr></thead>
+          <tbody id="home-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-sum" id="home-sum"></div>
+    </div>
+
+    <div class="tbl-block">
+      <div class="tbl-title"><b id="away-tbl-title">③ 원정팀 최근 7경기</b><span id="away-tbl-cnt"></span></div>
+      <div class="tbl-wrap">
+        <table class="uotbl">
+          <colgroup><col style="width:46px"><col style="width:54px"><col style="width:54px"><col style="width:32px"><col style="width:42px"><col style="width:31px"><col style="width:31px"><col style="width:36px"></colgroup>
+          <thead><tr><th>날짜</th><th>홈</th><th>원정</th><th>기준</th><th>결과</th><th>언더</th><th>오버</th><th>언오</th></tr></thead>
+          <tbody id="away-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-sum" id="away-sum"></div>
+    </div>
+
+    <div class="note">적중 배당 강조: 언더 U = 언더배당 파랑 · 오버 O = 오버배당 빨강 · 세트스코어 아래 괄호는 실제 총점, `셧` = 3-0/0-3 셧아웃 · `5S` = 풀세트. `기준?`은 확인필요(CHK) 경기.</div>
+  </section>
+
+  <footer class="foot">
+    <div>배구 전용 · KOVO 남배 · KOVO 여배 · 베트맨 U/O 기록</div>
+    <div>데이터: 4방통계 NB_DATA(2027-01-02 기준) · <a href="../hub/">4방통계로 돌아가기</a></div>
+  </footer>
+</div>
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
