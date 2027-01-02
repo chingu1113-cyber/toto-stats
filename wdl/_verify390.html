@@ -33,6 +33,7 @@
   function run() {
     try {
       var d = fr.contentDocument, w = fr.contentWindow;
+      try { w.HTMLElement.prototype.scrollIntoView = function () {}; } catch (e0) {}
       var tg = d.getElementById('wldc-exp-toggle');
       if (tg && !tg.hidden) tg.click();
       setTimeout(function () {
@@ -91,6 +92,8 @@
                   top = ex.getBoundingClientRect().top + w.scrollY - 6;
                 } else if (shot === 'expand2') {
                   top = ex.getBoundingClientRect().top + w.scrollY - 6 + 560;
+                } else if (shot === 'bottom') {
+                  top = d.documentElement.scrollHeight - w.innerHeight;
                 } else if (shot === 'act') {
                   var a2 = d.querySelector('tr.wldc-ex-act') || ex;
                   top = a2.getBoundingClientRect().top + w.scrollY - 280;
