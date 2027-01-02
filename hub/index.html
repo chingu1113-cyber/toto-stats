@@ -2929,7 +2929,7 @@
       const pv = b.dataset.p;
       if (sel === '#lp-pat-h') {
         // 전력 탭 핸디: '전체' 선택 또는 이미 선택된 패턴을 다시 누르면 해제
-        lpSelH = (!lpSelH || lpSelH === pv || pv === 'all') ? null : pv;
+        lpSelH = (pv === 'all' || lpSelH === pv) ? null : pv;
       } else if (which === 'g') {
         if (pv !== 'all') selG = pv;
       } else {
