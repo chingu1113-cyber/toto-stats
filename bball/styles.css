@@ -152,7 +152,6 @@ button { cursor: pointer; }
   background: #F6F8FB; border: 1px solid #E6ECF3; border-radius: 10px; padding: 7px 7px 6px; min-width: 0;
 }
 .box-k { font-size: 9px; font-weight: 800; color: var(--muted); line-height: 1.25; white-space: nowrap; }
-.box-k2 { font-size: 7.5px; font-weight: 700; color: var(--faint); margin-left: 2px; }
 .box-v { margin-top: 4px; font-size: 12.5px; font-weight: 900; color: var(--ink); line-height: 1.2; letter-spacing: -0.02em; }
 .box-v.small { font-size: 11.5px; }
 .box-v.u { color: var(--blue); }

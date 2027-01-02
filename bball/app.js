@@ -706,9 +706,11 @@
     var srcEl = el('line-src');
     if (srcEl) {
       if (md.match) {
-        srcEl.textContent = md.match.src + (md.match.firstAt ? ' · 첫관측 ' + md.match.firstAt : '');
+        srcEl.textContent = md.match.src;
+        srcEl.title = md.match.src + (md.match.firstAt ? ' · 첫 관측 ' + md.match.firstAt : '');
       } else {
         srcEl.textContent = '자동 라인 없음';
+        srcEl.title = '';
       }
     }
 
@@ -976,12 +978,19 @@
   }
   function renderTables() {
     var m = idx(S.lg);
-    var h2hAll = m.rows.filter(function (r) {
+    var todayMs = startOfDay(nowDate()).getTime();
+    /* 날짜가 이미 지난 '결과 미반영 예정' 행(NB_DATA 미갱신분)은 최근 7경기 표에서 제외 */
+    var rowsOk = m.rows.filter(function (r) {
+      if (r.ps) return true;
+      var d = mdToDate(r.dt, nowDate());
+      return !d || d.getTime() >= todayMs;
+    });
+    var h2hAll = rowsOk.filter(function (r) {
       return (r.h === S.home && r.a === S.away) || (r.h === S.away && r.a === S.home);
     });
     var h2h = h2hAll.slice(0, 7);
-    var homeRows = m.rows.filter(function (r) { return r.h === S.home; }).slice(0, 7);
-    var awayRows = m.rows.filter(function (r) { return r.a === S.away; }).slice(0, 7);
+    var homeRows = rowsOk.filter(function (r) { return r.h === S.home; }).slice(0, 7);
+    var awayRows = rowsOk.filter(function (r) { return r.a === S.away; }).slice(0, 7);
 
     el('h2h-title').textContent = '① 상대전적 · ' + S.home + ' vs ' + S.away;
     el('h2h-cnt').textContent = h2hAll.length + '경기' + (h2hAll.length > 7 ? ' (최근 7표시)' : '');
