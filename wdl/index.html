@@ -1,0 +1,2147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>승무패 14</title>
+<meta name="description" content="축구토토 승무패 14경기 전용 계산기 — 10단 필터 · 추천 조합 3선 · 나머지 자동 마킹 · 내 픽 저장함.">
+<meta name="theme-color" content="#F6F7F9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="승무패 14">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --up: #D93025;
+    --down: #1A73E8;
+    --ok: #137333;
+    --warn: #B06000;
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--ground); color: var(--text); }
+  body {
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 10px 16px 0; overflow-x: hidden; }
+  /* --- 상단 복귀 바 --- */
+  .wdl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 8px; }
+  .wdl-back { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; background: #FFFFFF; border: 1px solid #E2E8F0; color: #334155; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 800; line-height: 1; -webkit-tap-highlight-color: transparent; }
+  .wdl-back:active { transform: scale(.97); }
+  .wdl-top-t { font-size: 11px; font-weight: 800; color: #64748B; letter-spacing: -0.02em; white-space: nowrap; }
+  /* --- 필터 구역 머리글 · 원픽 행 · 프리셋 --- */
+  .wldc-fc-sec { font-size: 10px; font-weight: 800; color: #475569; padding: 7px 2px 1px; letter-spacing: -0.02em; }
+  .wldc-fc-sec.new { color: #4338CA; }
+  .wldc-fc-row.pin { background: #EEF2FF; border-color: #A5B4FC; }
+  .wldc-fc-row.pin .wldc-fc-nm { color: #312E81; }
+  .wldc-fc-row.pin .wldc-fc-bd { color: #4338CA; background: #E0E7FF; border-color: #A5B4FC; }
+  .wldc-fc-row.pin .wldc-fc-dt { color: #4338CA; }
+  .wldc-fc-row.pin .wldc-fc-ck input:checked + .wldc-fc-box { background: #4F46E5; border-color: #4F46E5; }
+  .wldc-fc-row.pin.fail { background: #FEF2F2; border-color: #FECACA; }
+  .wldc-fc-row.pin.fail .wldc-fc-bd { color: #DC2626; background: #FEE2E2; border-color: #FCA5A5; }
+  .wldc-fc-row.pin.fail .wldc-fc-dt { color: #DC2626; }
+  .wldc-fc-row.pin.off .wldc-fc-nm { color: #94A3B8; }
+  .wldc-fc-preset { margin-top: 8px; background: #0F172A; border-radius: 12px; padding: 8px 8px 9px; }
+  .wldc-fc-preset-k { font-size: 9.5px; font-weight: 800; color: #CBD5E1; margin: 0 1px 5px; letter-spacing: -0.02em; }
+  .wldc-fc-preset-btns { display: grid; grid-template-columns: 1.32fr 1fr .96fr .62fr; gap: 4px; }
+  .wldc-fc-pbtn { appearance: none; -webkit-appearance: none; border: 1px solid #334155; background: #1E293B; color: #E2E8F0; border-radius: 9px; padding: 6px 2px; font-size: 9.5px; font-weight: 800; min-height: 32px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.03em; }
+  .wldc-fc-pbtn.stable { background: #16A34A; border-color: #16A34A; color: #fff; }
+  .wldc-fc-pbtn.all { background: #4F46E5; border-color: #4F46E5; color: #fff; }
+  .wldc-fc-pbtn.on { box-shadow: 0 0 0 2px #FACC15 inset; }
+  .wldc-fc-pbtn:active { transform: scale(.97); }
+
+  /* ================= 승무패 14경기 계산기 (v46 · 실시간 / 3파전) ================= */
+  .wldc { background:#F8FAFC; color:#0F172A; border:1px solid #E2E8F0; border-radius:20px; padding:14px 7px 0; margin-bottom:12px; }
+  .wldc *, .wldc *::before, .wldc *::after { box-sizing:border-box; }
+  .wldc button, .wldc input, .wldc select { font-family:inherit; }
+  .wldc [hidden] { display:none !important; }
+  .wldc-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px 10px; }
+  .wldc-title { font-size:18px; font-weight:800; letter-spacing:-0.03em; line-height:1.2; color:#0F172A; }
+  .wldc-tag { flex:0 0 auto; background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE; border-radius:999px; padding:5px 10px; font-size:10.5px; font-weight:800; white-space:nowrap; }
+  .wldc-mode { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .wldc-mode-btn { appearance:none; -webkit-appearance:none; border:1px solid #E2E8F0; background:#EEF1F5; color:#334155; border-radius:12px; min-height:42px; padding:4px 6px; font-size:12.5px; font-weight:800; line-height:1.2; cursor:pointer; }
+  .wldc-mode-btn.active { background:#0F172A; color:#fff; border-color:#0F172A; }
+  .wldc-mode-btn:active { transform:scale(.985); }
+  .wldc-legend { display:flex; flex-wrap:wrap; align-items:center; gap:3px; margin-top:8px; }
+  .wldc-legend-k { font-size:9.5px; color:#64748B; font-weight:700; }
+  .wldc-lchip { display:inline-flex; align-items:center; gap:3px; border-radius:8px; padding:3px 5px; font-size:9.5px; font-weight:800; border:1px solid transparent; white-space:nowrap; line-height:1.25; }
+  .wldc-lchip i { width:7px; height:7px; border-radius:50%; background:currentColor; flex:0 0 auto; }
+  .wldc-lchip.p123 { background:#FEE2E2; border-color:#FCA5A5; color:#DC2626; }
+  .wldc-lchip.p132 { background:#DBEAFE; border-color:#93C5FD; color:#1D4ED8; }
+  .wldc-lchip.p321 { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldc-lchip.p312 { background:#FEF9C3; border-color:#FDE047; color:#A16207; }
+  .wldc-lchip.pass { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldc-lchip.pass.bad { background:#FEF3C7; border-color:#FCD34D; color:#B45309; }
+  .wldc-ctrls { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:8px; }
+  .wldc-carry { display:inline-flex; align-items:center; gap:1px; background:#F1F5F9; border:1px solid #CBD5E1; border-radius:8px; padding:3px 6px; font-size:10px; font-weight:800; color:#334155; white-space:nowrap; }
+  .wldc-carry input { width:52px; border:0; background:transparent; font-size:10.5px; font-weight:800; color:#0F172A; text-align:right; padding:1px 0; outline:none; -moz-appearance:textfield; }
+  .wldc-carry input::-webkit-outer-spin-button, .wldc-carry input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  .wldc-multi { background:#EDE9FE; border:1px solid #C4B5FD; color:#6D28D9; border-radius:8px; padding:4px 6px; font-size:10px; font-weight:800; white-space:nowrap; line-height:1.2; }
+  .wldc-multi.over { background:#FEF3C7; border-color:#FCD34D; color:#B45309; }
+  .wldc-pinfo { display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:800; padding:4px 6px; border-radius:8px; border:1px solid transparent; white-space:nowrap; line-height:1.2; }
+  .wldc-pinfo.hot { background:#FFEDD5; border-color:#FDBA74; color:#9A3412; }
+  .wldc-pinfo.honey { background:#DBEAFE; border-color:#93C5FD; color:#1D4ED8; }
+  .wldc-pinfo i { width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .wldc-odnote { font-size:9.5px; color:#64748B; margin-left:auto; white-space:nowrap; }
+  .wldc-tools { display:flex; align-items:center; gap:5px; margin-top:6px; flex-wrap:wrap; }
+  .wldc-tool { appearance:none; -webkit-appearance:none; background:#fff; border:1px solid #CBD5E1; color:#334155; border-radius:8px; padding:5px 9px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; }
+  .wldc-tool:active { transform:scale(.97); }
+  .wldc-tool.blue { background:#2563EB; border-color:#2563EB; color:#fff; }
+  .wldc-tool-note { font-size:9.5px; color:#94A3B8; margin-left:auto; white-space:nowrap; }
+  .wldc-thead { display:grid; grid-template-columns:37px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 50px; gap:3px; align-items:end; margin-top:10px; padding:0 3px 4px; font-size:8.5px; font-weight:800; color:#64748B; letter-spacing:-0.03em; }
+  .wldc-thead span { white-space:nowrap; }
+  .wldc-thead span:nth-child(2), .wldc-thead span:nth-child(3), .wldc-thead span:nth-child(4) { text-align:center; }
+  .wldc-thead .r { text-align:right; color:#2563EB; }
+  #wldc-rows { display:flex; flex-direction:column; gap:6px; }
+  .wldc-row { display:grid; grid-template-columns:37px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 50px; gap:3px; align-items:stretch; background:#fff; border:1px solid #E2E8F0; border-left:4px solid var(--pc,#EF4444); border-radius:10px; padding:4px 3px 4px 2px; }
+  .wldc-left { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:3px; min-width:0; padding-top:1px; }
+  .wldc-no { display:flex; align-items:center; gap:2px; font-size:12px; font-weight:800; color:#0F172A; line-height:1.1; white-space:nowrap; }
+  .wldc-mb { font-size:8px; font-weight:800; background:#EDE9FE; color:#6D28D9; border:1px solid #C4B5FD; border-radius:4px; padding:1px 2px; line-height:1.1; }
+  .wldc-pat { display:inline-block; font-size:10px; font-weight:800; background:var(--pbg); color:var(--ptx); border:1px solid var(--pbd); border-radius:5px; padding:2px 4px; line-height:1.15; }
+  .wldc-opt { appearance:none; -webkit-appearance:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; background:#fff; border:1.5px solid #E2E8F0; border-radius:9px; padding:3px 1px; min-width:0; min-height:46px; cursor:pointer; color:#0F172A; -webkit-tap-highlight-color:transparent; }
+  .wldc-opt:active { transform:scale(.985); }
+  .wldc-l1 { display:flex; align-items:baseline; justify-content:center; gap:2px; max-width:100%; min-width:0; line-height:1.15; white-space:nowrap; }
+  .wldc-tn { font-size:9.5px; font-weight:800; letter-spacing:-0.05em; }
+  .wldc-pv { font-size:8.5px; font-weight:700; letter-spacing:-0.03em; }
+  .wldc-od { font-size:9.5px; font-weight:700; color:#64748B; line-height:1.15; }
+  .wldc-opt.sel { background:#FEE2E2; border-color:#EF4444; }
+  .wldc-opt.sel .wldc-tn, .wldc-opt.sel .wldc-pv { color:#DC2626; }
+  .wldc-opt.sel .wldc-od { color:#DC2626; opacity:.82; }
+  .wldc-row.multi .wldc-opt.sel { background:#EDE9FE; border-color:#8B5CF6; }
+  .wldc-row.multi .wldc-opt.sel .wldc-tn, .wldc-row.multi .wldc-opt.sel .wldc-pv { color:#6D28D9; }
+  .wldc-row.multi .wldc-opt.sel .wldc-od { color:#6D28D9; opacity:.82; }
+  .wldc-right { display:flex; flex-direction:column; align-items:flex-end; justify-content:flex-start; gap:3px; min-width:0; padding-top:1px; }
+  .wldc-rem { font-size:10.5px; font-weight:800; color:#2563EB; line-height:1.1; white-space:nowrap; letter-spacing:-0.02em; }
+  .wldc-rem.ok { color:#16A34A; }
+  .wldc-bar { width:100%; height:5px; border-radius:999px; background:#E2E8F0; overflow:hidden; }
+  .wldc-bar i { display:block; height:100%; border-radius:999px; background:#2563EB; }
+  .wldc-bar.ok i { background:#16A34A; }
+  .wldc-otline { min-height:15px; display:flex; justify-content:flex-start; width:100%; }
+  .wldc-otag { font-size:8.5px; font-weight:800; border-radius:999px; padding:1px 5px; line-height:1.35; white-space:nowrap; }
+  .wldc-otag.hot { background:#FFEDD5; color:#9A3412; }
+  .wldc-otag.honey { background:#DBEAFE; color:#1D4ED8; }
+  .wldc-sticky { position:sticky; bottom:calc(6px + env(safe-area-inset-bottom, 0px)); z-index:18; margin:10px -3px 0; }
+  .wldc-sum { background:#0F172A; border-radius:16px; padding:12px 11px 10px; color:#fff; box-shadow:0 10px 24px rgba(15,23,42,.22); }
+  .wldc-sum-top { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:end; gap:4px 8px; }
+  .wldc-sum-l { min-width:0; }
+  .wldc-sum-r { text-align:right; min-width:0; }
+  .wldc-sum-k { font-size:9.5px; color:#94A3B8; font-weight:700; line-height:1.3; }
+  .wldc-sum-vline { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:3px; }
+  .wldc-sum-big { font-size:22px; font-weight:800; letter-spacing:-0.02em; line-height:1.05; color:#fff; white-space:nowrap; }
+  .wldc-pass { display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:800; color:#4ADE80; background:rgba(34,197,94,.16); border:1px solid rgba(74,222,128,.5); border-radius:999px; padding:3px 8px; white-space:nowrap; }
+  .wldc-pass i { width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .wldc-pass.bad { color:#FBBF24; background:rgba(245,158,11,.16); border-color:rgba(251,191,36,.55); }
+  .wldc-sum-amt { font-size:16px; font-weight:800; color:#FBBF24; letter-spacing:-0.02em; line-height:1.2; white-space:nowrap; margin-top:2px; }
+  .wldc-sum-mid { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px; flex-wrap:wrap; }
+  .wldc-sum-combos { font-size:11.5px; font-weight:700; color:#E2E8F0; line-height:1.4; min-width:0; }
+  .wldc-sum-combos small { display:block; font-size:10px; color:#94A3B8; font-weight:600; }
+  .wldc-save { appearance:none; -webkit-appearance:none; background:#2563EB; border:0; color:#fff; border-radius:10px; padding:8px 12px; font-size:11.5px; font-weight:800; min-height:38px; cursor:pointer; white-space:nowrap; }
+  .wldc-save:active { transform:scale(.97); }
+  .wldc-sum-3way { display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; width:100%; margin-top:8px; background:#1E293B; border:0; border-radius:10px; padding:7px 9px; font-size:10.5px; font-weight:700; color:#E2E8F0; cursor:pointer; text-align:left; }
+  .wldc-sum-3way .k { color:#94A3B8; }
+  .wldc-s3 { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  .wldc-s3 i { width:7px; height:7px; border-radius:50%; }
+  .wldc-s3.me i { background:#60A5FA; }
+  .wldc-s3.pk i { background:#4ADE80; }
+  .wldc-s3.gem i { background:#C4B5FD; }
+  .wldc-s3.me b { color:#93C5FD; }
+  .wldc-s3.pk b { color:#86EFAC; }
+  .wldc-s3.gem b { color:#C4B5FD; }
+  .wldc-foot { font-size:9.5px; color:#64748B; padding:8px 4px 12px; line-height:1.4; }
+  .wldc-card { background:#fff; border:1px solid #E2E8F0; border-radius:14px; padding:12px 10px; margin-top:10px; }
+  .wldc-sc-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .wldc-sc-title { font-size:16px; font-weight:800; color:#0F172A; line-height:1.2; }
+  .wldc-sc-sub { font-size:10.5px; color:#64748B; font-weight:700; margin-top:2px; }
+  .wldc-sc-note { font-size:10px; color:#64748B; font-weight:700; white-space:nowrap; text-align:right; }
+  .wldc-sc-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:10px; }
+  .wldc-sc-tile { border-radius:12px; padding:8px 4px; text-align:center; border:1px solid; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+  .wldc-sc-tile.me { background:#EFF6FF; border-color:#BFDBFE; }
+  .wldc-sc-tile.pk { background:#F0FDF4; border-color:#BBF7D0; }
+  .wldc-sc-tile.gem { background:#F5F3FF; border-color:#DDD6FE; }
+  .wldc-sc-tile .nm { display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:800; color:#334155; white-space:nowrap; }
+  .wldc-sc-tile .nm i { width:7px; height:7px; border-radius:50%; }
+  .wldc-sc-tile.me .nm i { background:#2563EB; }
+  .wldc-sc-tile.pk .nm i { background:#16A34A; }
+  .wldc-sc-tile.gem .nm i { background:#8B5CF6; }
+  .wldc-sc-tile .nm em { font-style:normal; font-size:8px; background:#DCFCE7; color:#15803D; border:1px solid #86EFAC; border-radius:4px; padding:0 2px; }
+  .wldc-sc-tile strong { font-size:17px; font-weight:800; color:#0F172A; line-height:1.15; }
+  .wldc-sc-tile small { font-size:9.5px; color:#64748B; font-weight:700; }
+  .wldc-sc-tile.me strong { color:#1D4ED8; }
+  .wldc-sc-tile.pk strong { color:#15803D; }
+  .wldc-sc-tile.gem strong { color:#6D28D9; }
+  .wldc-sc-legend { margin-top:8px; font-size:9.5px; color:#64748B; line-height:1.45; }
+  .wldc-paste { display:flex; gap:4px; align-items:center; margin-top:8px; }
+  .wldc-sel { border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-size:10px; font-weight:800; padding:5px 3px; min-height:32px; flex:0 0 auto; }
+  .wldc-pinp { flex:1 1 auto; min-width:0; border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-size:10.5px; padding:6px 8px; min-height:32px; }
+  .wldc-tt, .wldc-tr { display:grid; grid-template-columns:24px minmax(0,1fr) 42px 42px 42px 56px; gap:3px; align-items:center; }
+  .wldc-tt { margin-top:10px; padding:0 3px 4px; font-size:8.5px; font-weight:800; color:#64748B; }
+  .wldc-tt span { text-align:center; white-space:nowrap; }
+  .wldc-tt span:nth-child(2) { text-align:left; }
+  #wldc-trows { display:flex; flex-direction:column; gap:4px; }
+  .wldc-tr { background:#fff; border:1px solid #E2E8F0; border-radius:9px; padding:3px 3px; }
+  .wldc-tr.diff { background:#FFFBEB; border-color:#FDE68A; }
+  .wldc-tno { font-size:10.5px; font-weight:800; color:#0F172A; text-align:center; }
+  .wldc-tm { display:flex; flex-direction:column; min-width:0; line-height:1.15; }
+  .wldc-tm b { font-size:10px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wldc-tm small { font-size:9px; color:#64748B; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wldc-pk { appearance:none; -webkit-appearance:none; display:flex; align-items:center; justify-content:center; border:1px solid #CBD5E1; background:#F8FAFC; color:#94A3B8; border-radius:7px; font-size:11px; font-weight:800; min-height:30px; padding:0; cursor:pointer; width:100%; min-width:0; }
+  .wldc-pk.fix { cursor:default; }
+  .wldc-pk.p-s { background:#DBEAFE; border-color:#93C5FD; color:#1D4ED8; }
+  .wldc-pk.p-d { background:#E2E8F0; border-color:#CBD5E1; color:#334155; }
+  .wldc-pk.p-l { background:#FEE2E2; border-color:#FCA5A5; color:#B91C1C; }
+  .wldc-res { width:100%; min-width:0; border:1px solid #CBD5E1; border-radius:7px; background:#fff; color:#0F172A; font-size:10px; font-weight:800; min-height:30px; padding:2px 1px; }
+  .wldc-res.r-set { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldc-three-note { font-size:9.5px; color:#64748B; padding:8px 4px 2px; line-height:1.45; }
+  .wldc-toast { position:fixed; left:50%; bottom:calc(120px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%) translateY(8px); background:#0F172A; color:#fff; font-size:12px; font-weight:800; padding:9px 14px; border-radius:999px; z-index:80; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; max-width:88vw; text-align:center; box-shadow:0 8px 20px rgba(15,23,42,.28); }
+  .wldc-toast.on { opacity:.96; transform:translateX(-50%) translateY(0); }
+  .wldc-lg { display:inline-block; font-size:8px; font-weight:800; color:#64748B; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:4px; padding:1px 3px; line-height:1.15; white-space:nowrap; letter-spacing:-0.03em; }
+  .wldc-tool.lock-on { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldc-tool.lock-off { background:#F1F5F9; border-color:#CBD5E1; color:#64748B; }
+  .wldc-cluster { display:flex; flex-direction:column; gap:5px; margin-top:8px; }
+  .wldc-cl-alert { display:flex; align-items:center; flex-wrap:wrap; gap:5px 6px; background:#FEF3C7; border:1px solid #FCD34D; color:#92400E; border-radius:10px; padding:6px 8px; font-size:10px; font-weight:800; line-height:1.35; }
+  .wldc-cl-alert.hot { background:#FEE2E2; border-color:#FCA5A5; color:#B91C1C; }
+  .wldc-cl-msg { flex:1 1 auto; min-width:0; }
+  .wldc-cl-btn { appearance:none; -webkit-appearance:none; flex:0 0 auto; margin-left:auto; background:#D97706; border:0; color:#fff; border-radius:8px; padding:5px 9px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; }
+  .wldc-cl-alert.hot .wldc-cl-btn { background:#DC2626; }
+  .wldc-cl-btn:active { transform:scale(.97); }
+  .wldc-cl-ok { display:inline-flex; align-items:center; align-self:flex-start; gap:4px; background:#DCFCE7; border:1px solid #86EFAC; color:#15803D; border-radius:10px; padding:5px 9px; font-size:10px; font-weight:800; line-height:1.3; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; max-width:100%; }
+  .wldc-cl-off { display:inline-flex; align-items:center; align-self:flex-start; gap:4px; background:#F1F5F9; border:1px solid #E2E8F0; color:#64748B; border-radius:10px; padding:5px 9px; font-size:10px; font-weight:800; line-height:1.3; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; max-width:100%; }
+  /* ----- v48: 4단 필터 점검판 · 복수추천/고정 배지 · 추천 조합 드로어 ----- */
+  .wldc-tool.rec { background:#4F46E5; border-color:#4F46E5; color:#fff; }
+  .wldc-tool.auto { background:#059669; border-color:#059669; color:#fff; font-size:11px; padding:6px 11px; min-height:34px; box-shadow:0 2px 6px rgba(5,150,105,.26); }
+  .wldc-tool.auto:active { transform:scale(.97); }
+  .wldc-lk { appearance:none; -webkit-appearance:none; flex:0 0 auto; width:18px; height:18px; padding:0; border:1px solid #CBD5E1; background:#F8FAFC; color:#94A3B8; border-radius:5px; font-size:9px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:.72; -webkit-tap-highlight-color:transparent; }
+  .wldc-lk:active { transform:scale(.94); }
+  .wldc-lk.on { opacity:1; background:#FEF3C7; border-color:#D97706; box-shadow:0 0 0 1px #FDE68A inset; }
+  .wldc-row.locked { border-color:#FBBF24; border-left-color:#1D4ED8; background:#FFFDF5; box-shadow:inset 0 0 0 1px #FEF3C7; }
+  .wldc-row.locked .wldc-opt.sel { background:#FEF9C3; border-color:#D97706; }
+  .wldc-row.locked .wldc-opt.sel .wldc-tn, .wldc-row.locked .wldc-opt.sel .wldc-pv { color:#92400E; }
+  .wldc-row.locked .wldc-opt.sel .wldc-od { color:#92400E; opacity:.85; }
+  .wldc-otline { flex-wrap:wrap; gap:2px; }
+  .wldc-rp { display:inline-block; font-size:8px; font-weight:800; letter-spacing:-0.04em; background:#FFEDD5; border:1px solid #FDBA74; color:#9A3412; border-radius:999px; padding:1px 4px; line-height:1.35; white-space:nowrap; }
+  .wldc-rp.risk { background:#FEE2E2; border-color:#F87171; color:#B91C1C; }
+  .wldc-locktag { display:inline-block; font-size:8px; font-weight:800; letter-spacing:-0.04em; background:#1E3A8A; border:1px solid #1E3A8A; color:#FDE68A; border-radius:999px; padding:1px 4px; line-height:1.35; white-space:nowrap; }
+  .wldc-fcheck { margin:8px 3px 0; background:#fff; border:1px solid #E2E8F0; border-radius:12px; padding:8px 7px 7px; }
+  .wldc-fc-head { display:flex; align-items:center; gap:5px; margin-bottom:5px; }
+  .wldc-fc-title { flex:1 1 auto; min-width:0; font-size:11px; font-weight:800; color:#0F172A; letter-spacing:-0.02em; white-space:nowrap; }
+  .wldc-fc-lk { flex:0 0 auto; font-size:9px; font-weight:800; color:#94A3B8; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:999px; padding:2px 6px; white-space:nowrap; }
+  .wldc-fc-lk.on { color:#1E3A8A; background:#FEF3C7; border-color:#FBBF24; }
+  .wldc-fc-sum { flex:0 0 auto; font-size:10px; font-weight:800; border-radius:999px; padding:2px 8px; white-space:nowrap; border:1px solid; }
+  .wldc-fc-sum.all { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldc-fc-sum.some { background:#FEF3C7; border-color:#FCD34D; color:#B45309; }
+  .wldc-fc-rows { display:flex; flex-direction:column; gap:4px; }
+  .wldc-fc-row { display:flex; flex-direction:column; gap:1px; padding:3px 6px 5px; border-radius:8px; background:#F0FDF4; border:1px solid #BBF7D0; min-width:0; overflow:hidden; }
+  .wldc-fc-top { display:flex; align-items:center; gap:5px; min-width:0; }
+  .wldc-fc-ck { position:relative; flex:0 0 auto; width:32px; height:32px; margin:-3px 0 -3px -5px; display:flex; align-items:center; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .wldc-fc-ck input { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:pointer; }
+  .wldc-fc-box { width:19px; height:19px; border-radius:6px; border:1.5px solid #94A3B8; background:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; line-height:1; color:#fff; pointer-events:none; }
+  .wldc-fc-ck input:checked + .wldc-fc-box { background:#16A34A; border-color:#16A34A; }
+  .wldc-fc-ck input:checked + .wldc-fc-box::after { content:'✓'; }
+  .wldc-fc-ck input:focus-visible + .wldc-fc-box { outline:2px solid #2563EB; outline-offset:1px; }
+  .wldc-fc-nm { flex:1 1 auto; min-width:0; font-size:10.5px; font-weight:800; color:#334155; letter-spacing:-0.02em; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; }
+  .wldc-fc-bd { flex:0 0 auto; font-size:9.5px; font-weight:800; color:#15803D; background:#DCFCE7; border:1px solid #86EFAC; border-radius:999px; padding:2px 7px; white-space:nowrap; line-height:1.25; }
+  .wldc-fc-dt { min-width:0; padding-left:1px; font-size:9.5px; font-weight:700; color:#15803D; line-height:1.4; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+  .wldc-fc-row.fail { background:#FEF2F2; border-color:#FECACA; }
+  .wldc-fc-row.fail .wldc-fc-bd { color:#DC2626; background:#FEE2E2; border-color:#FCA5A5; }
+  .wldc-fc-row.fail .wldc-fc-dt { color:#DC2626; }
+  .wldc-fc-row.off { background:#F8FAFC; border-color:#E2E8F0; }
+  .wldc-fc-row.off .wldc-fc-nm { color:#94A3B8; text-decoration:line-through; }
+  .wldc-fc-row.off .wldc-fc-bd { color:#64748B; background:#F1F5F9; border-color:#CBD5E1; }
+  .wldc-fc-row.off .wldc-fc-dt { color:#94A3B8; }
+  .wldc-fc-row.off .wldc-fc-box { background:#F1F5F9; border-color:#94A3B8; }
+  .wldc-cmb { margin:8px 3px 0; background:#fff; border:1px solid #C7D2FE; border-radius:12px; padding:8px 7px 7px; }
+  .wldc-cmb-head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .wldc-cmb-title { font-size:11.5px; font-weight:800; color:#312E81; }
+  .wldc-cmb-x { appearance:none; -webkit-appearance:none; background:#F1F5F9; border:1px solid #CBD5E1; color:#475569; border-radius:7px; padding:3px 8px; font-size:10px; font-weight:800; min-height:28px; cursor:pointer; }
+  .wldc-cmb-note { font-size:9px; color:#64748B; font-weight:700; margin-top:3px; line-height:1.45; }
+  .wldc-cmb-card { margin-top:6px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:7px 7px 6px; }
+  .wldc-cmb-card.on { background:#EEF2FF; border-color:#818CF8; }
+  .wldc-cmb-line { font-size:11px; font-weight:800; color:#0F172A; letter-spacing:-0.02em; line-height:1.45; overflow-wrap:anywhere; }
+  .wldc-cmb-bot { display:flex; align-items:center; gap:6px; margin-top:3px; }
+  .wldc-cmb-meta { flex:1 1 auto; min-width:0; font-size:9.5px; font-weight:700; color:#475569; line-height:1.45; overflow-wrap:anywhere; }
+  .wldc-cmb-apply { appearance:none; -webkit-appearance:none; flex:0 0 auto; background:#2563EB; border:0; color:#fff; border-radius:8px; padding:0 11px; font-size:10.5px; font-weight:800; min-height:32px; cursor:pointer; white-space:nowrap; }
+  .wldc-cmb-apply:active { transform:scale(.97); }
+  .wldc-cmb-card.on .wldc-cmb-apply { background:#16A34A; }
+  .wldc-cmb-empty { font-size:10px; font-weight:800; color:#B45309; padding:6px 0 2px; line-height:1.45; }
+  /* v53: 내 픽 저장함 패널 */
+  .wldcs { background:#fff; color:#0F172A; border:1px solid #E2E8F0; border-radius:16px; padding:10px 9px 8px; margin:0 0 12px; }
+  .wldcs *, .wldcs *::before, .wldcs *::after { box-sizing:border-box; }
+  .wldcs button { font-family:inherit; }
+  .wldcs [hidden], .wldcs[hidden] { display:none !important; }
+  .wldcs-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .wldcs-title { font-size:14px; font-weight:800; letter-spacing:-0.02em; line-height:1.25; color:#0F172A; }
+  .wldcs-toggle { appearance:none; -webkit-appearance:none; flex:0 0 auto; background:#F1F5F9; border:1px solid #CBD5E1; color:#475569; border-radius:8px; padding:4px 9px; font-size:10px; font-weight:800; min-height:30px; cursor:pointer; white-space:nowrap; }
+  .wldcs-toggle:active { transform:scale(.97); }
+  .wldcs-list { display:flex; flex-direction:column; gap:7px; margin-top:8px; }
+  .wldcs-empty { font-size:11px; font-weight:700; color:#64748B; padding:7px 3px; line-height:1.5; }
+  .wldcs-card { background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:8px 8px 7px; }
+  .wldcs-l1 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:10.5px; font-weight:800; color:#334155; line-height:1.3; }
+  .wldcs-ts { color:#64748B; font-weight:700; font-size:10px; white-space:nowrap; }
+  .wldcs-pill { border-radius:999px; padding:2px 6px; font-size:9.5px; font-weight:800; border:1px solid; white-space:nowrap; line-height:1.25; }
+  .wldcs-pill.all { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+  .wldcs-pill.some { background:#FEF3C7; border-color:#FCD34D; color:#B45309; }
+  .wldcs-l2 { margin-top:5px; font-size:11px; font-weight:800; color:#0F172A; letter-spacing:-0.02em; line-height:1.5; overflow-wrap:anywhere; }
+  .wldcs-btns { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:6px; }
+  .wldcs-btn { appearance:none; -webkit-appearance:none; background:#fff; border:1px solid #CBD5E1; color:#334155; border-radius:8px; padding:5px 9px; font-size:10px; font-weight:800; min-height:32px; cursor:pointer; white-space:nowrap; }
+  .wldcs-btn:active { transform:scale(.97); }
+  .wldcs-btn.load { background:#2563EB; border-color:#2563EB; color:#fff; }
+  .wldcs-btn.cart { background:#059669; border-color:#059669; color:#fff; }
+  .wldcs-btn.del { margin-left:auto; background:#FEF2F2; border-color:#FCA5A5; color:#B91C1C; }
+  .wldcs-copybox { display:block; width:100%; margin-top:6px; border:1px solid #CBD5E1; border-radius:8px; background:#fff; color:#0F172A; font-family:inherit; font-size:10.5px; font-weight:700; line-height:1.5; padding:6px 7px; min-height:78px; resize:vertical; user-select:text; -webkit-user-select:text; }
+  .wldcs-note { font-size:9.5px; color:#64748B; padding:7px 3px 1px; line-height:1.45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="wdl-top">
+    <a class="wdl-back" href="https://chingu1113-cyber.github.io/toto-stats/hub/">← 4방통계</a>
+    <span class="wdl-top-t">승무패 14 · 전용 경량판</span>
+  </div>
+    <div id="wldc" class="wldc">
+      <div class="wldc-head">
+        <div class="wldc-title">승무패 14경기 계산기</div>
+        <div class="wldc-tag">10단 필터</div>
+      </div>
+      <div class="wldc-mode" role="tablist" aria-label="계산기 모드">
+        <button type="button" class="wldc-mode-btn active" data-wmode="calc" role="tab" aria-selected="true">실시간 계산기</button>
+        <button type="button" class="wldc-mode-btn" data-wmode="three" role="tab" aria-selected="false">3파전 비교 (나·피클·제미)</button>
+      </div>
+
+      <div id="wldc-calc">
+        <div class="wldc-legend">
+          <span class="wldc-legend-k">배당패턴 색:</span>
+          <span class="wldc-lchip p123"><i></i>123 빨</span>
+          <span class="wldc-lchip p132"><i></i>132 파</span>
+          <span class="wldc-lchip p321"><i></i>321 초</span>
+          <span class="wldc-lchip p312"><i></i>312 노</span>
+          <span class="wldc-lchip pass" id="wldc-pass-chip"><i></i><span id="wldc-pass-text">5명 미만 통과</span></span>
+        </div>
+        <div class="wldc-ctrls">
+          <label class="wldc-carry" for="wldc-carry">이월금 +<input id="wldc-carry" type="number" inputmode="numeric" min="0" step="1000" value="0" aria-label="이월금 원"><span>원 수정</span></label>
+          <span class="wldc-multi" id="wldc-multi-badge">복수 0 / 2</span>
+          <span class="wldc-pinfo hot"><i></i>과열</span>
+          <span class="wldc-pinfo honey"><i></i>꿀픽</span>
+          <span class="wldc-odnote">※ 아래 작은 숫자 = 배당</span>
+        </div>
+        <div class="wldc-tools">
+          <button type="button" class="wldc-tool" id="wldc-fav">정배 14개</button>
+          <button type="button" class="wldc-tool rec" id="wldc-combo-btn">🎯 필터 통과 조합 추천</button>
+          <button type="button" class="wldc-tool" id="wldc-reset">초기화</button>
+          <button type="button" class="wldc-tool auto" id="wldc-autofill">✨ 나머지 자동 마킹</button>
+          <button type="button" class="wldc-tool lock-on" id="wldc-lock" aria-pressed="true">몰림방지 ON</button>
+          <button type="button" class="wldc-tool" id="wldc-lock-clear">🔓 LOCK 전체해제</button>
+          <span class="wldc-tool-note">1=승 · 2=무 · 3=패 (배당 낮은 순) · 🔒=고정 강축</span>
+        </div>
+        <div class="wldc-cluster" id="wldc-cluster" hidden></div>
+        <div class="wldc-fcheck" id="wldc-fcheck">
+          <div class="wldc-fc-head">
+            <span class="wldc-fc-title">10단 필터 점검판</span>
+            <span class="wldc-fc-lk" id="wldc-fc-lk">🔒 0경기</span>
+            <span class="wldc-fc-sum some" id="wldc-fc-sum">0/7 통과</span>
+          </div>
+          <div class="wldc-fc-rows" id="wldc-fc-rows"></div>
+        </div>
+        <div class="wldc-cmb" id="wldc-cmb" hidden>
+          <div class="wldc-cmb-head">
+            <span class="wldc-cmb-title">🎯 10단 필터 통과 조합 3선</span>
+            <button type="button" class="wldc-cmb-x" id="wldc-cmb-x">닫기</button>
+          </div>
+          <div class="wldc-cmb-note">점수(0~100) = 활성 필터 통과 10×개수 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) · 10단 필터는 각 행의 체크박스로 ON/OFF(끈 필터는 계산에서 제외) · 6 배당 3순위 역배 1~3개 · 7 황금 인원 0.05~4.99명 · 8 초강축(투표 80%↑·1.35↓) 중 1경기 비틀기 · 9 과열 거품(+12%p) 중 1경기 비틀기 · 10 초접전(배당 차 ≤0.25) 무·복수 · 리그·패턴 몰림 컷 = 같은 리그·패턴 3경기는 2개까지 통과·3개↑ 탈락, 4경기↑는 승·무·패 각각 floor(N/2)개까지 · 연속 승5↑·무4↑·패5↑ 탈락 · 전·후반 무 3~5 · 정배몰빵 · 승7↑·무6↑·패7↑ 탈락(복수 포함 집계) · 꺾기 = 배당 1순위가 아닌 픽(배당 4.60 이하) · 🔒 고정 강축은 [승!]처럼 표시 · [적용]을 누르면 표에 바로 들어가요</div>
+          <div id="wldc-cmb-list"></div>
+        </div>
+        <div class="wldc-thead">
+          <span>번호·패턴</span>
+          <span>홈 투표%/배당</span>
+          <span>무 투표%/배당</span>
+          <span>원정 투표%/배당</span>
+          <span class="r">남은 인원↓</span>
+        </div>
+        <div id="wldc-rows"></div>
+      </div>
+
+      <div id="wldc-three" hidden>
+        <div class="wldc-card">
+          <div class="wldc-sc-top">
+            <div>
+              <div class="wldc-sc-title">총 42점 만점</div>
+              <div class="wldc-sc-sub">14경기 × 3회 · 1경기 1점</div>
+            </div>
+            <div class="wldc-sc-note">1회차 결과 입력 <b id="wldc-r1-done">0</b>/14</div>
+          </div>
+          <div class="wldc-sc-grid">
+            <div class="wldc-sc-tile me"><span class="nm"><i></i>조느님</span><strong id="wldc-sc-me">0점</strong><small id="wldc-sc-me-s">1회차 0/14</small></div>
+            <div class="wldc-sc-tile pk"><span class="nm"><i></i>피클<em>임시</em></span><strong id="wldc-sc-pk">0점</strong><small id="wldc-sc-pk-s">1회차 0/14</small></div>
+            <div class="wldc-sc-tile gem"><span class="nm"><i></i>제미</span><strong id="wldc-sc-gem">0점</strong><small id="wldc-sc-gem-s">1회차 0/14</small></div>
+          </div>
+          <div class="wldc-sc-legend">피클 = 임시 · 12시 최종 전 · 조느님/제미 칸을 누르면 미정 → 승 → 무 → 패 순서로 바뀌어요. 실제 결과를 고르면 점수가 자동으로 매겨져요.</div>
+          <div class="wldc-paste">
+            <select id="wldc-paste-target" class="wldc-sel" aria-label="붙여넣기 대상">
+              <option value="me">조느님</option>
+              <option value="gem">제미</option>
+            </select>
+            <input id="wldc-paste-in" class="wldc-pinp" type="text" placeholder="승 승 무 패 … 14개 붙여넣기" aria-label="픽 붙여넣기">
+            <button type="button" class="wldc-tool blue" id="wldc-paste-apply">적용</button>
+          </div>
+        </div>
+        <div class="wldc-tt">
+          <span>번호</span>
+          <span>경기</span>
+          <span>조느님</span>
+          <span>피클</span>
+          <span>제미</span>
+          <span>실제결과</span>
+        </div>
+        <div id="wldc-trows"></div>
+        <div class="wldc-three-note">※ 줄무늬 칸 = 세 사람 픽이 갈린 경기 · 점수는 결과를 고른 경기만 자동 채점 (42점 = 14경기 × 3회) · 픽은 이 기기에 자동 저장</div>
+      </div>
+
+      <div class="wldc-sticky">
+        <div class="wldc-sum">
+          <div class="wldc-sum-top">
+            <div class="wldc-sum-l">
+              <div class="wldc-sum-k">최종 예상 적중 인원</div>
+              <div class="wldc-sum-vline">
+                <span class="wldc-sum-big" id="wldc-s-exp">0.027명</span>
+                <span class="wldc-pass" id="wldc-s-pass"><i></i>5명 미만 통과</span>
+              </div>
+            </div>
+            <div class="wldc-sum-r">
+              <div class="wldc-sum-k">1등 예상 수령액 <span id="wldc-s-notesub">(이월금 미포함)</span></div>
+              <div class="wldc-sum-amt" id="wldc-s-prize">96,560,500원</div>
+            </div>
+          </div>
+          <div class="wldc-sum-mid">
+            <div class="wldc-sum-combos" id="wldc-s-combos">조합: 4조합 · 4,000원</div>
+            <button type="button" class="wldc-save" id="wldc-save-btn">내 픽으로 저장</button>
+          </div>
+          <button type="button" class="wldc-sum-3way" id="wldc-sum-3way">
+            <span class="k">3파전 (42점 만점)</span>
+            <span class="wldc-s3 me"><i></i>조느님 <b id="wldc-m-me">0점</b></span>
+            <span class="wldc-s3 pk"><i></i>피클 <b id="wldc-m-pk">0점</b></span>
+            <span class="wldc-s3 gem"><i></i>제미 <b id="wldc-m-gem">0점</b></span>
+          </button>
+        </div>
+      </div>
+      <div class="wldc-foot">※ 패턴 기준: 1=승, 2=무, 3=패 낮은 배당 순 (123 빨 · 132 파 · 321 초 · 312 노) · 과열 = 선택 투표%가 배당 확률보다 +8%p 이상 · 꿀픽 = -5%p 이하 · 복수추천 = 배당 1순위가 1.60~1.95 경기(복수 꺾기 추천) · 10단 필터 = 각 행 체크박스로 ON/OFF(끈 필터는 점검·추천·자동마킹·몰림방지에서 제외) · 6 배당 3순위 역배 1~3개 · 7 황금 인원 0.05~4.99명 · 8 초강축(투표 80%↑·1.35↓) 1경기 비틀기 · 9 과열 거품(투표−배당 ≥+12%p) 1경기 비틀기 · 10 초접전(배당 차 ≤0.25) 무·복수 · 1번 리그·패턴 몰림 컷 = 3경기는 2개까지 통과·3개 올몰림 탈락, 4경기↑는 승·무·패 각각 floor(N/2)개까지 → 연속 승5↑·무4↑·패5↑ 탈락 → 전·후반 무 3~5 → 정배 몰빵 컷 → 승7↑·무6↑·패7↑ 탈락(승≤6·무≤5·패≤6, 복수 포함 집계) · 🔒 = 고정 강축(LOCK 우선, 자동 깨기·추천 조합도 고정 유지)</div>
+      <div class="wldc-toast" id="wldc-toast" role="status" aria-live="polite"></div>
+    </div>
+    <!-- v53: 내 픽 저장함 (멀티 슬립) + 베트맨 카트 담기 복사 -->
+    <div id="wldc-saved" class="wldcs">
+      <div class="wldcs-head">
+        <div class="wldcs-title" id="wldc-saved-title">📌 내 픽 저장함 (0건)</div>
+        <button type="button" class="wldcs-toggle" id="wldc-saved-toggle" aria-expanded="true">접기</button>
+      </div>
+      <div id="wldc-saved-list" class="wldcs-list"></div>
+      <div class="wldcs-note">※ 보안상 웹앱이 직접 결제/로그인하진 않으며, [카트 담기 복사] 후 채팅에 붙여 넣으면 빅보스가 결제 없이 카트에만 담아 드려요.</div>
+    </div>
+</div>
+<script>
+  const WDL_SOURCE_ARR = [
+    { no: '01', time: '1/3(일) 00:00', lg: 'EPL', home: '브렌트퍼드', away: '크리스털', vp: [71.5, 20.5, 7.9], od: [1.63, 4.27, 4.96] },
+    { no: '02', time: '1/3(일) 00:00', lg: 'EPL', home: '리버풀', away: '코번트리', vp: [92.4, 4.9, 2.7], od: [1.26, 6.57, 9.56] },
+    { no: '03', time: '1/3(일) 00:00', lg: 'EPL', home: '노팅엄F', away: '풀럼', vp: [48.0, 34.4, 17.6], od: [1.92, 3.49, 4.09] },
+    { no: '04', time: '1/3(일) 00:00', lg: 'EPL', home: '선덜랜드', away: '헐시티', vp: [34.4, 38.6, 27.0], od: [2.02, 3.32, 3.91] },
+    { no: '05', time: '1/3(일) 00:15', lg: '라리가', home: '레반테', away: '발렌시아', vp: [17.1, 34.6, 48.3], od: [2.59, 3.31, 2.75] },
+    { no: '06', time: '1/3(일) 02:30', lg: 'EPL', home: '본머스', away: 'A빌라', vp: [24.2, 32.9, 42.9], od: [2.28, 3.67, 2.94] },
+    { no: '07', time: '1/3(일) 02:30', lg: '라리가', home: '소시에다드', away: '오사수나', vp: [78.1, 14.2, 7.6], od: [1.64, 4.20, 4.87] },
+    { no: '08', time: '1/3(일) 05:00', lg: '라리가', home: '에스파뇰', away: '바르셀로', vp: [4.0, 8.0, 88.0], od: [14.25, 8.04, 1.17] },
+    { no: '09', time: '1/3(일) 22:00', lg: '라리가', home: '비야레알', away: '세비야', vp: [47.2, 34.3, 18.6], od: [1.91, 3.83, 3.71] },
+    { no: '10', time: '1/3(일) 23:00', lg: 'EPL', home: '첼시', away: '뉴캐슬U', vp: [61.6, 22.3, 16.1], od: [1.79, 4.06, 4.03] },
+    { no: '11', time: '1/4(월) 01:30', lg: 'EPL', home: '맨체스C', away: '토트넘', vp: [76.8, 14.3, 8.9], od: [1.69, 4.21, 4.54] },
+    { no: '12', time: '1/4(월) 02:30', lg: '라리가', home: '말라가', away: '엘체', vp: [22.9, 39.1, 37.9], od: [2.54, 3.55, 2.63] },
+    { no: '13', time: '1/4(월) 02:30', lg: '라리가', home: '라싱산탄', away: 'A빌바오', vp: [11.9, 21.2, 66.9], od: [4.17, 4.29, 1.72] },
+    { no: '14', time: '1/4(월) 05:00', lg: '라리가', home: '셀타비고', away: '데포아코', vp: [38.6, 40.8, 20.6], od: [1.91, 3.49, 4.11] },
+  ];
+  function wdlGenPat(od) {
+    const order = [0, 1, 2].sort((x, y) => od[x] - od[y]);
+    return order.map(i => i === 0 ? '1' : (i === 1 ? '2' : '3')).join('');
+  }
+  window.__WDL_SOURCE = WDL_SOURCE_ARR;
+</script>
+<script>
+/* ================= 승무패 14경기 계산기 v48 (실시간 계산기 / 3파전 비교 나·피클·제미 / 몰림방지 / 5단 필터 / 고정 강축 LOCK) ================= */
+(() => {
+  const root = document.getElementById('wldc');
+  if (!root) return;
+  const wldSync = window.__wldSync || (window.__wldSync = { active: false });
+
+  const TOTAL = 386242;      /* 전체 투표수 (386,242표) */
+  const PRIZE = 96560500;    /* 1등 배당 재원 (이월금 미포함) */
+  /* v52: 위·아래 단일 데이터 소스 — legacy WDL_SOURCE_ARR(투표율 vp + 배당 od)에서 그대로 가져온다 */
+  const WDL_SRC = window.__WDL_SOURCE || [];
+  const M = WDL_SRC.map(m => ({ no: m.no, lg: m.lg, home: m.home, hp: m.vp[0], dp: m.vp[1], away: m.away, ap: m.vp[2], ow: m.od[0], od: m.od[1], ol: m.od[2] }));
+  const PCT = M.map(m => [m.hp, m.dp, m.ap]);
+  const ODD = M.map(m => [m.ow, m.od, m.ol]);
+  const NAME = M.map(m => [m.home, '무', m.away]);
+  const LAB = ['승', '무', '패'];
+  const PATCLR = {
+    '123': ['#FEE2E2', '#DC2626', '#EF4444', '#FCA5A5'],
+    '132': ['#DBEAFE', '#1D4ED8', '#2563EB', '#93C5FD'],
+    '321': ['#DCFCE7', '#15803D', '#16A34A', '#86EFAC'],
+    '312': ['#FEF9C3', '#A16207', '#EAB308', '#FDE047']
+  };
+  /* 배당 패턴: 1=승, 2=무, 3=패 — 배당이 낮은 것부터 순서대로 적는다 (우리 둘만의 약속) */
+  const PAT = M.map(m => {
+    const o = [[m.ow, '1'], [m.od, '2'], [m.ol, '3']].sort((a, b) => a[0] - b[0]);
+    return o.map(x => x[1]).join('');
+  });
+  /* 배당에서 뽑은 정규화 확률(%) — 과열/꿀픽 판정용 */
+  const NORM = M.map(m => {
+    const inv = [1 / m.ow, 1 / m.od, 1 / m.ol];
+    const s = inv[0] + inv[1] + inv[2];
+    return inv.map(v => (v / s) * 100);
+  });
+  /* 같은 리그 + 같은 배당패턴 과반 쏠림 방지 (v55 · v56에서 N=3 상한 수정) — N>=3 그룹, 기호별 상한 g.max = clusterCap(N) (승·무·패 똑같이 적용)
+     v56: N=3 → 2개까지 통과(3개 올몰림만 탈락) · N>=4 → floor(N/2) (4·5경기→2개, 6·7경기→3개)
+     예) N=5 → 최대 2개(3개면 탈락) · N=3 → 최대 2개(3개 올몰림만 탈락) · 2경기 이하 그룹은 대상 아님
+     fav = 패턴 첫 자리(배당 1순위 결과)의 인덱스 (표시용) */
+  const DIGIT_IDX = { '1': 0, '2': 1, '3': 2 };
+  const IDX_LAB = ['승', '무', '패'];
+  const CL_MIN = 3;
+  /* v56: 리그·패턴 그룹 상한 공용 헬퍼 — evalFilters·comboEval·자동마킹·몰림방지·자동깨기·상태줄이 모두 이 값을 쓴다 */
+  function clusterCap(n) {
+    if (n <= 2) return n;
+    if (n === 3) return 2;
+    return Math.floor(n / 2);
+  }
+  /* v55: 연속 동일 기호 상한(승 4연속·무 3연속·패 4연속까지) · 승무패 총 개수 상한(승 6·무 5·패 6까지) */
+  const RUN_CAP = [4, 3, 4];
+  const SYM_CAP = [6, 5, 6];
+  const CLUSTERS = (() => {
+    const map = {};
+    const out = [];
+    for (let i = 0; i < 14; i++) {
+      const key = M[i].lg + ' ' + PAT[i];
+      if (!map[key]) { map[key] = { key: key, lg: M[i].lg, pat: PAT[i], fav: DIGIT_IDX[PAT[i][0]], idx: [] }; out.push(map[key]); }
+      map[key].idx.push(i);
+    }
+    return out.filter(g => g.idx.length >= CL_MIN).map(g => {
+      g.total = g.idx.length;
+      g.max = clusterCap(g.total);
+      return g;
+    });
+  })();
+  function clusterRuleLabel() {
+    const caps = {};
+    for (let j = 0; j < CLUSTERS.length; j++) caps[CLUSTERS[j].max] = 1;
+    const ks = Object.keys(caps).map(Number).sort((a, b) => a - b);
+    if (!ks.length) return '리그·패턴 몰림 컷';
+    if (ks.length === 1) return '리그·패턴 몰림 컷 (' + ks[0] + '개까지 통과·' + (ks[0] + 1) + '개↑ 탈락)';
+    return '리그·패턴 몰림 컷 (그룹별 상한 초과 탈락)';
+  }
+
+  /* v48: 배당 1순위(최애) 인덱스 + 1.60~1.95 정배 구간(복수추천) */
+  const FAV = M.map(m => { const o = [m.ow, m.od, m.ol]; let b = 0; for (let k = 1; k < 3; k++) if (o[k] < o[b]) b = k; return b; });
+  const IS_ZONE = M.map((m, i) => { const od = ODD[i][FAV[i]]; return od >= 1.60 - 1e-9 && od <= 1.95 + 1e-9; });
+  const ZONE = [];
+  for (let i = 0; i < 14; i++) if (IS_ZONE[i]) ZONE.push(i);
+  const ZONE_THR = Math.ceil(ZONE.length * 0.65);
+
+  /* ================= v57: 10단 필터용 사전 계산 ================= */
+  const FK = 10;                       /* 필터 총 개수 (기존 5 + 신규 5) */
+  const GOLD_LO = 0.05;                /* 7번 황금 인원 하한 */
+  const GOLD_HI = 5.00;                /* 7번 황금 인원 상한(미만) */
+  const VOTE_HI = 80;                  /* 8번 초강축 투표 기준 % */
+  const OD_ULTRA = 1.35;               /* 8번 초강축 배당 기준 */
+  const BUBBLE_GAP = 12;               /* 9번 과열 거품 기준 %p */
+  const CLOSE_GAP = 0.25;              /* 10번 초접전 배당 차 상한 */
+  /* 배당 3순위(가장 높은 배당 = 역배) 인덱스 · 투표 최다 인덱스 */
+  const THIRD = M.map(m => { const o = [m.ow, m.od, m.ol]; let b = 0; for (let k = 1; k < 3; k++) if (o[k] > o[b]) b = k; return b; });
+  const TOPP = M.map(m => { const p = [m.hp, m.dp, m.ap]; let b = 0; for (let k = 1; k < 3; k++) if (p[k] > p[b]) b = k; return b; });
+  /* 경기별 정렬된 배당 [낮은순] 과 1·2등 차 */
+  const ODSORT = M.map(m => [[m.ow, 0], [m.od, 1], [m.ol, 2]].sort((a, b) => a[0] - b[0]));
+  const OD_GAP = ODSORT.map(s => s[1][0] - s[0][0]);
+  /* 8번 초강축 대상: 투표 80%↑ & 그 픽의 배당 1.35↓ */
+  const ULTRA = [];  const ULTRA_SET = new Array(14).fill(false);
+  /* 9번 과열 거품 대상: 최다 투표 픽의 투표% − 배당 내재확률%(정규화) ≥ +12%p */
+  const BUBBLE = []; const BUBBLE_SET = new Array(14).fill(false);
+  /* 10번 초접전 대상: 1·2등 배당 차 ≤ 0.25 */
+  const CLOSE = [];  const CLOSE_SET = new Array(14).fill(false);
+  for (let i = 0; i < 14; i++) {
+    const tp = TOPP[i];
+    if (PCT[i][tp] >= VOTE_HI - 1e-9 && ODD[i][tp] <= OD_ULTRA + 1e-9) { ULTRA.push(i); ULTRA_SET[i] = true; }
+    if (PCT[i][tp] - NORM[i][tp] >= BUBBLE_GAP - 1e-9) { BUBBLE.push(i); BUBBLE_SET[i] = true; }
+    if (OD_GAP[i] <= CLOSE_GAP + 1e-9) { CLOSE.push(i); CLOSE_SET[i] = true; }
+  }
+  function goldOk(w) { return w >= GOLD_LO - 1e-9 && w < GOLD_HI - 1e-9; }
+  function ultraStr() { return ULTRA.map(i => M[i].no + ' ' + NAME[i][TOPP[i]] + '(' + PCT[i][TOPP[i]].toFixed(1) + '%)').join(' · '); }
+  function bubbleStr() { return BUBBLE.map(i => M[i].no + ' ' + M[i].home).join(' · '); }
+  function closeStr() { return CLOSE.map(i => M[i].no + ' ' + M[i].home + '(차 ' + OD_GAP[i].toFixed(2) + ')').join(' · '); }
+
+  /* 기본 선택 = 승인된 시안(v3) 상태 (0.027명 · 4조합 · 복수 06·14) */
+  const DEF_SEL = [[0], [1], [2], [2], [1], [0, 2], [1], [2], [0], [1], [2], [1], [2], [0, 2]];
+  /* 피클 1회차 임시 픽 (12시 최종 전) */
+  const DEF_PK = ['승', '승', '무', '패', '무', '무', '승', '패', '무', '승', '승', '패', '패', '무'];
+  const CYCLE = ['', '승', '무', '패'];
+
+  const K = { sel: 'wldc_sel_v1', carry: 'wldc_carry_v1', me: 'wldc_me_v1', pk: 'wldc_pk_v1', gem: 'wldc_gem_v1', res: 'wldc_res_v1', lock: 'wldc_lock_v1', locks: 'wldc_locks_v2', fon: 'wldc_filter_on_v2' };
+  function ld(key, fb) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null || raw === undefined) return fb;
+      return JSON.parse(raw);
+    } catch (e) { return fb; }
+  }
+  function sv(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+  function comma(n) {
+    const v = Math.round(Number(n) || 0);
+    return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function cleanSel(a) {
+    if (!Array.isArray(a) || a.length !== 14) return null;
+    const out = [];
+    for (let i = 0; i < 14; i++) {
+      const r = Array.isArray(a[i]) ? a[i].filter(k => k === 0 || k === 1 || k === 2) : [];
+      const u = [];
+      [0, 1, 2].forEach(k => { if (r.indexOf(k) >= 0) u.push(k); });
+      out.push(u);
+    }
+    return out;
+  }
+  function cleanPicks(a) {
+    if (!Array.isArray(a) || a.length !== 14) return null;
+    return a.map(v => (v === '승' || v === '무' || v === '패') ? v : '');
+  }
+
+  let sel = cleanSel(ld(K.sel, null)) || DEF_SEL.map(r => r.slice());
+  let carry = Number(ld(K.carry, 0));
+  if (!isFinite(carry) || carry < 0) carry = 0;
+  carry = Math.round(carry);
+  let me = cleanPicks(ld(K.me, null)) || M.map(() => '');
+  let pk = cleanPicks(ld(K.pk, null)) || DEF_PK.slice();
+  let gem = cleanPicks(ld(K.gem, null)) || M.map(() => '');
+  let res = cleanPicks(ld(K.res, null)) || M.map(() => '');
+  let lockOn = ld(K.lock, true) !== false;
+  /* v57: 10단 필터별 ON/OFF — wldc_filter_on_v2 (기본 = 안정 7개 ON: 1~7 ON · 8~10 OFF) */
+  const DEF_FILTER_ON = [true, true, true, true, true, true, true, false, false, false];
+  function cleanFilterOn(a) {
+    if (!Array.isArray(a) || a.length !== FK) return DEF_FILTER_ON.slice();
+    return DEF_FILTER_ON.map((v, i) => a[i] !== false);
+  }
+  let filterOn = cleanFilterOn(ld(K.fon, null));
+  /* v49: 고정 강축은 기본으로 전부 해제(Array(14).fill(-1)) — 사용자가 그때그때 🔒를 눌러 잠금. wldc_locks_v2: -1 해제 / 0·1·2 고정 기호 (v1의 #2/#8 하드코딩 잠금은 무시) */
+  const DEF_LOCKS = Array(14).fill(-1);
+  function cleanLocks(a) {
+    if (!Array.isArray(a) || a.length !== 14) return null;
+    const out = [];
+    for (let i = 0; i < 14; i++) {
+      const v = a[i];
+      out.push(v === 0 || v === 1 || v === 2 ? v : -1);
+    }
+    return out;
+  }
+  let locks = cleanLocks(ld(K.locks, null)) || DEF_LOCKS.slice();
+  for (let i = 0; i < 14; i++) if (locks[i] >= 0) sel[i] = [locks[i]];
+
+  function fmtPeople(w) {
+    if (!isFinite(w)) return '-';
+    if (w >= 1000) return comma(w) + '명';
+    if (w >= 100) return w.toFixed(1) + '명';
+    if (w >= 1) return String(Number(w.toPrecision(3))) + '명';
+    if (w >= 0.001) return w.toFixed(3) + '명';
+    if (w >= 0.0001) return w.toFixed(4) + '명';
+    return w.toExponential(2) + '명';
+  }
+  function barW(w) {
+    const lo = Math.log10(0.001), hi = Math.log10(TOTAL);
+    let p = (Math.log10(Math.max(w, 0.001)) - lo) / (hi - lo) * 100;
+    if (!isFinite(p)) p = 0;
+    return Math.max(3, Math.min(100, p));
+  }
+  /* v55: 그룹 안 단독 선택 기호별 개수 [승, 무, 패] — 복수 선택은 쏠림 계산에서 제외 (evalFilters·자동마킹·추천 공통) */
+  function clusterCounts(g) {
+    const c = [0, 0, 0];
+    for (let q = 0; q < g.idx.length; q++) {
+      const s = sel[g.idx[q]];
+      if (s.length === 1) c[s[0]]++;
+    }
+    return c;
+  }
+  function clusterState() {
+    return CLUSTERS.map(g => {
+      const c = clusterCounts(g);
+      const over = c[0] > g.max || c[1] > g.max || c[2] > g.max;
+      return { g: g, cnt: c, max: g.max, total: g.total, over: over };
+    });
+  }
+
+  /* ---------- v48: 5단 필터 점검 (v55 기준: 리그·패턴 과반 쏠림 → 연속 승5·무4·패5↑ → 전·후반 무 3~5 → 1.60~1.95 정배 몰빵 → 승7·무6·패7↑) ---------- */
+  function evalFilters() {
+    /* 1) 같은 리그·같은 패턴 과반 쏠림 컷 (v55) — 그룹 N>=3, 승·무·패 각각 floor(N/2)개 이하 (단독 선택 기준) */
+    const cl = clusterState();
+    let f1 = true;
+    const p1 = [];
+    for (let j = 0; j < cl.length; j++) {
+      const x = cl[j];
+      if (x.over) f1 = false;
+      const parts = [];
+      for (let k = 0; k < 3; k++) {
+        if (x.cnt[k] > 0) parts.push(IDX_LAB[k] + ' ' + x.cnt[k] + '/' + x.max + (x.cnt[k] > x.max ? ' 초과' : ''));
+      }
+      p1.push(x.g.lg + ' ' + x.g.pat + '(N' + x.total + '·상한' + x.max + ') ' + (parts.length ? parts.join('·') : '없음'));
+    }
+    const d1 = cl.length ? p1.join(' / ') : '대상 그룹 없음';
+    /* 2) 연속 동일 기호 컷 (v55) — 단독 선택만, 01→14 순서: 승 5연속↑ · 무 4연속↑ · 패 5연속↑ 탈락 */
+    const runMax = [0, 0, 0], runSt = [0, 0, 0];
+    let cur = 0, curVal = -1, curSt = 0;
+    for (let i = 0; i < 14; i++) {
+      const v = sel[i].length === 1 ? sel[i][0] : -1;
+      if (v >= 0 && v === curVal) cur++;
+      else { cur = v >= 0 ? 1 : 0; curVal = v; curSt = i; }
+      if (v >= 0 && cur > runMax[v]) { runMax[v] = cur; runSt[v] = curSt; }
+    }
+    const f2 = runMax[0] <= RUN_CAP[0] && runMax[1] <= RUN_CAP[1] && runMax[2] <= RUN_CAP[2];
+    let d2;
+    if (runMax[0] + runMax[1] + runMax[2] === 0) d2 = '연속 없음';
+    else {
+      const bad2 = [];
+      for (let k = 0; k < 3; k++) {
+        if (runMax[k] > RUN_CAP[k]) bad2.push(IDX_LAB[k] + ' ' + runMax[k] + '연속 (' + M[runSt[k]].no + '~' + M[runSt[k] + runMax[k] - 1].no + ')');
+      }
+      if (bad2.length) d2 = bad2.join(' · ');
+      else {
+        const ok2 = [];
+        for (let k = 0; k < 3; k++) if (runMax[k] > 0) ok2.push(IDX_LAB[k] + ' ' + runMax[k]);
+        d2 = '최대 ' + ok2.join(' · ') + '연속';
+      }
+    }
+    /* 3) 전·후반 무 분산 — 무 선택(단독·복수 포함) 3~5개, 전반 01~07 ≥1, 후반 08~14 ≥1 */
+    let tot = 0, h1 = 0, h2 = 0;
+    for (let i = 0; i < 14; i++) if (sel[i].indexOf(1) >= 0) { tot++; if (i < 7) h1++; else h2++; }
+    const f3 = tot >= 3 && tot <= 5 && h1 >= 1 && h2 >= 1;
+    let d3;
+    if (f3) d3 = '무 ' + tot + ' (전 ' + h1 + '·후 ' + h2 + ')';
+    else {
+      const p = ['무 ' + tot + '개'];
+      if (h1 < 1 && h2 < 1) p.push('전·후반 0개');
+      else { if (h1 < 1) p.push('전반 0개'); if (h2 < 1) p.push('후반 0개'); }
+      d3 = p.join(' · ');
+    }
+    /* 4) 1.60~1.95 정배 몰빵 컷 — 이 구간 배당 1순위 단독이 65% 초과(8경기 중 7개↑)면 탈락 */
+    let sf = 0;
+    for (let j = 0; j < ZONE.length; j++) {
+      const i = ZONE[j];
+      if (sel[i].length === 1 && sel[i][0] === FAV[i]) sf++;
+    }
+    const f4 = ZONE.length === 0 || sf <= ZONE_THR;
+    const d4 = f4 ? '1.60~1.95 ' + sf + '/' + ZONE.length + ' 분산 OK' : '정배몰빵 ' + sf + '/' + ZONE.length;
+    /* 5) 승·무·패 총 개수 상한 컷 (v55) — 선택된 기호 기준(복수 포함): 승 ≤6 · 무 ≤5 · 패 ≤6 (승·패 7개↑, 무 6개↑ 탈락) */
+    const cnt = [0, 0, 0];
+    for (let i = 0; i < 14; i++) for (let j = 0; j < sel[i].length; j++) cnt[sel[i][j]]++;
+    const f5 = cnt[0] <= SYM_CAP[0] && cnt[1] <= SYM_CAP[1] && cnt[2] <= SYM_CAP[2];
+    let d5;
+    if (f5) d5 = '승 ' + cnt[0] + ' · 무 ' + cnt[1] + ' · 패 ' + cnt[2];
+    else {
+      const p5 = [];
+      for (let k = 0; k < 3; k++) if (cnt[k] > SYM_CAP[k]) p5.push(IDX_LAB[k] + ' ' + cnt[k] + '개(상한 ' + SYM_CAP[k] + ')');
+      d5 = p5.join(' · ') + ' 탈락';
+    }
+    /* 6) [원픽] 배당 3순위 역배 1~3개 — 각 경기 배당 3개 중 가장 높은 배당(3순위)을 단독으로 고른 경기 수 */
+    const revList = [];
+    for (let i = 0; i < 14; i++) if (sel[i].length === 1 && sel[i][0] === THIRD[i]) revList.push(M[i].no + ' ' + NAME[i][THIRD[i]]);
+    const revN = revList.length;
+    const f6 = revN >= 1 && revN <= 3;
+    const d6 = '현재 순수 역배 ' + revN + '개' + (revN ? ' (' + revList.join(' · ') + ')' : '') + ' · 0개면 정석, 4개↑면 로또';
+    /* 7) [원픽] 황금 인원 0.05 ~ 4.99명 — 지금 마킹의 예상 적중 인원 */
+    let expW = TOTAL;
+    for (let i = 0; i < 14; i++) {
+      let fp = 0;
+      for (let j = 0; j < sel[i].length; j++) fp += PCT[i][sel[i][j]];
+      expW *= (sel[i].length ? fp / 100 : 1);
+    }
+    const f7 = goldOk(expW);
+    const d7 = '현재 예상 ' + fmtPeople(expW) + ' · 0.05명 미만이면 독식 로또, 5명↑이면 배당 쪼개짐';
+    /* 8) 초강축 올인 컷 — 투표 80%↑ & 1.35↓ 경기 중 최소 1경기가 배당 1순위 단독이 아니면 통과 */
+    let uBrk = 0;
+    for (let q = 0; q < ULTRA.length; q++) {
+      const i = ULTRA[q];
+      if (!(sel[i].length === 1 && sel[i][0] === FAV[i])) uBrk++;
+    }
+    const f8 = ULTRA.length === 0 || uBrk >= 1;
+    const d8 = ULTRA.length
+      ? '초강축 ' + ultraStr() + ' → ' + uBrk + '/' + ULTRA.length + '경기 비틀림' + (uBrk ? ' OK' : ' · 최소 1경기 비승리/복수 필요')
+      : '대상 경기 없음 (투표 80%↑ & 1.35↓ 0경기)';
+    /* 9) 과열 거품 컷 — 투표%가 배당 확률보다 +12%p 이상인 경기 중 최소 1경기를 배당 1순위가 아닌 픽으로 비틀면 통과 */
+    let bBrk = 0;
+    for (let q = 0; q < BUBBLE.length; q++) {
+      const i = BUBBLE[q];
+      if (!(sel[i].length === 1 && sel[i][0] === FAV[i])) bBrk++;
+    }
+    const f9 = BUBBLE.length === 0 || bBrk >= 1;
+    const d9 = BUBBLE.length
+      ? '거품 ' + BUBBLE.length + '경기 (' + bubbleStr() + ') → ' + bBrk + '경기 무·역배' + (bBrk ? ' OK' : ' · 최소 1경기 비틀기 필요')
+      : '대상 경기 없음 (+12%p 이상 0경기)';
+    /* 10) 초접전 배당 차 ≤0.25 무·복수 컷 — 해당 경기는 전부 무 포함 또는 복수로 마킹 */
+    let cOk = 0;
+    const cBadList = [];
+    for (let q = 0; q < CLOSE.length; q++) {
+      const i = CLOSE[q];
+      if (sel[i].length >= 2 || sel[i].indexOf(1) >= 0) cOk++;
+      else cBadList.push(M[i].no + ' ' + M[i].home);
+    }
+    const f10 = cBadList.length === 0;
+    const d10 = CLOSE.length
+      ? '초접전 ' + closeStr() + ' → 무/복수 ' + cOk + '/' + CLOSE.length + (cBadList.length ? ' · 단독 금지: ' + cBadList.join(' · ') : ' OK')
+      : '대상 경기 없음 (배당 차 ≤0.25 0경기)';
+    /* v56: 꺼진 필터는 통과/탈락 계산에서 제외 — pass = 켜진 필터 중 통과 수, active = 켜진 필터 수 */
+    const raw = [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10];
+    let pass = 0, active = 0;
+    for (let q = 0; q < FK; q++) {
+      if (filterOn[q]) { active++; if (raw[q]) pass++; }
+    }
+    const fs = [];
+    for (let q = 0; q < FK; q++) fs.push(filterOn[q] ? raw[q] : true);
+    return {
+      f1: fs[0], f2: fs[1], f3: fs[2], f4: fs[3], f5: fs[4],
+      f6: fs[5], f7: fs[6], f8: fs[7], f9: fs[8], f10: fs[9],
+      r1: f1, r2: f2, r3: f3, r4: f4, r5: f5, r6: f6, r7: f7, r8: f8, r9: f9, r10: f10,
+      on: filterOn.slice(), active: active, pass: pass, raw: raw, expW: expW,
+      d1: d1, d2: d2, d3: d3, d4: d4, d5: d5, d6: d6, d7: d7, d8: d8, d9: d9, d10: d10
+    };
+  }
+  function lockCount() {
+    let n = 0;
+    for (let i = 0; i < 14; i++) if (locks[i] >= 0) n++;
+    return n;
+  }
+
+  /* ---------- 실시간 계산기 ---------- */
+  const rowsEl = document.getElementById('wldc-rows');
+  rowsEl.innerHTML = M.map((m, i) => {
+    const c = PATCLR[PAT[i]];
+    const optHtml = [0, 1, 2].map(k => (
+      '<button type="button" class="wldc-opt" data-i="' + i + '" data-k="' + k + '" aria-label="' + m.no + ' ' + NAME[i][k] + ' ' + PCT[i][k].toFixed(1) + '% 배당 ' + ODD[i][k].toFixed(2) + '">' +
+        '<span class="wldc-l1"><span class="wldc-tn">' + NAME[i][k] + '</span><span class="wldc-pv">' + PCT[i][k].toFixed(1) + '%</span></span>' +
+        '<span class="wldc-od">' + ODD[i][k].toFixed(2) + '</span>' +
+      '</button>'
+    )).join('');
+    return '<div class="wldc-row" data-i="' + i + '" style="--pbg:' + c[0] + ';--ptx:' + c[1] + ';--pc:' + c[2] + ';--pbd:' + c[3] + ';">' +
+      '<div class="wldc-left"><div class="wldc-no"><button type="button" class="wldc-lk" data-i="' + i + '" aria-label="' + m.no + ' 경기 고정 강축 잠금" aria-pressed="false">🔒</button><span>' + m.no + '</span><span class="wldc-mb" hidden>복수</span></div><span class="wldc-lg">' + m.lg + '</span><span class="wldc-pat">' + PAT[i] + '</span></div>' +
+      optHtml +
+      '<div class="wldc-right"><div class="wldc-rem">-</div><div class="wldc-bar"><i></i></div><div class="wldc-otline">' + (IS_ZONE[i] ? '<span class="wldc-rp" title="배당 1순위 1.60~1.95 · 복수추천">복수추천</span>' : '') + '<span class="wldc-locktag" hidden>🔒고정</span><span class="wldc-otag" hidden></span></div></div>' +
+    '</div>';
+  }).join('');
+
+  const elExp = document.getElementById('wldc-s-exp');
+  const elPass = document.getElementById('wldc-s-pass');
+  const elNoteSub = document.getElementById('wldc-s-notesub');
+  const elPrize = document.getElementById('wldc-s-prize');
+  const elCombos = document.getElementById('wldc-s-combos');
+  const elMultiBadge = document.getElementById('wldc-multi-badge');
+  const elPassChip = document.getElementById('wldc-pass-chip');
+  const elPassText = document.getElementById('wldc-pass-text');
+  const elCluster = document.getElementById('wldc-cluster');
+  const lockBtn = document.getElementById('wldc-lock');
+  function renderLock() {
+    if (!lockBtn) return;
+    /* v56: 1번 필터 OFF면 몰림방지 상한 체크는 자동 스킵(버튼은 비활성 회색) */
+    const eff = lockOn && filterOn[0];
+    lockBtn.textContent = '몰림방지 ' + (lockOn ? 'ON' : 'OFF');
+    lockBtn.classList.toggle('lock-on', eff);
+    lockBtn.classList.toggle('lock-off', !eff);
+    lockBtn.setAttribute('aria-pressed', eff ? 'true' : 'false');
+  }
+  function updateCluster() {
+    if (!elCluster) return;
+    if (!CLUSTERS.length) { elCluster.hidden = true; elCluster.innerHTML = ''; return; }
+    /* v56: 1번 필터 OFF → 몰림방지 상한 체크·자동 깨기 건너뜀 */
+    if (!filterOn[0]) {
+      elCluster.innerHTML = '<div class="wldc-cl-off">⏸ 1번 필터 OFF — 리그·패턴 몰림방지 건너뜀 (상한 체크·자동 깨기 없음)</div>';
+      elCluster.hidden = false;
+      return;
+    }
+    let html = '';
+    clusterState().forEach(x => {
+      const g = x.g;
+      const stat = IDX_LAB.map((lb, k) => lb + ' ' + x.cnt[k] + '/' + x.max).join(' · ');
+      if (x.over) {
+        const ov = [];
+        for (let k = 0; k < 3; k++) if (x.cnt[k] > x.max) ov.push(IDX_LAB[k] + ' ' + x.cnt[k] + '개');
+        html += '<div class="wldc-cl-alert hot">' +
+          '<span class="wldc-cl-msg">⚠ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·최대 ' + x.max + '개 통과) ' + ov.join('·') + ' 몰림 — ' + (x.max + 1) + '개↑ 탈락, 다른 기호로 분산 필요 (' + stat + ')</span>' +
+          '<button type="button" class="wldc-cl-btn" data-key="' + g.key + '">1~2경기 자동 깨기</button>' +
+        '</div>';
+      } else {
+        html += '<div class="wldc-cl-ok">✓ ' + g.lg + ' ' + g.pat + ' (' + x.total + '경기·최대 ' + x.max + '개 통과) 분산됨 (' + stat + ')</div>';
+      }
+    });
+    elCluster.innerHTML = html;
+    elCluster.hidden = false;
+  }
+
+  /* ---------- v48: 필터 점검판 렌더 (v56: 행마다 체크박스 ON/OFF + 2줄 구조 · v57: 10단) ---------- */
+  const fcRowsEl = document.getElementById('wldc-fc-rows');
+  const fcSumEl = document.getElementById('wldc-fc-sum');
+  const fcLkEl = document.getElementById('wldc-fc-lk');
+  const FC_NAMES = [
+    clusterRuleLabel,
+    function () { return '연속 승5↑ · 무4↑ · 패5↑ 탈락'; },
+    function () { return '전·후반 무 분산 3~5개'; },
+    function () { return '1.60~1.95 정배 몰빵 컷'; },
+    function () { return '승7↑ · 무6↑ · 패7↑ 탈락'; },
+    function () { return '[원픽] 배당 3순위 역배 1~3개'; },
+    function () { return '[원픽] 황금 인원 0.05 ~ 4.99명'; },
+    function () { return '초강축 올인 컷 (투표 80%↑ · 1.35↓)'; },
+    function () { return '과열 거품 컷 (투표−배당 ≥ +12%p)'; },
+    function () { return '초접전 배당 차 ≤0.25 무·복수 컷'; }
+  ];
+  function updateFilters() {
+    const R = evalFilters();
+    if (fcRowsEl) {
+      const names = FC_NAMES.map(f => f());
+      const raw = R.raw;
+      const det = [R.d1, R.d2, R.d3, R.d4, R.d5, R.d6, R.d7, R.d8, R.d9, R.d10];
+      let html = '<div class="wldc-fc-sec">기존 5단 필터 (기본 ON)</div>';
+      for (let i = 0; i < FK; i++) {
+        if (i === 5) html += '<div class="wldc-fc-sec new">신규 실전 필터 5개 (원픽 2개 기본 ON · 3개 선택형 OFF)</div>';
+        const on = filterOn[i];
+        const ok = raw[i];
+        const pin = (i === 5 || i === 6);
+        const cls = (on ? (ok ? '' : ' fail') : ' off') + (pin ? ' pin' : '');
+        const bd = on ? (ok ? '통과' : '탈락') : 'OFF';
+        html += '<div class="wldc-fc-row' + cls + '" data-f="' + i + '">' +
+          '<div class="wldc-fc-top">' +
+            '<label class="wldc-fc-ck"><input type="checkbox" data-f="' + i + '"' + (on ? ' checked' : '') + ' aria-label="' + (i + 1) + '번 필터 ' + names[i] + (on ? ' 끄기' : ' 켜기') + '"><span class="wldc-fc-box" aria-hidden="true"></span></label>' +
+            '<span class="wldc-fc-nm">' + (i + 1) + '. ' + names[i] + '</span>' +
+            '<span class="wldc-fc-bd">' + bd + '</span>' +
+          '</div>' +
+          '<div class="wldc-fc-dt">' + det[i] + '</div>' +
+        '</div>';
+      }
+      html += presetBarHtml();
+      fcRowsEl.innerHTML = html;
+    }
+    if (fcSumEl) {
+      fcSumEl.textContent = R.active ? (R.pass + '/' + R.active + ' 통과') : '활성 필터 0개';
+      fcSumEl.className = 'wldc-fc-sum ' + (R.active && R.pass === R.active ? 'all' : 'some');
+      fcSumEl.title = '활성 ' + R.active + '개 중 ' + R.pass + '개 통과';
+    }
+    if (fcLkEl) {
+      const n = lockCount();
+      fcLkEl.textContent = '🔒 ' + n + '경기';
+      fcLkEl.classList.toggle('on', n > 0);
+    }
+    return R;
+  }
+  /* ---------- v57: 원클릭 프리셋 (안정 7개 ON · 전체 10개 ON · 최소 5개 ON · 해제) ---------- */
+  const PRESETS = {
+    stable: [true, true, true, true, true, true, true, false, false, false],
+    all: [true, true, true, true, true, true, true, true, true, true],
+    min: [true, true, true, true, true, false, false, false, false, false],
+    off: [false, false, false, false, false, false, false, false, false, false]
+  };
+  const PRESET_LABEL = {
+    stable: '안정 7개 ON (기본)',
+    all: '전체 10개 ON',
+    min: '최소 5개 ON',
+    off: '해제'
+  };
+  const PRESET_KEYS = ['stable', 'all', 'min', 'off'];
+  function presetMatch() {
+    for (let q = 0; q < PRESET_KEYS.length; q++) {
+      const p = PRESETS[PRESET_KEYS[q]];
+      let same = true;
+      for (let i = 0; i < FK; i++) if (!!filterOn[i] !== p[i]) { same = false; break; }
+      if (same) return PRESET_KEYS[q];
+    }
+    return '';
+  }
+  function presetBarHtml() {
+    const cur = presetMatch();
+    return '<div class="wldc-fc-preset">' +
+      '<div class="wldc-fc-preset-k">원클릭 프리셋' + (cur ? '' : ' · 지금은 직접 설정') + '</div>' +
+      '<div class="wldc-fc-preset-btns">' +
+        PRESET_KEYS.map(k => '<button type="button" class="wldc-fc-pbtn' + (k === 'all' ? ' all' : (k === 'stable' ? ' stable' : '')) + (cur === k ? ' on' : '') + '" data-preset="' + k + '">' + PRESET_LABEL[k] + '</button>').join('') +
+      '</div>' +
+    '</div>';
+  }
+  const FC_SHORT = ['리그·패턴 몰림', '연속 승·무·패', '무 3~5 분산', '정배 몰빵', '승·무·패 상한',
+    '원픽 역배 1~3', '원픽 황금 인원', '초강축 올인 컷', '과열 거품 컷', '초접전 무·복수 컷'];
+
+  /* v57: 점검판 체크박스 / 프리셋 — 즉시 전환 + 저장 + 재렌더 + 토스트 1줄 */
+  if (fcRowsEl) {
+    fcRowsEl.addEventListener('change', (e) => {
+      const inp = e && e.target;
+      if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'checkbox') return;
+      const f = Number(inp.dataset ? inp.dataset.f : NaN);
+      if (!(f >= 0 && f < FK)) return;
+      filterOn[f] = !!inp.checked;
+      sv(K.fon, filterOn);
+      comboList = null;
+      appliedCombo = -1;
+      renderLock();
+      updateCalc();
+      if (cmbEl && !cmbEl.hidden) { comboList = genCombos(); renderCombos(); }
+      toast((filterOn[f] ? '✅ ' : '⏸ ') + (f + 1) + '번 필터 ' + (filterOn[f] ? 'ON' : 'OFF') + ' · ' + FC_SHORT[f] + (filterOn[f] ? ' 검사·적용 포함' : ' 검사·적용 제외'), 2200);
+    });
+    fcRowsEl.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('.wldc-fc-pbtn') : null;
+      if (!btn) return;
+      const k = btn.getAttribute('data-preset');
+      const p = PRESETS[k];
+      if (!p) return;
+      for (let i = 0; i < FK; i++) filterOn[i] = p[i];
+      sv(K.fon, filterOn);
+      comboList = null;
+      appliedCombo = -1;
+      renderLock();
+      updateCalc();
+      if (cmbEl && !cmbEl.hidden) { comboList = genCombos(); renderCombos(); }
+      const R = evalFilters();
+      toast('프리셋 · ' + PRESET_LABEL[k] + ' (' + p.filter(Boolean).length + '개 ON · ' + R.pass + '/' + R.active + ' 통과)', 2600);
+    });
+  }
+
+  /* ---------- v48: 4필터 통과 조합 3선 (LOCK 고정 → 나머지 경기만 조합) ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /* v55: 같은 리그·패턴 과반 컷(승·무·패·N>=3)을 지키려면 4.10 이하만으로는 EPL 123 세 경기(01·02·11)가 모두 승으로 고정돼 조합이 0건 — 컷을 4.60으로 올려 꺾기 허용 */
+  const CMB_MAXODD = 4.60;
+  const CMB_W = PCT.map((row, i) => {
+    const w = [0, 0, 0];
+    for (let k = 0; k < 3; k++) if (ODD[i][k] <= CMB_MAXODD) w[k] = Math.pow(row[k] / 100, 0.4);
+    const s = w[0] + w[1] + w[2];
+    return s > 0 ? [w[0] / s, w[1] / s, w[2] / s] : [1 / 3, 1 / 3, 1 / 3];
+  });
+  function comboEval(s) {
+    /* v55 #1: 같은 리그·패턴 그룹에서 승·무·패 각각 g.max(=clusterCap(N))개 이하 (v56: 꺼진 필터는 건너뜀) */
+    let f1 = true;
+    if (filterOn[0]) {
+      for (let j = 0; j < CLUSTERS.length; j++) {
+        const g = CLUSTERS[j];
+        const cc = [0, 0, 0];
+        for (let q = 0; q < g.idx.length; q++) cc[s[g.idx[q]]]++;
+        if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
+      }
+    }
+    /* v55 #2: 연속 승 5↑ · 무 4↑ · 패 5↑ 탈락 */
+    const ru = [0, 0, 0];
+    let cur = 0, curVal = -1;
+    for (let i = 0; i < 14; i++) {
+      const v = s[i];
+      if (v === curVal) cur++; else { cur = 1; curVal = v; }
+      if (cur > ru[v]) ru[v] = cur;
+    }
+    const f2 = ru[0] <= RUN_CAP[0] && ru[1] <= RUN_CAP[1] && ru[2] <= RUN_CAP[2];
+    let tot = 0, h1 = 0;
+    for (let i = 0; i < 14; i++) if (s[i] === 1) { tot++; if (i < 7) h1++; }
+    const f3 = tot >= 3 && tot <= 5 && h1 >= 1 && (tot - h1) >= 1;
+    let sf = 0;
+    for (let j = 0; j < ZONE.length; j++) if (s[ZONE[j]] === FAV[ZONE[j]]) sf++;
+    const f4 = ZONE.length === 0 || sf <= ZONE_THR;
+    const cnt = [0, 0, 0];
+    for (let i = 0; i < 14; i++) cnt[s[i]]++;
+    const f5 = cnt[0] <= SYM_CAP[0] && cnt[1] <= SYM_CAP[1] && cnt[2] <= SYM_CAP[2];
+    let expw = TOTAL;
+    for (let i = 0; i < 14; i++) expw *= PCT[i][s[i]] / 100;
+    /* v57 #6: 배당 3순위 역배 1~3개 (단일 조합 = 전 경기 단독) */
+    let revN = 0;
+    for (let i = 0; i < 14; i++) if (s[i] === THIRD[i]) revN++;
+    const f6 = revN >= 1 && revN <= 3;
+    /* v57 #7: 황금 인원 0.05 ~ 4.99명 */
+    const f7 = goldOk(expw);
+    /* v57 #8·#9: 초강축 / 과열 거품 — 최소 1경기 배당 1순위 아님 */
+    let uBrk = 0, bBrk = 0;
+    for (let i = 0; i < 14; i++) {
+      if (ULTRA_SET[i] && s[i] !== FAV[i]) uBrk++;
+      if (BUBBLE_SET[i] && s[i] !== FAV[i]) bBrk++;
+    }
+    const f8 = ULTRA.length === 0 || uBrk >= 1;
+    const f9 = BUBBLE.length === 0 || bBrk >= 1;
+    /* v57 #10: 초접전 배당 차 ≤0.25 → 무(1) 마킹 */
+    let cBad = 0;
+    for (let i = 0; i < 14; i++) if (CLOSE_SET[i] && s[i] !== 1) cBad++;
+    const f10 = cBad === 0;
+    const raw = [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10];
+    let n = 0, act = 0;
+    for (let q = 0; q < FK; q++) if (filterOn[q]) { act++; if (raw[q]) n++; }
+    const fs = [];
+    for (let q = 0; q < FK; q++) fs.push(filterOn[q] ? raw[q] : true);
+    return { f1: fs[0], f2: fs[1], f3: fs[2], f4: fs[3], f5: fs[4], f6: fs[5], f7: fs[6], f8: fs[7], f9: fs[8], f10: fs[9], n: n, act: act, expw: expw, raw: raw };
+  }
+  function comboScore(e) {
+    /* 5필터 통과 50 + 5명 미만 20 + 적중 현실성 20×min(1,예상/3) + 배당 가치 20×min(1,(5−예상)/4) → 예상 3명 부근 100점 최고 */
+    const realism = 20 * Math.max(0, Math.min(1, e.expw / 3));
+    const value = 20 * Math.max(0, Math.min(1, (5 - e.expw) / 4));
+    return Math.round(10 * e.n + (e.expw < 5 ? 20 : 0) + realism + value);
+  }
+
+  /* ---------- v52: ✨ 나머지 자동 마킹 (내가 찍은 경기·🔒 유지 → 빈 경기만 5필터 + 5명 미만으로 채움) ---------- */
+  function autoFillRemaining() {
+    for (let i = 0; i < 14; i++) if (locks[i] >= 0) sel[i] = [locks[i]];
+    const isFixed = sel.map(r => r.length > 0);
+    const emptyIdx = [];
+    for (let i = 0; i < 14; i++) if (!isFixed[i]) emptyIdx.push(i);
+    const fixedCount = 14 - emptyIdx.length;
+    if (!emptyIdx.length) {
+      toast('빈 경기가 없어요! 초기화 후 원하는 경기만 찍어 보세요', 2800);
+      return;
+    }
+    const nEmpty = emptyIdx.length;
+    /* v56: 켜진 필터 수 — 자동 마킹의 '전부 통과' 기준 (꺼진 필터는 건너뜀) */
+    const autoActive = filterOn.slice(0, FK).filter(Boolean).length;
+
+    /* 5필터 평가 — evalFilters()와 같은 기준 (복수 선택은 무 분산·기호 개수에 포함, 연속·블록·정배몰빵은 단독만)
+       v56: 꺼진 필터는 건너뛰고 켜진 필터만 n/act에 넣는다 */
+    function evalSelArray(arr) {
+      /* v55 #1: 같은 리그·패턴 그룹 승·무·패 각각 g.max 이하 (단독 선택만 집계) */
+      let f1 = true;
+      if (filterOn[0]) {
+        for (let j = 0; j < CLUSTERS.length; j++) {
+          const g = CLUSTERS[j];
+          const cc = [0, 0, 0];
+          for (let q = 0; q < g.idx.length; q++) {
+            const i = g.idx[q];
+            if (arr[i].length === 1) cc[arr[i][0]]++;
+          }
+          if (cc[0] > g.max || cc[1] > g.max || cc[2] > g.max) { f1 = false; break; }
+        }
+      }
+      /* v55 #2: 연속 승 5↑ · 무 4↑ · 패 5↑ 탈락 */
+      const ru2 = [0, 0, 0];
+      let run2 = 0, rv2 = -1;
+      for (let i = 0; i < 14; i++) {
+        const v = arr[i].length === 1 ? arr[i][0] : -1;
+        if (v >= 0) { if (v === rv2) run2++; else { run2 = 1; rv2 = v; } if (run2 > ru2[v]) ru2[v] = run2; }
+        else { run2 = 0; rv2 = -1; }
+      }
+      const f2 = ru2[0] <= RUN_CAP[0] && ru2[1] <= RUN_CAP[1] && ru2[2] <= RUN_CAP[2];
+      let tot = 0, h1 = 0;
+      for (let i = 0; i < 14; i++) if (arr[i].indexOf(1) >= 0) { tot++; if (i < 7) h1++; }
+      const f3 = tot >= 3 && tot <= 5 && h1 >= 1 && (tot - h1) >= 1;
+      let sf = 0;
+      for (let j = 0; j < ZONE.length; j++) { const i = ZONE[j]; if (arr[i].length === 1 && arr[i][0] === FAV[i]) sf++; }
+      const f4 = ZONE.length === 0 || sf <= ZONE_THR;
+      const cnt2 = [0, 0, 0];
+      for (let i = 0; i < 14; i++) for (let q = 0; q < arr[i].length; q++) cnt2[arr[i][q]]++;
+      const f5 = cnt2[0] <= SYM_CAP[0] && cnt2[1] <= SYM_CAP[1] && cnt2[2] <= SYM_CAP[2];
+      let expw = TOTAL;
+      for (let i = 0; i < 14; i++) {
+        let fp = 0;
+        for (let q = 0; q < arr[i].length; q++) fp += PCT[i][arr[i][q]];
+        expw *= fp / 100;
+      }
+      /* v57 #6: 배당 3순위 역배 1~3개 (단독 선택만) */
+      let revN = 0;
+      for (let i = 0; i < 14; i++) if (arr[i].length === 1 && arr[i][0] === THIRD[i]) revN++;
+      const f6 = revN >= 1 && revN <= 3;
+      /* v57 #7: 황금 인원 0.05 ~ 4.99명 */
+      const f7 = goldOk(expw);
+      /* v57 #8·#9: 초강축 / 과열 거품 — 복수 마킹도 비틀기로 인정 */
+      let uBrk = 0, bBrk = 0;
+      for (let i = 0; i < 14; i++) {
+        const singledFav = arr[i].length === 1 && arr[i][0] === FAV[i];
+        if (ULTRA_SET[i] && !singledFav) uBrk++;
+        if (BUBBLE_SET[i] && !singledFav) bBrk++;
+      }
+      const f8 = ULTRA.length === 0 || uBrk >= 1;
+      const f9 = BUBBLE.length === 0 || bBrk >= 1;
+      /* v57 #10: 초접전 → 무 포함 또는 복수 */
+      let cBad = 0;
+      for (let i = 0; i < 14; i++) if (CLOSE_SET[i] && !(arr[i].length >= 2 || arr[i].indexOf(1) >= 0)) cBad++;
+      const f10 = cBad === 0;
+      const rawArr = [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10];
+      let n = 0, act = 0;
+      for (let q = 0; q < FK; q++) if (filterOn[q]) { act++; if (rawArr[q]) n++; }
+      const realism = 20 * Math.max(0, Math.min(1, expw / 3));
+      const value = 20 * Math.max(0, Math.min(1, (5 - expw) / 4));
+      const sc = 10 * n + (expw < 5 ? 20 : 0) + realism + value;
+      return { n: n, act: act, expw: expw, sc: sc, full: (n === act && expw < 5) };
+    }
+
+    const pick = new Array(14).fill(-1);
+    for (let i = 0; i < 14; i++) if (isFixed[i] && sel[i].length === 1) pick[i] = sel[i][0];
+    let bestFull = null;
+    let bestAny = null;
+
+    function better(cand, cur) {
+      if (!cur) return true;
+      if (cand.sc > cur.sc + 1e-9) return true;
+      if (Math.abs(cand.sc - cur.sc) < 1e-9 && Math.abs(cand.expw - 3) < Math.abs(cur.expw - 3)) return true;
+      return false;
+    }
+    function buildArr(ch) {
+      const arr = new Array(14);
+      for (let i = 0; i < 14; i++) arr[i] = ch[i] >= 0 ? [ch[i]] : sel[i];
+      return arr;
+    }
+
+    if (nEmpty <= 11) {
+      /* 빈 경기 11개 이하(내 선택 3개 이상)는 전수 탐색 — 3^11 = 17.7만 이하라 즉시 끝남 */
+      const clOf = new Array(14).fill(-1);
+      const clMax = [];
+      for (let j = 0; j < CLUSTERS.length; j++) {
+        clMax.push(CLUSTERS[j].max);
+        for (let q = 0; q < CLUSTERS[j].idx.length; q++) clOf[CLUSTERS[j].idx[q]] = j;
+      }
+      /* v55: 그룹 j 의 기호 k 카운트는 clCnt[j*3+k] */
+      const clCnt = new Array(CLUSTERS.length * 3).fill(0);
+      let zoneCnt = 0;
+      let c0 = 0, c1 = 0, c2 = 0;
+      let dTot = 0, dHalf1 = 0;
+      let prod = 1;
+      let revN0 = 0, uBrk0 = 0, bBrk0 = 0, cBad0 = 0;
+      for (let i = 0; i < 14; i++) {
+        if (!isFixed[i]) continue;
+        const arr = sel[i];
+        if (arr.length === 1) {
+          const k = arr[0];
+          if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
+          if (clOf[i] >= 0) clCnt[clOf[i] * 3 + k]++;
+          if (IS_ZONE[i] && k === FAV[i]) zoneCnt++;
+          if (k === THIRD[i]) revN0++;
+        } else {
+          for (let q = 0; q < arr.length; q++) {
+            const k = arr[q];
+            if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
+          }
+        }
+        const singledFav0 = (arr.length === 1 && arr[0] === FAV[i]);
+        if (ULTRA_SET[i] && !singledFav0) uBrk0 = 1;
+        if (BUBBLE_SET[i] && !singledFav0) bBrk0 = 1;
+        if (CLOSE_SET[i] && !(arr.length >= 2 || arr.indexOf(1) >= 0)) cBad0++;
+        let psum = 0;
+        for (let q = 0; q < arr.length; q++) psum += PCT[i][arr[q]];
+        prod *= psum / 100;
+      }
+      function dfs(i, runVal, runLen, m0, m1, m2, rvN, ubN, bbN, cbN) {
+        if (i === 14) {
+          const expw0 = TOTAL * prod;
+          let n = 0;
+          if (filterOn[0]) {
+            let f1 = true;
+            for (let j = 0; j < CLUSTERS.length; j++) {
+              const mx = clMax[j];
+              if (clCnt[j * 3] > mx || clCnt[j * 3 + 1] > mx || clCnt[j * 3 + 2] > mx) { f1 = false; break; }
+            }
+            if (f1) n++;
+          }
+          if (filterOn[1] && m0 <= RUN_CAP[0] && m1 <= RUN_CAP[1] && m2 <= RUN_CAP[2]) n++;
+          if (filterOn[2] && dTot >= 3 && dTot <= 5 && dHalf1 >= 1 && (dTot - dHalf1) >= 1) n++;
+          if (filterOn[3] && (ZONE.length === 0 || zoneCnt <= ZONE_THR)) n++;
+          if (filterOn[4] && c0 <= SYM_CAP[0] && c1 <= SYM_CAP[1] && c2 <= SYM_CAP[2]) n++;
+          if (filterOn[5] && rvN >= 1 && rvN <= 3) n++;
+          if (filterOn[6] && goldOk(expw0)) n++;
+          if (filterOn[7] && (ULTRA.length === 0 || ubN >= 1)) n++;
+          if (filterOn[8] && (BUBBLE.length === 0 || bbN >= 1)) n++;
+          if (filterOn[9] && cbN === 0) n++;
+          const expw = expw0;
+          const realism = 20 * Math.max(0, Math.min(1, expw / 3));
+          const value = 20 * Math.max(0, Math.min(1, (5 - expw) / 4));
+          const sc = 10 * n + (expw < 5 ? 20 : 0) + realism + value;
+          const cand = { k: pick.slice(), expw: expw, n: n, sc: sc };
+          if (n === autoActive && expw < 5) {
+            if (better(cand, bestFull)) bestFull = cand;
+          } else if (better(cand, bestAny)) {
+            bestAny = cand;
+          }
+          return;
+        }
+        if (isFixed[i]) {
+          let rv = -1, rl = 0, n0 = m0, n1 = m1, n2 = m2;
+          if (sel[i].length === 1) {
+            const k = sel[i][0];
+            if (k === runVal) { rv = runVal; rl = runLen + 1; } else { rv = k; rl = 1; }
+            if (k === 0) { if (rl > n0) n0 = rl; } else if (k === 1) { if (rl > n1) n1 = rl; } else { if (rl > n2) n2 = rl; }
+          }
+          dfs(i + 1, rv, rl, n0, n1, n2, rvN, ubN, bbN, cbN);
+          return;
+        }
+        for (let k = 0; k < 3; k++) {
+          if (k === 0) c0++; else if (k === 1) { c1++; dTot++; if (i < 7) dHalf1++; } else c2++;
+          const cj = clOf[i];
+          const ci = cj >= 0 ? cj * 3 + k : -1;
+          if (ci >= 0) clCnt[ci]++;
+          const hitZ = IS_ZONE[i] && k === FAV[i];
+          if (hitZ) zoneCnt++;
+          const prevProd = prod;
+          prod *= PCT[i][k] / 100;
+          let rv, rl;
+          if (k === runVal) { rv = runVal; rl = runLen + 1; } else { rv = k; rl = 1; }
+          const a0 = (k === 0 && rl > m0) ? rl : m0;
+          const a1 = (k === 1 && rl > m1) ? rl : m1;
+          const a2 = (k === 2 && rl > m2) ? rl : m2;
+          const rvN2 = rvN + (k === THIRD[i] ? 1 : 0);
+          const ubN2 = (ULTRA_SET[i] && k !== FAV[i]) ? 1 : ubN;
+          const bbN2 = (BUBBLE_SET[i] && k !== FAV[i]) ? 1 : bbN;
+          const cbN2 = (CLOSE_SET[i] && k !== 1) ? cbN + 1 : cbN;
+          pick[i] = k;
+          dfs(i + 1, rv, rl, a0, a1, a2, rvN2, ubN2, bbN2, cbN2);
+          pick[i] = -1;
+          prod = prevProd;
+          if (hitZ) zoneCnt--;
+          if (ci >= 0) clCnt[ci]--;
+          if (k === 0) c0--; else if (k === 1) { c1--; dTot--; if (i < 7) dHalf1--; } else c2--;
+        }
+      }
+      dfs(0, -1, 0, 0, 0, 0, revN0, uBrk0, bBrk0, cBad0);
+    } else {
+      /* 빈 경기 12개 이상(내 선택 0~2개)은 genCombos와 같은 가중 랜덤 샘플 + 한 경기씩 다듬기 */
+      const rnd = mulberry32(20270102);
+      const tries = nEmpty >= 14 ? 50000 : 35000;
+      for (let t = 0; t < tries; t++) {
+        const ch = new Array(14).fill(-1);
+        for (let q = 0; q < emptyIdx.length; q++) {
+          const i = emptyIdx[q];
+          const w0 = CMB_W[i][0];
+          const r = rnd();
+          ch[i] = r < w0 ? 0 : (r < w0 + CMB_W[i][1] ? 1 : 2);
+        }
+        const e = evalSelArray(buildArr(ch));
+        const cand = { k: ch, expw: e.expw, n: e.n, sc: e.sc };
+        if (e.full) { if (better(cand, bestFull)) bestFull = cand; }
+        else if (better(cand, bestAny)) bestAny = cand;
+      }
+      const starts = [];
+      if (bestFull) starts.push({ k: bestFull.k.slice(), expw: bestFull.expw, n: bestFull.n, sc: bestFull.sc, full: true });
+      if (bestAny) starts.push({ k: bestAny.k.slice(), expw: bestAny.expw, n: bestAny.n, sc: bestAny.sc, full: false });
+      for (let sIdx = 0; sIdx < starts.length; sIdx++) {
+        let cur = starts[sIdx];
+        for (let pass = 0; pass < 4; pass++) {
+          let changed = false;
+          for (let q = 0; q < emptyIdx.length; q++) {
+            const i = emptyIdx[q];
+            const orig = cur.k[i];
+            let found = -1, fe = null, ffull = false;
+            for (let k = 0; k < 3; k++) {
+              if (k === orig) continue;
+              cur.k[i] = k;
+              const e = evalSelArray(buildArr(cur.k));
+              const isFull = e.n === e.act && e.expw < 5;
+              let ok;
+              if (isFull && !cur.full) ok = true;
+              else if (cur.full && !isFull) ok = false;
+              else ok = e.sc > cur.sc + 1e-9;
+              if (ok && (!fe || e.sc > fe.sc + 1e-9)) { fe = e; found = k; ffull = isFull; }
+            }
+            if (found >= 0) {
+              cur = { k: cur.k.slice(), expw: fe.expw, n: fe.n, sc: fe.sc, full: ffull };
+              cur.k[i] = found;
+              const cand = { k: cur.k.slice(), expw: fe.expw, n: fe.n, sc: fe.sc };
+              if (ffull) { if (better(cand, bestFull)) bestFull = cand; }
+              else if (better(cand, bestAny)) bestAny = cand;
+              changed = true;
+            } else {
+              cur.k[i] = orig;
+            }
+          }
+          if (!changed) break;
+        }
+      }
+    }
+
+    const win = bestFull || bestAny;
+    if (!win) return;
+    const next = sel.map(r => r.slice());
+    for (let q = 0; q < emptyIdx.length; q++) {
+      const i = emptyIdx[q];
+      next[i] = [win.k[i]];
+    }
+    sel = next;
+    sv(K.sel, sel);
+    appliedCombo = -1;
+    if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+    updateCalc();
+    const R = evalFilters();
+    const pe = win.expw >= 1 ? win.expw.toFixed(2) + '명' : fmtPeople(win.expw);
+    let msg = '내 선택 ' + fixedCount + '경기 유지 · 나머지 ' + nEmpty + '경기 자동 마킹 (' + R.pass + '/' + R.active + ' 통과 · ' + pe + ')';
+    if (R.pass < R.active || !(win.expw < 5)) {
+      const bad = [];
+      if (!R.f1) bad.push('리그·패턴 과반 쏠림');
+      if (!R.f2) bad.push('연속 승5·무4·패5↑');
+      if (!R.f3) bad.push('무 3~5 분산');
+      if (!R.f4) bad.push('정배몰빵');
+      if (!R.f5) bad.push('승7·무6·패7↑ 상한');
+      if (!R.f6) bad.push('역배 1~3개');
+      if (!R.f7) bad.push('황금 인원 0.05~4.99명');
+      if (!R.f8) bad.push('초강축 비틀기');
+      if (!R.f9) bad.push('과열 거품 비틀기');
+      if (!R.f10) bad.push('초접전 무·복수');
+      if (!(win.expw < 5)) bad.push('5명 미만');
+      msg += ' · ⚠ ' + bad.join('·') + ' 충돌';
+    }
+    toast(msg, 3600);
+  }
+
+  function genCombos() {
+    const rnd = mulberry32(20270102);
+    const pool = [];
+    const seen = {};
+    for (let t = 0; t < 30000; t++) {
+      const s = [];
+      for (let i = 0; i < 14; i++) {
+        if (locks[i] >= 0) { s.push(locks[i]); continue; }
+        const w0 = CMB_W[i][0];
+        const r = rnd();
+        s.push(r < w0 ? 0 : (r < w0 + CMB_W[i][1] ? 1 : 2));
+      }
+      const e = comboEval(s);
+      if (e.n !== e.act || !(e.expw < 5)) continue;
+      const key = s.join('');
+      if (seen[key]) continue;
+      seen[key] = 1;
+      pool.push({ s: s, e: e, sc: comboScore(e) });
+    }
+    pool.sort((a, b) => (b.sc - a.sc) || (Math.abs(a.e.expw - 3) - Math.abs(b.e.expw - 3)));
+    const out = [];
+    for (let j = 0; j < pool.length && out.length < 3; j++) {
+      const c = pool[j];
+      let ok = true;
+      for (let q = 0; q < out.length; q++) {
+        let d = 0;
+        for (let i = 0; i < 14; i++) if (c.s[i] !== out[q].s[i]) d++;
+        if (d < 3) { ok = false; break; }
+      }
+      if (ok) out.push(c);
+    }
+    return out;
+  }
+  const cmbEl = document.getElementById('wldc-cmb');
+  const cmbListEl = document.getElementById('wldc-cmb-list');
+  const cmbX = document.getElementById('wldc-cmb-x');
+  const comboBtn = document.getElementById('wldc-combo-btn');
+  let comboList = null;
+  let appliedCombo = -1;
+  function renderCombos() {
+    if (!cmbListEl || !comboList) return;
+    if (!comboList.length) {
+      cmbListEl.innerHTML = '<div class="wldc-cmb-empty">🔒 고정 강축 조건에서는 켜진 필터를 모두 통과하는 조합이 없어요 — LOCK을 풀거나 바꿔 보세요</div>';
+      return;
+    }
+    cmbListEl.innerHTML = comboList.map((c, j) => {
+      const seq = [];
+      const lk = [];
+      const brk = [];
+      for (let i = 0; i < 14; i++) {
+        seq.push(locks[i] >= 0 ? '[' + LAB[c.s[i]] + '!]' : LAB[c.s[i]]);
+        if (locks[i] >= 0) lk.push('#' + (i + 1) + LAB[c.s[i]]);
+        if (c.s[i] !== FAV[i]) brk.push('#' + (i + 1) + LAB[c.s[i]]);
+      }
+      const no = ('0' + (j + 1)).slice(-2);
+      const pe = c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw);
+      return '<div class="wldc-cmb-card' + (appliedCombo === j ? ' on' : '') + '">' +
+        '<div class="wldc-cmb-line">' + no + ': ' + seq.join('-') + '</div>' +
+        '<div class="wldc-cmb-bot">' +
+          '<span class="wldc-cmb-meta">[LOCK: ' + (lk.length ? lk.join(', ') : '없음') + ' | 꺾기: ' + (brk.length ? brk.join(', ') : '없음') + ' | 예상 ' + pe + ' | ' + c.sc + '점]</span>' +
+          '<button type="button" class="wldc-cmb-apply" data-c="' + j + '">' + (appliedCombo === j ? '적용됨' : '적용') + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function updateCalc() {
+    for (let i = 0; i < 14; i++) if (locks[i] >= 0) sel[i] = [locks[i]];
+    let cum = TOTAL;
+    let combos = 1;
+    const multiNos = [];
+    for (let i = 0; i < 14; i++) {
+      const row = rowsEl.children[i];
+      const s = sel[i];
+      const multi = s.length >= 2;
+      row.classList.toggle('multi', multi);
+      const opts = row.querySelectorAll('.wldc-opt');
+      for (let k = 0; k < 3; k++) opts[k].classList.toggle('sel', s.indexOf(k) >= 0);
+      const mb = row.querySelector('.wldc-mb');
+      if (mb) mb.hidden = !multi;
+      const locked = locks[i] >= 0;
+      row.classList.toggle('locked', locked);
+      const lkb = row.querySelector('.wldc-lk');
+      if (lkb) {
+        lkb.hidden = !(locked || s.length === 1);
+        lkb.classList.toggle('on', locked);
+        lkb.setAttribute('aria-pressed', locked ? 'true' : 'false');
+      }
+      const ltg = row.querySelector('.wldc-locktag');
+      if (ltg) ltg.hidden = !locked;
+      const rp = row.querySelector('.wldc-rp');
+      if (rp) rp.classList.toggle('risk', s.length === 1 && s[0] === FAV[i]);
+
+      let fp = 0;
+      let nsum = 0;
+      for (let j = 0; j < s.length; j++) { fp += PCT[i][s[j]]; nsum += NORM[i][s[j]]; }
+      const factor = s.length ? (fp / 100) : 1;
+      cum *= factor;
+      if (multi) multiNos.push(M[i].no);
+      combos *= Math.max(1, s.length);
+
+      const rem = row.querySelector('.wldc-rem');
+      rem.textContent = fmtPeople(cum);
+      const low = cum < 5;
+      rem.classList.toggle('ok', low);
+      const bar = row.querySelector('.wldc-bar');
+      bar.classList.toggle('ok', low);
+      bar.firstElementChild.style.width = barW(cum).toFixed(1) + '%';
+
+      const tag = row.querySelector('.wldc-otag');
+      const diff = fp - nsum;
+      if (!s.length) {
+        tag.hidden = true;
+      } else if (diff >= 8) {
+        tag.hidden = false; tag.className = 'wldc-otag hot'; tag.textContent = '과열';
+      } else if (diff <= -5) {
+        tag.hidden = false; tag.className = 'wldc-otag honey'; tag.textContent = '꿀픽';
+      } else {
+        tag.hidden = true;
+      }
+    }
+
+    const expW = cum;
+    const pass = expW < 5;
+    const prize = Math.round((PRIZE + carry) / Math.max(1, expW));
+    elExp.textContent = fmtPeople(expW);
+    elPass.className = 'wldc-pass' + (pass ? '' : ' bad');
+    elPass.innerHTML = '<i></i>' + (pass ? '5명 미만 통과' : '5명 이상');
+    elPassChip.className = 'wldc-lchip pass' + (pass ? '' : ' bad');
+    elPassText.textContent = pass ? '5명 미만 통과' : '5명 이상';
+    elNoteSub.textContent = carry > 0 ? '(이월금 +' + comma(carry) + '원 포함)' : '(이월금 미포함)';
+    elPrize.textContent = comma(prize) + '원';
+    elCombos.innerHTML = '조합: ' + comma(combos) + '조합 · ' + comma(combos * 1000) + '원' +
+      (multiNos.length ? '<small>(복수 ' + multiNos.length + '경기: ' + multiNos.join(' · ') + '번)</small>' : '');
+    elMultiBadge.textContent = '복수 ' + multiNos.length + ' / 2';
+    elMultiBadge.classList.toggle('over', multiNos.length > 2);
+    updateCluster();
+    updateFilters();
+  }
+
+  /* ---------- 3파전 비교 (나 · 피클 · 제미) ---------- */
+  const trowsEl = document.getElementById('wldc-trows');
+  trowsEl.innerHTML = M.map((m, i) => (
+    '<div class="wldc-tr" data-i="' + i + '">' +
+      '<span class="wldc-tno">' + m.no + '</span>' +
+      '<span class="wldc-tm"><b>' + m.home + '</b><small>' + m.away + '</small></span>' +
+      '<button type="button" class="wldc-pk" data-who="me" data-i="' + i + '" aria-label="조느님 ' + m.no + ' 경기 픽"></button>' +
+      '<span class="wldc-pk fix" data-who="pk" aria-label="피클 ' + m.no + ' 경기 픽"></span>' +
+      '<button type="button" class="wldc-pk" data-who="gem" data-i="' + i + '" aria-label="제미 ' + m.no + ' 경기 픽"></button>' +
+      '<select class="wldc-res" data-i="' + i + '" aria-label="' + m.no + ' 경기 실제 결과">' +
+        '<option value="">미정</option><option value="승">승</option><option value="무">무</option><option value="패">패</option>' +
+      '</select>' +
+    '</div>'
+  )).join('');
+
+  function pkClass(v) {
+    if (v === '승') return 'p-s';
+    if (v === '무') return 'p-d';
+    if (v === '패') return 'p-l';
+    return 'p-e';
+  }
+  function updateThree() {
+    let done = 0;
+    for (let i = 0; i < 14; i++) {
+      const row = trowsEl.children[i];
+      const diffSet = {};
+      if (me[i]) diffSet[me[i]] = 1;
+      if (pk[i]) diffSet[pk[i]] = 1;
+      if (gem[i]) diffSet[gem[i]] = 1;
+      row.classList.toggle('diff', Object.keys(diffSet).length >= 2);
+      ['me', 'pk', 'gem'].forEach(who => {
+        const el = row.querySelector('[data-who="' + who + '"]');
+        const v = who === 'me' ? me[i] : (who === 'pk' ? pk[i] : gem[i]);
+        el.textContent = v || '·';
+        el.classList.remove('p-s', 'p-d', 'p-l', 'p-e');
+        el.classList.add(pkClass(v));
+      });
+      const rs = row.querySelector('.wldc-res');
+      rs.value = res[i] || '';
+      rs.classList.toggle('r-set', !!res[i]);
+      if (res[i]) done++;
+    }
+    const sc = { me: 0, pk: 0, gem: 0 };
+    for (let i = 0; i < 14; i++) {
+      if (!res[i]) continue;
+      if (me[i] === res[i]) sc.me++;
+      if (pk[i] === res[i]) sc.pk++;
+      if (gem[i] === res[i]) sc.gem++;
+    }
+    document.getElementById('wldc-sc-me').textContent = sc.me + '점';
+    document.getElementById('wldc-sc-pk').textContent = sc.pk + '점';
+    document.getElementById('wldc-sc-gem').textContent = sc.gem + '점';
+    document.getElementById('wldc-sc-me-s').textContent = '1회차 ' + sc.me + '/14';
+    document.getElementById('wldc-sc-pk-s').textContent = '1회차 ' + sc.pk + '/14';
+    document.getElementById('wldc-sc-gem-s').textContent = '1회차 ' + sc.gem + '/14';
+    document.getElementById('wldc-r1-done').textContent = String(done);
+    document.getElementById('wldc-m-me').textContent = sc.me + '점';
+    document.getElementById('wldc-m-pk').textContent = sc.pk + '점';
+    document.getElementById('wldc-m-gem').textContent = sc.gem + '점';
+  }
+
+  /* ---------- 모드 전환 ---------- */
+  const calcEl = document.getElementById('wldc-calc');
+  const threeEl = document.getElementById('wldc-three');
+  const stickyEl = root.querySelector('.wldc-sticky');
+  const footEl = root.querySelector('.wldc-foot');
+  const modeBtns = root.querySelectorAll('.wldc-mode-btn');
+  function setMode(m) {
+    const three = m === 'three';
+    modeBtns.forEach(b => {
+      const on = b.dataset.wmode === m;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    calcEl.hidden = three;
+    threeEl.hidden = !three;
+    stickyEl.hidden = three;
+    footEl.hidden = three;
+    if (savedEl) savedEl.hidden = three;
+  }
+  modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.wmode)));
+
+  /* ---------- 토스트 ---------- */
+  const toastEl = document.getElementById('wldc-toast');
+  let toastTimer = null;
+  function toast(msg, ms) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms || 1800);
+  }
+
+  /* ---------- v53: 내 픽 저장함 (멀티 슬립, wldc_saved_slips_v1) + 베트맨 카트 담기 복사 ---------- */
+  const SAVED_KEY = 'wldc_saved_slips_v1';
+  const SAVED_MAX = 20;
+  const savedEl = document.getElementById('wldc-saved');
+  const savedTitleEl = document.getElementById('wldc-saved-title');
+  const savedListEl = document.getElementById('wldc-saved-list');
+  const savedToggleEl = document.getElementById('wldc-saved-toggle');
+  let savedOpen = true;
+  function cleanSavedSlip(o) {
+    if (!o || typeof o !== 'object') return null;
+    const s = cleanSel(o.sel);
+    if (!s) return null;
+    const combos = Math.max(1, Math.round(Number(o.combos) || 1));
+    const ts = Number(o.ts) || 0;
+    let id = String(o.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+    if (!id) id = 's' + Math.round(ts);
+    return {
+      id: id,
+      sel: s,
+      combos: combos,
+      amount: Math.round(Number(o.amount) || combos * 1000),
+      estWinners: Number(o.estWinners) || 0,
+      estPrize: Math.round(Number(o.estPrize) || 0),
+      passCount: Math.max(0, Math.min(FK, Math.round(Number(o.passCount) || 0))),
+      passActive: (o.passActive === undefined || o.passActive === null) ? FK : Math.max(0, Math.min(FK, Math.round(Number(o.passActive) || 0))),
+      ts: ts || Date.now()
+    };
+  }
+  function loadSavedSlips() {
+    const raw = ld(SAVED_KEY, []);
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (let i = 0; i < raw.length && out.length < SAVED_MAX; i++) {
+      const o = cleanSavedSlip(raw[i]);
+      if (o) out.push(o);
+    }
+    return out;
+  }
+  let savedSlips = loadSavedSlips();
+  function persistSavedSlips() { sv(SAVED_KEY, savedSlips.slice(0, SAVED_MAX)); }
+  function fmtSavedExp(w) {
+    if (!isFinite(w)) return '-';
+    if (w >= 1000) return comma(w);
+    if (w >= 1) return w.toFixed(2);
+    if (w >= 0.001) return w.toFixed(3);
+    if (w >= 0.0001) return w.toFixed(4);
+    return w.toExponential(2);
+  }
+  function fmtSavedTs(ts) {
+    const d = new Date(Number(ts) || Date.now());
+    const p = function (n) { return ('0' + n).slice(-2); };
+    return (d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function slipPickStr(s) {
+    const parts = [];
+    for (let i = 0; i < 14; i++) {
+      const no = (M[i] && M[i].no) ? M[i].no : ('0' + (i + 1)).slice(-2);
+      const arr = Array.isArray(s[i]) ? s[i].filter(k => k === 0 || k === 1 || k === 2) : [];
+      parts.push(no + (arr.length ? arr.map(k => LAB[k]).join('/') : '-'));
+    }
+    return parts.join(' ');
+  }
+  function slipCopyText(o) {
+    return '베트맨 축구토토 승무패 2027년 1회차 카트 담아줘 (결제X · 카트만)\n' +
+      '조합: ' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원 (예상 ' + fmtSavedExp(o.estWinners) + '명)\n' +
+      slipPickStr(o.sel);
+  }
+  function copyViaTextarea(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      document.body.removeChild(ta);
+      return ok === true;
+    } catch (e3) { return false; }
+  }
+  async function copySlipText(text) {
+    try {
+      const nav = window.navigator;
+      const clip = nav ? nav['clip' + 'board'] : null;
+      if (clip && typeof clip.writeText === 'function' && window.isSecureContext) {
+        await clip.writeText(text);
+        return 'clip';
+      }
+    } catch (e) {}
+    return copyViaTextarea(text) ? 'exec' : 'none';
+  }
+  function showCopyBox(card, text) {
+    if (!card) return;
+    const box = card.querySelector('.wldcs-copybox');
+    if (!box) return;
+    box.hidden = false;
+    box.value = text;
+    try { box.focus(); box.select(); if (box.setSelectionRange) box.setSelectionRange(0, text.length); } catch (e4) {}
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function renderSaved() {
+    if (!savedEl) return;
+    if (savedTitleEl) savedTitleEl.textContent = '📌 내 픽 저장함 (' + savedSlips.length + '건)';
+    if (savedToggleEl) {
+      savedToggleEl.textContent = savedOpen ? '접기' : '펼치기';
+      savedToggleEl.setAttribute('aria-expanded', savedOpen ? 'true' : 'false');
+    }
+    if (!savedListEl) return;
+    savedListEl.hidden = !savedOpen;
+    if (!savedSlips.length) {
+      savedListEl.innerHTML = '<div class="wldcs-empty">아직 저장된 픽이 없어요. 위에서 마킹 후 [내 픽으로 저장]을 눌러 보세요.</div>';
+      return;
+    }
+    savedListEl.innerHTML = savedSlips.map(function (o) {
+      const passAct = (o.passActive === undefined || o.passActive === null) ? FK : o.passActive;
+      const passAll = passAct ? o.passCount >= passAct : true;
+      return '<div class="wldcs-card" data-id="' + o.id + '">' +
+        '<div class="wldcs-l1">' +
+          '<span class="wldcs-ts">' + fmtSavedTs(o.ts) + '</span>' +
+          '<span>' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원</span>' +
+          '<span>예상 ' + fmtSavedExp(o.estWinners) + '명</span>' +
+          '<span class="wldcs-pill ' + (passAll ? 'all' : 'some') + '">' + (passAct ? (o.passCount + '/' + passAct + ' 통과') : '필터 0개') + '</span>' +
+        '</div>' +
+        '<div class="wldcs-l2">' + slipPickStr(o.sel) + '</div>' +
+        '<div class="wldcs-btns">' +
+          '<button type="button" class="wldcs-btn load" data-act="load">불러오기</button>' +
+          '<button type="button" class="wldcs-btn cart" data-act="cart">🛒 카트 담기 복사</button>' +
+          '<button type="button" class="wldcs-btn del" data-act="del">삭제</button>' +
+        '</div>' +
+        '<textarea class="wldcs-copybox" readonly hidden aria-label="복사용 텍스트"></textarea>' +
+      '</div>';
+    }).join('');
+  }
+  function loadSavedSlip(o) {
+    const s = cleanSel(o.sel);
+    if (!s) return;
+    for (let i = 0; i < 14; i++) {
+      if (locks[i] >= 0 && !(s[i].length === 1 && s[i][0] === locks[i])) locks[i] = -1;
+    }
+    sel = s;
+    sv(K.locks, locks);
+    sv(K.sel, sel);
+    appliedCombo = -1;
+    if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+    updateCalc();
+    toast('저장한 픽을 불러왔어요 (' + comma(o.combos) + '조합 · ' + comma(o.amount) + '원)', 2400);
+  }
+  if (savedToggleEl) savedToggleEl.addEventListener('click', function () {
+    savedOpen = !savedOpen;
+    renderSaved();
+  });
+  if (savedListEl) savedListEl.addEventListener('click', async function (e) {
+    const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!btn) return;
+    const card = btn.closest ? btn.closest('.wldcs-card') : null;
+    if (!card) return;
+    const id = card.getAttribute('data-id');
+    let idx = -1;
+    for (let j = 0; j < savedSlips.length; j++) if (savedSlips[j].id === id) { idx = j; break; }
+    if (idx < 0) return;
+    const o = savedSlips[idx];
+    const act = btn.getAttribute('data-act');
+    if (act === 'load') { loadSavedSlip(o); return; }
+    if (act === 'del') {
+      savedSlips.splice(idx, 1);
+      persistSavedSlips();
+      renderSaved();
+      toast('저장한 픽을 삭제했어요');
+      return;
+    }
+    if (act === 'cart') {
+      let empty = 0;
+      for (let i = 0; i < 14; i++) if (!o.sel[i] || !o.sel[i].length) empty++;
+      if (empty) { toast('비어 있는 경기 ' + empty + '개 — 14경기 모두 마킹한 픽만 카트 담기 복사가 돼요', 2800); return; }
+      const copyTxt = slipCopyText(o);
+      const how = await copySlipText(copyTxt);
+      if (how === 'none') {
+        showCopyBox(card, copyTxt);
+        toast('복사가 막혔어요 — 아래 복사용 텍스트를 길게 눌러 복사해 주세요', 3200);
+      } else {
+        /* v53: 웹뷰처럼 클립보드 API가 없는 곳(textarea 복사 경로)에서는 길게 눌러 복사할 수 있게 텍스트 상자도 함께 연다 */
+        if (how === 'exec') showCopyBox(card, copyTxt);
+        toast('복사 완료! 빅보스 채팅에 붙여 넣으면 바로 카트에 담아 드려요 🛒', 3200);
+      }
+      return;
+    }
+  });
+
+  /* ---------- 이벤트: 실시간 계산기 ---------- */
+  rowsEl.addEventListener('click', (e) => {
+    const lkb = e.target.closest ? e.target.closest('.wldc-lk') : null;
+    if (lkb) { toggleLock(Number(lkb.dataset.i)); return; }
+    const btn = e.target.closest ? e.target.closest('.wldc-opt') : null;
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    const k = Number(btn.dataset.k);
+    if (!(i >= 0 && i < 14) || !(k >= 0 && k < 3)) return;
+    if (locks[i] >= 0) { toast('🔒 고정 강축입니다. 잠금 해제 후 바꾸세요'); return; }
+    const cur = sel[i].slice();
+    const idx = cur.indexOf(k);
+    if (idx >= 0) cur.splice(idx, 1); else cur.push(k);
+    cur.sort((a, b) => a - b);
+    if (lockOn && filterOn[0]) {
+      /* v55: 같은 리그·패턴 그룹에서 승·무·패 어느 기호든 g.max(=clusterCap(N))개 초과 단독 선택 금지 (v56: 1번 필터 OFF면 건너뜀) */
+      const g = CLUSTERS.find(x => x.idx.indexOf(i) >= 0);
+      if (g && cur.length === 1) {
+        const k = cur[0];
+        let cnt = 0;
+        for (let j = 0; j < g.idx.length; j++) {
+          if (g.idx[j] === i) { cnt++; continue; }
+          const sj = sel[g.idx[j]];
+          if (sj.length === 1 && sj[0] === k) cnt++;
+        }
+        if (cnt > g.max) {
+          toast(g.lg + ' ' + g.pat + ' (' + g.total + '경기) 은 ' + IDX_LAB[k] + ' 최대 ' + g.max + '경기만 허용 — 다른 기호로 분산!', 2600);
+          return;
+        }
+      }
+    }
+    sel[i] = cur;
+    sv(K.sel, sel);
+    appliedCombo = -1;
+    if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+    updateCalc();
+  });
+
+  const carryIn = document.getElementById('wldc-carry');
+  carryIn.value = String(carry);
+  carryIn.addEventListener('input', () => {
+    let v = parseFloat(carryIn.value);
+    if (!isFinite(v) || v < 0) v = 0;
+    carry = Math.round(v);
+    sv(K.carry, carry);
+    updateCalc();
+  });
+
+  document.getElementById('wldc-fav').addEventListener('click', () => {
+    sel = ODD.map((o, i) => {
+      if (locks[i] >= 0) return [locks[i]];
+      let bi = 0;
+      for (let k = 1; k < 3; k++) if (o[k] < o[bi]) bi = k;
+      return [bi];
+    });
+    sv(K.sel, sel);
+    updateCalc();
+    const piled = filterOn[0] ? clusterState().filter(x => x.over) : [];
+    const lc = lockCount();
+    const piledTxt = piled.map(x => {
+      const pv = [];
+      for (let k = 0; k < 3; k++) if (x.cnt[k] > x.max) pv.push(IDX_LAB[k] + ' ' + x.cnt[k] + '/' + x.max);
+      return x.g.lg + ' ' + x.g.pat + ' ' + pv.join('·');
+    }).join(', ');
+    toast((piled.length
+      ? '정배 14개 적용 · ' + piledTxt + ' 몰림 — 아래 자동 깨기로 분산'
+      : '정배 14개 적용 · 배당이 가장 낮은 쪽') + (lc ? ' · 🔒 고정 ' + lc + '경기 유지' : ''));
+  });
+  document.getElementById('wldc-reset').addEventListener('click', () => {
+    sel = M.map((m, i) => (locks[i] >= 0 ? [locks[i]] : []));
+    sv(K.sel, sel);
+    updateCalc();
+    const lc = lockCount();
+    toast('초기화했어요 — 원하는 경기만 찍고 [✨ 나머지 자동 마킹] 누르세요!' + (lc ? ' · 🔒 고정 ' + lc + '경기 유지' : ''), 3200);
+  });
+  const autoFillBtn = document.getElementById('wldc-autofill');
+  if (autoFillBtn) autoFillBtn.addEventListener('click', autoFillRemaining);
+  function toggleLock(i) {
+    if (!(i >= 0 && i < 14)) return;
+    if (locks[i] >= 0) {
+      locks[i] = -1;
+      sv(K.locks, locks);
+      comboList = null; appliedCombo = -1;
+      if (cmbEl) cmbEl.hidden = true;
+      updateCalc();
+      toast('🔓 ' + M[i].no + ' 고정 해제');
+      return;
+    }
+    const s = sel[i];
+    if (s.length !== 1) { toast('단독 선택(승/무/패)일 때만 고정할 수 있어요'); return; }
+    locks[i] = s[0];
+    sv(K.locks, locks);
+    comboList = null; appliedCombo = -1;
+    if (cmbEl) cmbEl.hidden = true;
+    updateCalc();
+    toast('🔒 ' + M[i].no + ' ' + LAB[s[0]] + ' 고정 강축 · 🔒 다시 탭하면 해제');
+  }
+  const lockClearBtn = document.getElementById('wldc-lock-clear');
+  if (lockClearBtn) lockClearBtn.addEventListener('click', () => {
+    if (lockCount() === 0) { toast('고정된 경기가 없어요'); return; }
+    for (let i = 0; i < 14; i++) locks[i] = -1;
+    sv(K.locks, locks);
+    comboList = null; appliedCombo = -1;
+    if (cmbEl) cmbEl.hidden = true;
+    updateCalc();
+    toast('🔓 LOCK 전체해제 · 고정 강축 없음');
+  });
+  if (comboBtn) comboBtn.addEventListener('click', () => {
+    if (!cmbEl) return;
+    if (!cmbEl.hidden) { cmbEl.hidden = true; return; }
+    if (!comboList) comboList = genCombos();
+    appliedCombo = -1;
+    renderCombos();
+    cmbEl.hidden = false;
+    const n = comboList ? comboList.length : 0;
+    toast(n ? '🔒 고정 ' + lockCount() + '경기 지키고 활성 필터 통과 조합 ' + n + '선' : '고정 강축 때문에 통과 조합이 없어요 — LOCK을 풀어 보세요');
+    if (n && cmbEl.scrollIntoView) cmbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  if (cmbX) cmbX.addEventListener('click', () => { if (cmbEl) cmbEl.hidden = true; });
+  if (cmbListEl) cmbListEl.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.wldc-cmb-apply') : null;
+    if (!btn || !comboList) return;
+    const j = Number(btn.dataset.c);
+    const c = comboList[j];
+    if (!c) return;
+    sel = c.s.map(k => [k]);
+    sv(K.sel, sel);
+    appliedCombo = j;
+    updateCalc();
+    renderCombos();
+    const R = evalFilters();
+    toast('조합 ' + ('0' + (j + 1)).slice(-2) + ' 적용 · 필터 ' + R.pass + '/' + R.active + ' 통과 · 예상 ' + (c.e.expw >= 1 ? c.e.expw.toFixed(2) + '명' : fmtPeople(c.e.expw)));
+  });
+  if (lockBtn) lockBtn.addEventListener('click', () => {
+    lockOn = !lockOn;
+    sv(K.lock, lockOn);
+    renderLock();
+    toast(lockOn ? (filterOn[0] ? '몰림방지 ON · 같은 리그·패턴 3경기는 2개까지 통과(3개↑ 탈락), 4경기↑는 승·무·패 각각 floor(N/2)개까지' : '몰림방지 ON — 1번 필터가 OFF라 지금은 건너뜀') : '몰림방지 OFF · 수동 마킹 자유', 3000);
+  });
+  if (elCluster) elCluster.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.wldc-cl-btn') : null;
+    if (!btn) return;
+    const g = CLUSTERS.find(x => x.key === btn.dataset.key);
+    if (!g) return;
+    if (!filterOn[0]) return;
+    /* v55: 🔒 고정 강축은 절대 뒤집지 않음 — 승·무·패 각각 상한 g.max 를 넘는 기호의 초과분만 다른 기호로 전환.
+       유지 = 배당이 낮은(강한) 쪽부터 g.max - 고정 수, 전환 대상 = 그룹 안 단독 선택이 가장 적고 투표%가 낮은(덜 찬) 기호 */
+    const cc = [0, 0, 0];
+    for (let q = 0; q < g.idx.length; q++) { const s = sel[g.idx[q]]; if (s.length === 1) cc[s[0]]++; }
+    const flips = [];
+    const lockedKeep = [];
+    for (let k = 0; k < 3; k++) {
+      if (cc[k] <= g.max) continue;
+      const members = g.idx.filter(i => sel[i].length === 1 && sel[i][0] === k);
+      const lockedM = members.filter(i => locks[i] >= 0);
+      const openM = members.filter(i => locks[i] < 0);
+      for (let q = 0; q < lockedM.length; q++) lockedKeep.push(M[lockedM[q]].no);
+      const keep = Math.max(0, g.max - lockedM.length);
+      const sorted = openM.slice().sort((a, b) => ODD[a][k] - ODD[b][k]);
+      const excess = sorted.slice(keep);
+      for (let q = 0; q < excess.length; q++) {
+        const i = excess[q];
+        let to = -1;
+        for (let kk = 0; kk < 3; kk++) {
+          if (kk === k || cc[kk] >= g.max) continue;
+          if (to < 0 || cc[kk] < cc[to] || (cc[kk] === cc[to] && PCT[i][kk] < PCT[i][to])) to = kk;
+        }
+        if (to < 0) {
+          for (let kk = 0; kk < 3; kk++) if (kk !== k && (to < 0 || PCT[i][kk] < PCT[i][to])) to = kk;
+        }
+        cc[k]--; cc[to]++;
+        sel[i] = [to];
+        flips.push({ no: M[i].no, from: k, to: to });
+      }
+    }
+    if (!flips.length) { toast('🔒 고정 강축 때문에 더 깰 경기가 없어요' + (lockedKeep.length ? ' (고정 ' + lockedKeep.join('·') + ')' : '')); return; }
+    sv(K.sel, sel);
+    updateCalc();
+    toast(g.lg + ' ' + g.pat + ' (' + g.total + '경기·최대 ' + g.max + '개 통과) 분산 · ' + flips.map(f => f.no + '번 ' + IDX_LAB[f.from] + '→' + IDX_LAB[f.to]).join(' · ') + (lockedKeep.length ? ' · 🔒 고정 ' + lockedKeep.join('·') + ' 유지' : ''), 3200);
+  });
+  document.getElementById('wldc-save-btn').addEventListener('click', () => {
+    let cnt = 0;
+    let hadMulti = false;
+    const next = me.slice();
+    for (let i = 0; i < 14; i++) {
+      if (!sel[i].length) continue;
+      if (sel[i].length >= 2) hadMulti = true;
+      let bk = sel[i][0];
+      for (let j = 1; j < sel[i].length; j++) {
+        if (ODD[i][sel[i][j]] < ODD[i][bk]) bk = sel[i][j];
+      }
+      next[i] = LAB[bk];
+      cnt++;
+    }
+    if (!cnt) { toast('먼저 경기를 선택해 주세요'); return; }
+    me = next;
+    sv(K.me, me);
+    updateThree();
+    /* v53: 현재 14경기 슬립 스냅샷을 내 픽 저장함(wldc_saved_slips_v1)에 추가 (최신 20건) */
+    let slipCombos = 1;
+    let slipExpW = TOTAL;
+    for (let i = 0; i < 14; i++) {
+      const s = sel[i];
+      slipCombos *= Math.max(1, s.length);
+      let fp = 0;
+      for (let j = 0; j < s.length; j++) fp += PCT[i][s[j]];
+      slipExpW *= (s.length ? fp / 100 : 1);
+    }
+    const slipR = evalFilters();
+    const slipPass = slipR.pass;
+    const slip = {
+      id: 's' + Date.now() + '_' + Math.floor(Math.random() * 100000),
+      sel: sel.map(r => r.slice()),
+      combos: slipCombos,
+      amount: slipCombos * 1000,
+      estWinners: slipExpW,
+      estPrize: Math.round((PRIZE + carry) / Math.max(1, slipExpW)),
+      passCount: slipPass,
+      passActive: slipR.active,
+      ts: Date.now()
+    };
+    savedSlips.unshift(slip);
+    if (savedSlips.length > SAVED_MAX) savedSlips.length = SAVED_MAX;
+    persistSavedSlips();
+    savedOpen = true;
+    renderSaved();
+    toast('저장함에 담았어요! (' + comma(slipCombos) + '조합 · ' + comma(slipCombos * 1000) + '원) — 맘에 드는 픽에서 [🛒 카트 담기 복사] 누르세요', 3400);
+  });
+
+  /* ---------- 이벤트: 3파전 ---------- */
+  trowsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('button.wldc-pk') : null;
+    if (!btn) return;
+    const who = btn.dataset.who;
+    if (who !== 'me' && who !== 'gem') return;
+    const i = Number(btn.dataset.i);
+    if (!(i >= 0 && i < 14)) return;
+    const arr = who === 'me' ? me : gem;
+    const cur = arr[i] || '';
+    arr[i] = CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];
+    sv(who === 'me' ? K.me : K.gem, arr);
+    updateThree();
+  });
+  trowsEl.addEventListener('change', (e) => {
+    const s = e.target.closest ? e.target.closest('select.wldc-res') : null;
+    if (!s) return;
+    const i = Number(s.dataset.i);
+    if (!(i >= 0 && i < 14)) return;
+    const v = s.value;
+    res[i] = (v === '승' || v === '무' || v === '패') ? v : '';
+    sv(K.res, res);
+    updateThree();
+  });
+  const pasteBtn = document.getElementById('wldc-paste-apply');
+  if (pasteBtn) pasteBtn.addEventListener('click', () => {
+    const tgtEl = document.getElementById('wldc-paste-target');
+    const inp = document.getElementById('wldc-paste-in');
+    const tgt = tgtEl ? tgtEl.value : 'me';
+    const raw = inp ? String(inp.value || '') : '';
+    const toks = raw.trim().split(/[\s,|/]+/).filter(Boolean);
+    const MAP = { '승': '승', '무': '무', '패': '패', 'W': '승', 'w': '승', 'D': '무', 'd': '무', 'L': '패', 'l': '패', '1': '승', '2': '무', '3': '패', '홈': '승', '원': '패' };
+    const vals = toks.map(t => MAP[t] || '').slice(0, 14);
+    if (!vals.some(v => v)) { toast('픽을 붙여넣어 주세요 (예: 승 승 무 패 …)'); return; }
+    while (vals.length < 14) vals.push('');
+    const arr = tgt === 'me' ? me : gem;
+    for (let i = 0; i < 14; i++) arr[i] = vals[i];
+    sv(tgt === 'me' ? K.me : K.gem, arr);
+    if (inp) inp.value = '';
+    updateThree();
+    toast((tgt === 'me' ? '조느님' : '제미') + ' ' + vals.filter(Boolean).length + '경기 붙여넣기 완료');
+  });
+  const sum3 = document.getElementById('wldc-sum-3way');
+  if (sum3) sum3.addEventListener('click', () => setMode('three'));
+
+  /* v51: bottom(5명 미만 그리드) → top 미러링 브리지 */
+  window.__wldcBridge = {
+    acceptFromBottom(i, arr) {
+      if (!(i >= 0 && i < 14)) return false;
+      if (locks[i] >= 0) { toast('🔒 고정 강축입니다. 잠금 해제 후 바꾸세요'); return false; }
+      if (wldSync.active) return true;
+      const r = Array.isArray(arr) ? arr.filter(k => k === 0 || k === 1 || k === 2) : [];
+      const u = [];
+      [0, 1, 2].forEach(k => { if (r.indexOf(k) >= 0) u.push(k); });
+      wldSync.active = true;
+      try {
+        sel[i] = u;
+        sv(K.sel, sel);
+        appliedCombo = -1;
+        if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+        updateCalc();
+      } finally { wldSync.active = false; }
+      return true;
+    },
+    applyBulkFromBottom(arr) {
+      if (wldSync.active) return sel.map(r => r.slice());
+      wldSync.active = true;
+      let kept = 0;
+      try {
+        for (let i = 0; i < 14; i++) {
+          if (locks[i] >= 0) { sel[i] = [locks[i]]; kept++; continue; }
+          const r = Array.isArray(arr) && Array.isArray(arr[i]) ? arr[i].filter(k => k === 0 || k === 1 || k === 2) : [];
+          const u = [];
+          [0, 1, 2].forEach(k => { if (r.indexOf(k) >= 0) u.push(k); });
+          sel[i] = u;
+        }
+        sv(K.sel, sel);
+        appliedCombo = -1;
+        if (comboList && cmbEl && !cmbEl.hidden) renderCombos();
+        updateCalc();
+      } finally { wldSync.active = false; }
+      if (kept) toast('🔒 고정 ' + kept + '경기 유지');
+      return sel.map(r => r.slice());
+    }
+  };
+
+  renderLock();
+  renderSaved();
+  updateCalc();
+  updateThree();
+  setMode('calc');
+})();
+
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
