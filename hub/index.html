@@ -359,6 +359,7 @@
   .uo-tip-over b { color: #B91C1C; }
   .uo-tip-under b { color: #1D4ED8; }
   .uo-tip-one { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(15,118,110,.4); font-size: 12px; font-weight: 700; line-height: 1.45; color: #0F766E; word-break: keep-all; overflow-wrap: anywhere; }
+  .uo-tip .uo-c { white-space: nowrap; }
   .combo-list { margin-top: 14px; }
   .combo-item {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -2780,10 +2781,10 @@
       <div class="uo-tip">
         <div class="uo-tip-head">⚽ 언오바(2.5골) 꿀팁 <span class="uo-tip-sub">2,853G · 평균 오버 56.4% / 언더 43.6%</span></div>
         <div class="uo-tip-list">
-          <div class="uo-tip-line uo-tip-over">🔥 오버: <b>무 4.50↑ (70.5%)</b> · 123·123 (68.5%) · 정배 1.34↓ (65.1%)</div>
-          <div class="uo-tip-line uo-tip-under">❄️ 언더: <b>123·321 (59.5%)</b> · 321·123 (56.7%) · 무 3.00↓ (56.2%)</div>
+          <div class="uo-tip-line uo-tip-over"><span class="uo-c">🔥 오버:</span> <span class="uo-c"><b>무 4.50↑ (70.5%)</b></span> <span class="uo-c">· 123·123 (68.5%)</span> <span class="uo-c">· 정배 1.34↓ (65.1%)</span></div>
+          <div class="uo-tip-line uo-tip-under"><span class="uo-c">❄️ 언더:</span> <span class="uo-c"><b>123·321 (59.5%)</b></span> <span class="uo-c">· 321·123 (56.7%)</span> <span class="uo-c">· 무 3.00↓ (56.2%)</span></div>
         </div>
-        <div class="uo-tip-one">한 줄: 무 4.50↑ + 123·123 = 오버 / 무 3.19↓ + 123·321 = 언더</div>
+        <div class="uo-tip-one"><span class="uo-c">한 줄: 무 4.50↑ + 123·123 = 오버</span> <span class="uo-c">/ 무 3.19↓ + 123·321 = 언더</span></div>
       </div>`;
   }
 
