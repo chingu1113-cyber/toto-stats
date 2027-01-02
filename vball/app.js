@@ -14,7 +14,7 @@
     { id: 'normal', label: '정상', short: '정상', tone: 'ok', risk: false, note: '분위기 변수 없음' },
     { id: 'slump', label: '연패 늪', short: '연패 늪', tone: 'high', risk: true, note: '통계보다 분위기 먼저' },
     { id: 'trouble', label: '구단 악재·내분', short: '구단 악재·내분', tone: 'max', risk: true, note: '어수선 · 오버 추천 금지' },
-    { id: 'special', label: '은퇴식·특별 홈', short: '은퇴식·특별 홈', tone: 'cyan', risk: true, note: '특별 홈 · -1.5 금지' }
+    { id: 'special', label: '은퇴식·특별 홈', short: '은퇴식·특별 홈', tone: 'cyan', risk: true, note: '분위기 변수 · -1.5 금지' }
   ];
 
   /* NB_DATA로 실제 계산하는 비교 행 (홈팀=홈 최근 10G, 원정팀=원정 최근 10G) */
