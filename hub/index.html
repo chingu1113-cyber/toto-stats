@@ -360,6 +360,18 @@
   .uo-tip-under b { color: #1D4ED8; }
   .uo-tip-one { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(15,118,110,.4); font-size: 12px; font-weight: 700; line-height: 1.45; color: #0F766E; word-break: keep-all; overflow-wrap: anywhere; }
   .uo-tip .uo-c { white-space: nowrap; }
+  /* v62: 전력 탭 홈 정배 1.70↓ 구간별 추천 카드 */
+  .hf-tip { border-radius: 12px; border: 1.5px solid #8B5CF6; background: #F5F3FF; padding: 8px 10px 9px; min-width: 0; overflow: hidden; }
+  .hf-tip-head { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; margin-bottom: 5px; font-size: 13px; font-weight: 800; color: #5B21B6; line-height: 1.4; word-break: keep-all; }
+  .hf-tip-sub { font-size: 11px; font-weight: 700; color: #6D28D9; }
+  .hf-tip-list { display: flex; flex-direction: column; gap: 3px; }
+  .hf-tip-line { font-size: 12.5px; font-weight: 600; line-height: 1.45; color: #2E1065; word-break: keep-all; overflow-wrap: anywhere; }
+  .hf-tip-line b { font-weight: 800; }
+  .hf-tip-over b { color: #B91C1C; }
+  .hf-tip-win b { color: #5B21B6; }
+  .hf-tip-hl b { color: #1D4ED8; }
+  .hf-tip-warn { font-weight: 800; color: #B91C1C; }
+  .hf-tip .hf-c { white-space: nowrap; }
   .combo-list { margin-top: 14px; }
   .combo-item {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -2785,6 +2797,14 @@
           <div class="uo-tip-line uo-tip-under"><span class="uo-c">❄️ 언더:</span> <span class="uo-c"><b>123·321 (59.5%)</b></span> <span class="uo-c">· 321·123 (56.7%)</span> <span class="uo-c">· 무 3.00↓ (56.2%)</span></div>
         </div>
         <div class="uo-tip-one"><span class="uo-c">한 줄: 무 4.50↑ + 123·123 = 오버</span> <span class="uo-c">/ 무 3.19↓ + 123·321 = 언더</span></div>
+      </div>
+      <div class="hf-tip">
+        <div class="hf-tip-head">📊 홈 정배 1.70↓ 구간별 추천 <span class="hf-tip-sub">931G 실데이터</span></div>
+        <div class="hf-tip-list">
+          <div class="hf-tip-line hf-tip-over"><span class="hf-c">· 1.30↓ (278G):</span> <span class="hf-c"><b>오버 67.6%</b></span> <span class="hf-c">· 핸승 51.4%</span> <span class="hf-c hf-tip-warn">(일반 금지)</span></div>
+          <div class="hf-tip-line hf-tip-win"><span class="hf-c">· 1.31~1.50 (334G):</span> <span class="hf-c"><b>일반 승 65.9%</b></span> <span class="hf-c">· 오버 60.2%</span></div>
+          <div class="hf-tip-line hf-tip-hl"><span class="hf-c">· 1.51~1.70 (319G):</span> <span class="hf-c"><b>핸패 45.5%</b></span> <span class="hf-c">> 핸승 30.1%</span> <span class="hf-c">(일반 승 54.5%)</span></div>
+        </div>
       </div>`;
   }
 
