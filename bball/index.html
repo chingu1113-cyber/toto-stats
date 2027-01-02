@@ -158,12 +158,14 @@
         <div class="cmp-us" id="cmp-handi-us">—</div>
         <div class="cmp-d" id="cmp-handi-d">—</div>
       </div>
+      <div class="cmp-sig" id="cmp-handi-sig">—</div>
       <div class="cmp-row" id="cmp-line-row">
         <div class="cmp-k">언오바<small>기준점</small></div>
         <div class="cmp-kr" id="cmp-line-kr">—</div>
         <div class="cmp-us" id="cmp-line-us">—</div>
         <div class="cmp-d" id="cmp-line-d">—</div>
       </div>
+      <div class="cmp-sig" id="cmp-line-sig">—</div>
     </div>
     <div class="cmp-warn" id="cmp-warn" hidden></div>
     <div class="cmp-manual" id="cmp-manual" hidden>
@@ -176,7 +178,14 @@
       </div>
     </div>
     <div class="cmp-status" id="cmp-status"></div>
+    <div class="revlog">
+      <div class="revlog-title">🔴 역전 이상 누적 통계 <small>2×2 매트릭스 · 시드 3경기</small></div>
+      <div class="revlog-list" id="revlog-list"></div>
+      <div class="revlog-sum" id="revlog-sum"></div>
+      <div class="revlog-rule">집계: 한국·해외 같을 때(일치) = 정배 적중 / 역배 적중 · 다를 때(역전) = 국내정배 / 해외정배 · 무효는 N에서 제외. 결과는 이 기기 localStorage에 저장(같은 버튼 다시 탭 → 대기로). 시드 3경기는 결과 미정 = 대기 상태로 시작합니다.</div>
+    </div>
     <div class="note">※ 해외 라인 = ESPN 공개 API(scoreboard · core odds)의 Draft Kings 값. 핸디는 홈팀 기준(+ = 홈이 받음, − = 홈이 줌). KBL·WKBL은 무료 공개 배당 API가 없어 해외 미수집 + 수동 비교 칸만 제공합니다(값을 지어내지 않음). |Δ| ≥ 1.0 이면 ⚠️ 배당/라인 차이 주의.</div>
+    <div class="note">※ 신호등 = 국내 배당(샤프픽)과 해외 배당(ESPN Draft Kings) 각각에서 배당이 더 낮은 쪽(정배)을 골라 방향 비교 — 같은 방향 🟢 정석 일치 · 반대 방향 🔴 역전 이상 · 한쪽이 동일 배당이거나 배당이 없으면 판정 보류. 해외 배당사가 다르면 정배 방향이 다를 수 있습니다.</div>
   </section>
 
   <!-- ===== 2. 중단 비교 매트릭스 ===== -->

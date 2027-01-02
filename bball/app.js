@@ -252,8 +252,12 @@
   function autoMatch(lg, home, away) {
     var e = pickLineEntry(lg, home, away);
     if (e) {
+      var flip = e.home !== normTeam(home);
       var handi = (e.handi !== null && e.handi !== undefined) ? e.handi : null;
-      if (handi !== null && e.home !== normTeam(home)) handi = -handi;
+      if (handi !== null && flip) handi = -handi;
+      var hodd = (e.hodd !== null && e.hodd !== undefined) ? e.hodd : null;
+      var aodd = (e.aodd !== null && e.aodd !== undefined) ? e.aodd : null;
+      if (flip) { var tmpO = hodd; hodd = aodd; aodd = tmpO; }
       var line = (e.line !== null && e.line !== undefined && e.line > 0) ? e.line : null;
       if (line === null && handi === null) return null;
       return {
@@ -262,7 +266,7 @@
         firstAt: e.firstAt || null,
         date: isoToDate(e.date), time: e.time || '',
         dt: entryDateTime(e),
-        uodd: e.uodd, oodd: e.oodd, res: e.res || '',
+        uodd: e.uodd, oodd: e.oodd, hodd: hodd, aodd: aodd, res: e.res || '',
         src: '샤프픽 ' + (getStats().linesSnap || '')
       };
     }
@@ -274,7 +278,7 @@
         return {
           line: r.line, handi: null, firstLine: null, firstAt: null,
           date: mdToDate(r.dt, nowDate()), time: '', dt: null,
-          uodd: r.uodd, oodd: r.oodd, res: '', src: '베트맨 NB_DATA'
+          uodd: r.uodd, oodd: r.oodd, hodd: null, aodd: null, res: '', src: '베트맨 NB_DATA'
         };
       }
     }
@@ -564,13 +568,28 @@
     }
     if (!best) return null;
     var ev = best.e, sgn = best.swap ? -1 : 1;
+    var usHomeSpread = (ev.homeSpreadOdds === undefined) ? null : ev.homeSpreadOdds;
+    var usAwaySpread = (ev.awaySpreadOdds === undefined) ? null : ev.awaySpreadOdds;
+    if (best.swap) { var sw = usHomeSpread; usHomeSpread = usAwaySpread; usAwaySpread = sw; }
     return {
       line: (ev.line === null || ev.line === undefined) ? null : ev.line,
       handi: (ev.handi === null || ev.handi === undefined) ? null : (sgn * ev.handi),
+      underOdds: (ev.underOdds === undefined) ? null : ev.underOdds,
+      overOdds: (ev.overOdds === undefined) ? null : ev.overOdds,
+      homeSpreadOdds: usHomeSpread,
+      awaySpreadOdds: usAwaySpread,
       provider: ev.provider || '', details: ev.details || '', status: ev.status || '',
       date: ev.date || '', time: ev.time || '', eventId: ev.eventId || '', swapped: best.swap,
       snap: st.usOdds ? (st.usOdds.snap || '') : ''
     };
+  }
+
+  /* 정배 방향: 두 배당 중 낮은(확률 높은) 쪽 — a(첫째) / b(둘째) / even(동일) / null(배당 없음) */
+  function favSide(a, b) {
+    var x = numOrNull(a), y = numOrNull(b);
+    if (x === null || y === null || x < 1.01 || y < 1.01) return null;
+    if (Math.abs(x - y) < 1e-6) return 'even';
+    return x < y ? 'first' : 'second';
   }
 
   function compareLines(md, st) {
@@ -582,13 +601,33 @@
     var usHandi = mHandi !== null ? mHandi : usHandiAuto;
     var dLine = (md.curLine !== null && usLine !== null) ? round1(md.curLine - usLine) : null;
     var dHandi = (md.handi !== null && usHandi !== null) ? round1(md.handi - usHandi) : null;
+
+    /* 신호등: 국내 정배 방향 vs 해외 정배 방향 (배당 낮은 쪽 = 정배) */
+    var mt = md.match;
+    function sigFor(isHandi) {
+      if (!us) return { key: 'na', label: '⚪ 신호등 판정 불가', detail: '해외 미수집' };
+      var d = mt ? (isHandi ? favSide(mt.hodd, mt.aodd) : favSide(mt.uodd, mt.oodd)) : null;
+      var o = isHandi ? favSide(us.homeSpreadOdds, us.awaySpreadOdds) : favSide(us.underOdds, us.overOdds);
+      var nm = isHandi ? { first: '홈 승', second: '원정 패' } : { first: '언더', second: '오버' };
+      if (d === null || o === null) {
+        return { key: 'na', label: '⚪ 신호등 판정 불가', detail: (d === null ? '국내 배당 없음' : '해외 배당 없음') };
+      }
+      if (d === 'even' || o === 'even') {
+        return { key: 'even', label: '⚪ 배당 동일 — 판정 보류', detail: (d === 'even' ? '국내' : '해외') + ' 양쪽 배당이 같아 정배 방향 없음' };
+      }
+      if (d === o) return { key: 'match', label: '🟢 정석 일치', detail: '국내 ' + nm[d] + ' 정배 ↔ 해외 ' + nm[o] + ' 정배' };
+      return { key: 'reverse', label: '🔴 역전 이상', detail: '국내 ' + nm[d] + ' 정배 ↔ 해외 ' + nm[o] + ' 정배 (해외 반대 정배!)' };
+    }
+    var sigHandi = sigFor(true), sigLine = sigFor(false);
+
     return {
       available: (usLineAuto !== null || usHandiAuto !== null),
       us: us, usLineAuto: usLineAuto, usHandiAuto: usHandiAuto,
       mLine: mLine, mHandi: mHandi, usLine: usLine, usHandi: usHandi,
       dLine: dLine, dHandi: dHandi,
       warnLine: (dLine !== null && Math.abs(dLine) >= CMP_WARN),
-      warnHandi: (dHandi !== null && Math.abs(dHandi) >= CMP_WARN)
+      warnHandi: (dHandi !== null && Math.abs(dHandi) >= CMP_WARN),
+      sigHandi: sigHandi, sigLine: sigLine
     };
   }
 
@@ -1075,7 +1114,164 @@
           : 'KBL·WKBL은 무료 공개 해외 배당 API가 없어 해외 미수집입니다 — 아래 수동 비교 칸에 해외 배당사 값을 넣으면 Δ를 계산합니다.';
       }
     }
+
+    /* 신호등: 국내 정배 vs 해외 정배 (배당 낮은 쪽 = 정배) */
+    function sigHtml(s) {
+      return '<b class="sig-l ' + s.key + '">' + escHtml(s.label) + '</b>' + (s.detail ? '<span class="sig-d">' + escHtml(s.detail) + '</span>' : '');
+    }
+    var sigH = el('cmp-handi-sig'), sigL = el('cmp-line-sig');
+    if (sigH) sigH.innerHTML = sigHtml(c.sigHandi);
+    if (sigL) sigL.innerHTML = sigHtml(c.sigLine);
   }
+
+  /* ---------------- v3: 정석 일치 vs 역전 이상 누적 통계 (2×2 매트릭스) ---------------- */
+  /* 코드 초기 시드 = 2027-01-02 조느님이 보낸 배당정보 캡처 3경기(결과 미정 = 대기). 결과는 localStorage에만 저장
+     type: 'uo' | 'handi' · signal: 'match'(한국·해외 정배 같음) | 'reverse'(다름)
+     favDom / favOvs: 정배 방향 (U/O = 언더·오버, H/A = 홈 승·홈 패) */
+  var REV_KEY = 'bball_reversals_v1';
+  var REV_SEED = [
+    {
+      id: 'seed-1', date: '1/2', matchup: '휴스로케 vs 댈러매버', type: 'uo', market: 'U/O', signal: 'match',
+      favDom: 'U', favOvs: 'U',
+      dom: 'U221.5 (언더 1.77 / 오버 1.79)', ovs: 'U219.5 (언더 1.88▼ / 오버 1.94▲)',
+      note: '구매율 오버 59.4%', result: ''
+    },
+    {
+      id: 'seed-2', date: '1/2', matchup: '디트피스 vs 올랜매직', type: 'uo', market: 'U/O', signal: 'reverse',
+      favDom: 'U', favOvs: 'O',
+      dom: 'U213.5 (언더 1.76 / 오버 1.80)', ovs: 'U212.5 (언더 1.95▲ / 오버 1.87▼)',
+      note: '국내 언더 정배 ↔ 해외 오버 정배 · 구매율 오버 71.0%', result: ''
+    },
+    {
+      id: 'seed-3', date: '1/2', matchup: '밀워벅스 vs 필라76s', type: 'handi', market: '핸디 +11.5', signal: 'reverse',
+      favDom: 'H', favOvs: 'A',
+      dom: '승 1.72 / 패 1.84', ovs: '승 1.93▲ / 패 1.88▼',
+      note: '국내 승 정배 ↔ 해외 패 정배 · 구매율 패 60.4%', result: ''
+    }
+  ];
+  function loadReversals() {
+    try {
+      var raw = localStorage.getItem(REV_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) return arr;
+      }
+    } catch (e) {}
+    var seed = REV_SEED.map(function (x) { var o = {}; for (var k in x) o[k] = x[k]; return o; });
+    saveReversals(seed);
+    return seed;
+  }
+  function saveReversals(arr) {
+    try { localStorage.setItem(REV_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function revBucket() {
+    return {
+      handi: { match: { n: 0, fav: 0, dog: 0, void: 0, wait: 0 }, reverse: { n: 0, dom: 0, ovs: 0, void: 0, wait: 0 } },
+      uo: { match: { n: 0, fav: 0, dog: 0, void: 0, wait: 0, under: 0, over: 0 }, reverse: { n: 0, dom: 0, ovs: 0, void: 0, wait: 0 } }
+    };
+  }
+  /* 집계: 일치 = 정배 적중(fav) / 역배 적중(dog) · 역전 = 국내정배(dom) / 해외정배(ovs) · 무효는 N에서 제외 */
+  function revStats(list) {
+    var out = revBucket();
+    (list || []).forEach(function (it) {
+      var type = (it.type === 'handi') ? 'handi' : 'uo';
+      var sig = (it.signal === 'reverse') ? 'reverse' : 'match';
+      var g = out[type][sig];
+      var r = it.result || '';
+      if (!r) { g.wait++; return; }
+      if (r === 'void') { g.void++; return; }
+      if (sig === 'match') {
+        if (r === 'fav' || r === 'dog') {
+          g.n++; g[r]++;
+          if (type === 'uo') {
+            var favIsU = (it.favDom === 'U');
+            if ((r === 'fav') === favIsU) g.under++; else g.over++;
+          }
+        }
+      } else {
+        if (r === 'dom' || r === 'ovs') { g.n++; g[r]++; }
+      }
+    });
+    return out;
+  }
+  function revResultOptions(it) {
+    if (it.signal === 'reverse') return [['dom', '국내정배'], ['ovs', '해외정배'], ['void', '무효']];
+    return [['fav', '정배 적중'], ['dog', '역배 적중'], ['void', '무효']];
+  }
+  function revStateText(it) {
+    var r = it.result || '';
+    if (!r) return '결과 대기';
+    if (r === 'void') return '무효 (집계 제외)';
+    if (it.signal === 'reverse') return (r === 'dom' ? '국내정배 적중' : '해외정배 적중');
+    return r === 'fav' ? '정배 적중' : '역배 적중';
+  }
+  function revCellMatch(g, isUo) {
+    var pct = g.n ? Math.round(g.fav / g.n * 100) + '%' : '—%';
+    return '<div class="rc-line">정배 적중 <b>' + g.fav + '</b> <i>/</i> 역배 적중 <b>' + g.dog + '</b></div>' +
+      '<div class="rc-pct">정배 적중률 <b>' + pct + '</b> <span>(' + g.n + '전)</span></div>' +
+      (isUo ? '<div class="rc-sub">언더 ' + g.under + ' · 오버 ' + g.over + '</div>' : '');
+  }
+  function revCellReverse(g) {
+    var pOvs = g.n ? Math.round(g.ovs / g.n * 100) + '%' : '—%';
+    var pDom = g.n ? Math.round(g.dom / g.n * 100) + '%' : '—%';
+    return '<div class="rc-line">국내정배 <b>' + g.dom + '</b> <i>/</i> 해외정배 <b>' + g.ovs + '</b></div>' +
+      '<div class="rc-pct">해외 <b>' + pOvs + '</b> · 국내 <b>' + pDom + '</b> <span>(' + g.n + '전)</span></div>';
+  }
+  function renderReversal() {
+    var box = el('revlog-list'), sum = el('revlog-sum');
+    if (!box) return;
+    var list = loadReversals();
+    box.innerHTML = list.map(function (it, i) {
+      var r = it.result || '';
+      var rev = it.signal === 'reverse';
+      var opts = revResultOptions(it);
+      var btns = opts.map(function (o) {
+        return '<button type="button" class="rv-btn' + (r === o[0] ? ' on' : '') + '" data-rev-idx="' + i + '" data-rev-res="' + o[0] + '">' + o[1] + '</button>';
+      }).join('');
+      return '<div class="rv-item ' + (rev ? 'rev' : 'match') + '">' +
+        '<div class="rv-top"><span class="rv-sig ' + (rev ? 'reverse' : 'match') + '">' + (rev ? '🔴 역전 이상' : '🟢 정석 일치') + '</span>' +
+          '<span class="rv-meta">' + escHtml(it.date + ' · ' + it.matchup + ' · ' + it.market) + '</span></div>' +
+        '<div class="rv-line"><span class="rv-kr">국내 ' + escHtml(it.dom) + '</span><span class="rv-vs">↔</span><span class="rv-us">해외 ' + escHtml(it.ovs) + '</span></div>' +
+        (it.note ? '<div class="rv-note">' + escHtml(it.note) + '</div>' : '') +
+        '<div class="rv-res">' + btns +
+          '<span class="rv-state" id="rv-state-' + i + '">' + escHtml(revStateText(it)) + '</span></div>' +
+        '</div>';
+    }).join('');
+
+    var st = revStats(list);
+    if (sum) {
+      var waitN = st.handi.match.wait + st.handi.reverse.wait + st.uo.match.wait + st.uo.reverse.wait;
+      var voidN = st.handi.match.void + st.handi.reverse.void + st.uo.match.void + st.uo.reverse.void;
+      sum.innerHTML =
+        '<div class="revmat">' +
+          '<div class="rm-row rm-head"><div class="rm-k"></div>' +
+            '<div class="rm-h">한국·해외 같을 때<small>일치</small></div>' +
+            '<div class="rm-h">한국·해외 다를 때<small>역전</small></div></div>' +
+          '<div class="rm-row"><div class="rm-k">핸디</div>' +
+            '<div class="rm-c match" id="rm-handi-match">' + revCellMatch(st.handi.match, false) + '</div>' +
+            '<div class="rm-c reverse" id="rm-handi-rev">' + revCellReverse(st.handi.reverse) + '</div></div>' +
+          '<div class="rm-row"><div class="rm-k">언오바<small>U/O</small></div>' +
+            '<div class="rm-c match" id="rm-uo-match">' + revCellMatch(st.uo.match, true) + '</div>' +
+            '<div class="rm-c reverse" id="rm-uo-rev">' + revCellReverse(st.uo.reverse) + '</div></div>' +
+        '</div>' +
+        '<div class="revmat-wait">대기 ' + waitN + '건' + (voidN ? ' · 무효 ' + voidN + '건' : '') + '</div>';
+    }
+  }
+  function onRevlogClick(e) {
+    var b = e.target && e.target.closest ? e.target.closest('.rv-btn') : null;
+    if (!b) return;
+    var idx = Number(b.getAttribute('data-rev-idx'));
+    var res = b.getAttribute('data-rev-res');
+    if (!isFinite(idx)) return;
+    var list = loadReversals();
+    if (!list[idx]) return;
+    var allowed = revResultOptions(list[idx]).map(function (o) { return o[0]; });
+    if (allowed.indexOf(res) < 0) return;
+    list[idx].result = (list[idx].result === res) ? '' : res; /* 같은 버튼 다시 탭 → 대기로 되돌림 */
+    saveReversals(list);
+    renderReversal();
+  }
+
 
   /* 수동 수정: 기준점·핸디 입력 → 상태 반영 후 즉시 재계산 */
   function setLineOverride(which, raw) {
@@ -1424,6 +1620,7 @@
     renderFilters(md);
     renderTables();
     renderReviews();
+    renderReversal();
     saveSession();
   }
   function renderComputed() {
@@ -1515,6 +1712,8 @@
     }
     var ereset = el('edit-reset');
     if (ereset) ereset.addEventListener('click', resetLineOverrides);
+    var revlog = el('revlog-list');
+    if (revlog) revlog.addEventListener('click', onRevlogClick);
     el('rev-save').addEventListener('click', addReview);
     el('rev-memo').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); addReview(); }
@@ -1548,6 +1747,8 @@
     ouProbs: ouProbs, normCdf: normCdf, numOrNull: numOrNull, sigmasFor: sigmasFor,
     onManualInput: onManualInput, onUsInput: onUsInput, stepValue: stepValue,
     resetLineOverrides: resetLineOverrides, renderComputed: renderComputed, renderAll: renderAll,
+    favSide: favSide, loadReversals: loadReversals, saveReversals: saveReversals, revStats: revStats,
+    renderReversal: renderReversal, onRevlogClick: onRevlogClick, REV_KEY: REV_KEY, REV_SEED: REV_SEED,
     state: function () { return S; }
   };
   if (typeof window !== 'undefined') window.BB = BB;
