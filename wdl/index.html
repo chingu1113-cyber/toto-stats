@@ -477,10 +477,10 @@
           </div>
           <div class="wldc-sc-grid">
             <div class="wldc-sc-tile me"><span class="nm"><i></i>조느님</span><strong id="wldc-sc-me">0점</strong><small id="wldc-sc-me-s">1회차 0/14</small><div class="wldc-sc-est" id="wldc-sc-me-est" title="조느님 픽 14경기 전부 적중 시 예상 1등 적중 인원 · 1등 수령액"></div></div>
-            <div class="wldc-sc-tile pk"><span class="nm"><i></i>피클<em>10시 초안</em></span><strong id="wldc-sc-pk">0점</strong><small id="wldc-sc-pk-s">1회차 0/14</small><div class="wldc-sc-est" id="wldc-sc-pk-est" title="피클 픽 14경기 전부 적중 시 예상 1등 적중 인원 · 1등 수령액"></div></div>
+            <div class="wldc-sc-tile pk"><span class="nm"><i></i>피클<em>12시 최종</em></span><strong id="wldc-sc-pk">0점</strong><small id="wldc-sc-pk-s">1회차 0/14</small><div class="wldc-sc-est" id="wldc-sc-pk-est" title="피클 픽 14경기 전부 적중 시 예상 1등 적중 인원 · 1등 수령액"></div></div>
             <div class="wldc-sc-tile gem"><span class="nm"><i></i>제미</span><strong id="wldc-sc-gem">0점</strong><small id="wldc-sc-gem-s">1회차 0/14</small><div class="wldc-sc-est" id="wldc-sc-gem-est" title="제미 픽 14경기 전부 적중 시 예상 1등 적중 인원 · 1등 수령액"></div></div>
           </div>
-          <div class="wldc-sc-legend">피클 = 10시 초안 (12시 최종 확정 예정) · 조느님/제미 칸을 누르면 미정 → 승 → 무 → 패 순서로 바뀌어요. 실제 결과를 고르면 점수가 자동으로 매겨져요. · 피클 복수칸(승·패)은 승·패 중 하나만 맞으면 +1점(무면 0점) · 카드 아래 = 그 픽으로 14경기 모두 맞혔을 때 예상 1등 적중 인원·수령액(이월금 반영, 복수는 최소~최대) · 미입력이 있으면 N/14 입력됨</div>
+          <div class="wldc-sc-legend">피클 = 12시 최종 확정 (14번 승→무 반영) · 조느님/제미 칸을 누르면 미정 → 승 → 무 → 패 순서로 바뀌어요. 실제 결과를 고르면 점수가 자동으로 매겨져요. · 피클 복수칸(승·패)은 승·패 중 하나만 맞으면 +1점(무면 0점) · 카드 아래 = 그 픽으로 14경기 모두 맞혔을 때 예상 1등 적중 인원·수령액(이월금 반영, 복수는 최소~최대) · 미입력이 있으면 N/14 입력됨</div>
           <div class="wldc-paste">
             <select id="wldc-paste-target" class="wldc-sel" aria-label="붙여넣기 대상">
               <option value="me">조느님</option>
@@ -680,8 +680,8 @@
 
   /* 기본 선택 = 승인된 시안(v3) 상태 (0.027명 · 4조합 · 복수 06·14) */
   const DEF_SEL = [[0], [1], [2], [2], [1], [0, 2], [1], [2], [0], [1], [2], [1], [2], [0, 2]];
-  /* 피클 1회차 10시 초안 (12시 최종 확정 예정 · 05·12번은 승·패 복수) */
-  const DEF_PK = ['승', '승', '승', '승', '승·패', '승', '승', '패', '승', '승', '승', '승·패', '패', '승'];
+  /* 피클 1회차 12시 최종 확정 (wdl14-v5 · 05·12번은 승·패 복수, 14번 승→무) */
+  const DEF_PK = ['승', '승', '승', '승', '승·패', '승', '승', '패', '승', '승', '승', '승·패', '패', '무'];
   const CYCLE = ['', '승', '무', '패'];
 
   const K = { sel: 'wldc_sel_v1', carry: 'wldc_carry_v1', me: 'wldc_me_v1', pk: 'wldc_pk_v1', gem: 'wldc_gem_v1', res: 'wldc_res_v1', lock: 'wldc_lock_v1', locks: 'wldc_locks_v2', fon: 'wldc_filter_on_v2' };
@@ -718,6 +718,44 @@
     ['승', '무', '패'].forEach(k => { if (toks.indexOf(k) >= 0) out.push(k); });
     return out.join('·');
   }
+  /* wdl14-v5: 붙여넣기 파서 — 공백/쉼표/줄바꿈/하이픈 구분, 공백 없는 연속 14글자, 괄호·가운데점·슬래시 복수 표기까지 안전하게 토큰화 */
+  const PASTE_MAP = { '승': '승', '무': '무', '패': '패', 'W': '승', 'w': '승', 'D': '무', 'd': '무', 'L': '패', 'l': '패', '1': '승', '2': '무', '3': '패', '홈': '승', '원': '패' };
+  function parseWdlPicks(raw) {
+    let s = String(raw == null ? '' : raw).trim();
+    if (!s) return [];
+    /* 괄호 묶음은 한 경기(복수 표기)로 본다: [승 패] · (승/패) → 내부 공백을 · 로 */
+    s = s.replace(/[\[\(（\{<「『]\s*([^\]\)）\}〉」』]+?)\s*[\]\)）\}〉」』]/g, function (m, inner) {
+      return ' ' + inner.trim().replace(/\s+/g, '·') + ' ';
+    });
+    s = s.replace(/[\[\]\(\)（）\{\}<>〈〉「」『』"'`]/g, ' ');
+    const chunks = s.split(/[\s,，、|;；\-–—~_]+/).filter(Boolean);
+    const out = [];
+    for (let c = 0; c < chunks.length && out.length < 14; c++) {
+      let ch = chunks[c];
+      if (PASTE_MAP[ch]) { out.push(PASTE_MAP[ch]); continue; }
+      if (/[·•・\/+&]/.test(ch)) {
+        /* 한 토큰 안 복수 표기: 승·패 / 승/패 / 승+패 → 한 경기 복수 픽 */
+        const parts = ch.split(/[·•・\/+&]+/).map(function (p) { return PASTE_MAP[p] || ''; }).filter(Boolean);
+        if (parts.length) out.push(normPick(parts.join('·')));
+        continue;
+      }
+      /* 붙여 쓴 문자열: 글자 하나씩 픽으로 분리 (연속 단통 14자 포함) */
+      const chars = [];
+      for (let k = 0; k < ch.length; k++) {
+        const v = PASTE_MAP[ch.charAt(k)];
+        if (v) chars.push(v);
+      }
+      if (!chars.length) continue;
+      const uniq = chars.filter(function (v, idx) { return chars.indexOf(v) === idx; });
+      if (chars.length >= 2 && chars.length <= 3 && uniq.length === chars.length) {
+        /* [승패] · 승패 처럼 서로 다른 2~3글자 묶음 = 한 경기 복수 픽 */
+        out.push(normPick(chars.join('·')));
+      } else {
+        for (let k = 0; k < chars.length && out.length < 14; k++) out.push(chars[k]);
+      }
+    }
+    return out.slice(0, 14);
+  }
   function pickHit(pick, result) {
     if (!result || !pick) return false;
     return String(pick).split('·').indexOf(result) >= 0;
@@ -732,7 +770,13 @@
   if (!isFinite(carry) || carry < 0) carry = 0;
   carry = Math.round(carry);
   let me = cleanPicks(ld(K.me, null)) || M.map(() => '');
-  let pk = cleanPicks(ld(K.pk, null)) || DEF_PK.slice();
+  /* wdl14-v5: 피클 열은 12시 최종 확정본 고정 — localStorage에 구버전 임시값(10시 초안)이 남아 있어도
+     최신 확정본으로 덮어쓴다. 조느님(wldc_me_v1)·제미(wldc_gem_v1) 저장값은 건드리지 않는다. */
+  let pk = DEF_PK.slice();
+  (function syncPkConfirmed() {
+    const savedPk = cleanPicks(ld(K.pk, null));
+    if (!savedPk || savedPk.join('|') !== pk.join('|')) sv(K.pk, pk);
+  })();
   let gem = cleanPicks(ld(K.gem, null)) || M.map(() => '');
   let res = cleanPicks(ld(K.res, null)) || M.map(() => '');
   let lockOn = ld(K.lock, true) !== false;
@@ -2616,22 +2660,28 @@
     updateThree();
   });
   const pasteBtn = document.getElementById('wldc-paste-apply');
-  if (pasteBtn) pasteBtn.addEventListener('click', () => {
+  const pasteInEl = document.getElementById('wldc-paste-in');
+  function applyPastedPicks() {
     const tgtEl = document.getElementById('wldc-paste-target');
-    const inp = document.getElementById('wldc-paste-in');
+    const inp = pasteInEl;
     const tgt = tgtEl ? tgtEl.value : 'me';
     const raw = inp ? String(inp.value || '') : '';
-    const toks = raw.trim().split(/[\s,|/]+/).filter(Boolean);
-    const MAP = { '승': '승', '무': '무', '패': '패', 'W': '승', 'w': '승', 'D': '무', 'd': '무', 'L': '패', 'l': '패', '1': '승', '2': '무', '3': '패', '홈': '승', '원': '패' };
-    const vals = toks.map(t => MAP[t] || '').slice(0, 14);
-    if (!vals.some(v => v)) { toast('픽을 붙여넣어 주세요 (예: 승 승 무 패 …)'); return; }
+    const parsed = parseWdlPicks(raw).slice(0, 14);
+    if (!parsed.length) { toast('픽을 붙여넣어 주세요 (예: 승 승 무 패 … 또는 승승승무패패…)'); return; }
+    const vals = parsed.slice();
     while (vals.length < 14) vals.push('');
     const arr = tgt === 'me' ? me : gem;
     for (let i = 0; i < 14; i++) arr[i] = vals[i];
     sv(tgt === 'me' ? K.me : K.gem, arr);
     if (inp) inp.value = '';
     updateThree();
-    toast((tgt === 'me' ? '조느님' : '제미') + ' ' + vals.filter(Boolean).length + '경기 붙여넣기 완료');
+    const who = tgt === 'me' ? '조느님' : '제미';
+    const cnt = vals.filter(Boolean).length;
+    toast(who + ' ' + cnt + '경기 적용 완료!' + (cnt < 14 ? ' (빈 칸은 미정)' : ''), 2200);
+  }
+  if (pasteBtn) pasteBtn.addEventListener('click', applyPastedPicks);
+  if (pasteInEl) pasteInEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); applyPastedPicks(); }
   });
   const sum3 = document.getElementById('wldc-sum-3way');
   if (sum3) sum3.addEventListener('click', () => setMode('three'));
