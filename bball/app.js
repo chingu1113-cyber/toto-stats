@@ -894,9 +894,11 @@
     if (probSig) probSig.textContent = 'σ ' + md.sigmaTotal.toFixed(1);
     if (probEl) {
       if (md.ouProb) {
-        probEl.textContent = '오버 ' + Math.round(md.ouProb.over) + '% · 언더 ' + Math.round(md.ouProb.under) + '%';
-        probEl.className = 'box-v small ' + (md.ouProb.over >= 55 ? 'o' : (md.ouProb.under >= 55 ? 'u' : 'even'));
-        if (probSub) probSub.textContent = '기준 ' + md.curLine.toFixed(1) + ' · 예상 ' + md.sum.toFixed(1) + (md.ouProb.push >= 0.5 ? ' · 푸시 ' + Math.round(md.ouProb.push) + '%' : '');
+        var oPct = Math.round(md.ouProb.over), uPct = Math.round(md.ouProb.under);
+        var favU = uPct >= oPct;
+        probEl.textContent = (favU ? '언더 ' : '오버 ') + (favU ? uPct : oPct) + '%';
+        probEl.className = 'box-v small ' + (favU ? 'u' : 'o');
+        if (probSub) probSub.textContent = (favU ? '오버 ' : '언더 ') + (favU ? oPct : uPct) + '% · 기준 ' + md.curLine.toFixed(1) + (md.ouProb.push >= 0.5 ? ' · 푸시 ' + Math.round(md.ouProb.push) + '%' : '');
       } else {
         probEl.textContent = '기준점 없음';
         probEl.className = 'box-v small even';
